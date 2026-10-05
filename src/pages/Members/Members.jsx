@@ -1,0 +1,563 @@
+import { useEffect, useState, useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../../api/axios";
+import { AuthContext } from "../../context/AuthContext";
+import { AppContext } from "../../context/AppContext";
+import { Pencil, Trash2, Ban, CreditCard } from "lucide-react";
+import "./Members.css";
+
+import CreateMember from "./CreateMember";
+import EditMember from "./EditMember";
+import EmptyState from "../../components/EmptyState";
+import SelectPaymentModal from "./SelectPaymentModal";
+
+const Members = () => {
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const userRole = user?.role?.name || "";
+  const { selectedGym, selectedBranch } = useContext(AppContext);
+
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Pagination, Search, Dropdown & Panel State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [activeDropdownId, setActiveDropdownId] = useState(null);
+  
+  // Filters
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({ status: "all", joinDate: "all" });
+
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editMemberId, setEditMemberId] = useState(null);
+  const [selectPaymentMember, setSelectPaymentMember] = useState(null);
+
+  // Debounce search input
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  // Fetch when page, limit, search, filters, or sortConfig changes
+  useEffect(() => {
+    fetchMembers(currentPage, limit, debouncedSearch, sortConfig, filters);
+  }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym, selectedBranch]);
+
+  // Reset to page 1 when search or limit changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, limit]);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest(".action-menu-container")) {
+        setActiveDropdownId(null);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, []);
+
+  const fetchMembers = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, currentFilters = filters) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery,
+        status: currentFilters.status,
+        joinDate: currentFilters.joinDate
+      };
+      
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+
+      if (sort.key) {
+        params.sort_by = sort.key;
+        params.sort_dir = sort.direction;
+      }
+
+      const response = await api.get("/members", { params });
+
+      const { members: membersData, pagination } = response.data.data;
+
+      setMembers(membersData || []);
+
+      if (pagination) {
+        setTotalPages(pagination.totalPages);
+        setTotalItems(pagination.totalItems);
+        setCurrentPage(pagination.currentPage);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to fetch members");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to deactivate this member?")) {
+      try {
+        await api.delete(`/members/${id}`);
+        fetchMembers(currentPage, limit, debouncedSearch);
+      } catch (error) {
+        console.error("Failed to delete member:", error);
+        alert(
+          error.response?.data?.message || "Failed to deactivate member"
+        );
+      }
+    }
+  };
+
+  const handleHardDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to PERMANENTLY delete this member? This action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await api.delete(`/members/${id}/hard`);
+      fetchMembers(currentPage, limit, debouncedSearch);
+    } catch (error) {
+      console.error("Failed to delete member:", error);
+      alert(
+        error.response?.data?.message || "Failed to delete member"
+      );
+    }
+  };
+
+  const handlePageChange = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const params = {
+        search: debouncedSearch,
+        status: filters.status,
+        joinDate: filters.joinDate
+      };
+      
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+
+      const response = await api.get("/members/export", { 
+        params, 
+        responseType: "blob" 
+      });
+
+      const blob = new Blob([response.data], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Members_Export_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error("Export failed:", err);
+      alert("Failed to export members");
+    }
+  };
+
+  const startEntry = (currentPage - 1) * limit + 1;
+  const endEntry = Math.min(currentPage * limit, totalItems);
+
+  const handleSort = (key) => {
+    let direction = "asc";
+    if (sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const SortableHeader = ({ label, sortKey }) => (
+    <th className="sortable" onClick={() => handleSort(sortKey)}>
+      {label}
+      <i className={`fa-solid ${sortConfig.key === sortKey ? (sortConfig.direction === "asc" ? "fa-sort-up" : "fa-sort-down") : "fa-sort"} sort-icon`}></i>
+    </th>
+  );
+
+  // Generate page numbers
+  const getPageNumbers = () => {
+    const pages = [];
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      if (currentPage <= 3) {
+        pages.push(1, 2, 3, 4, '...', totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+      } else {
+        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
+      }
+    }
+    return pages;
+  };
+
+  // Calculate Stats based on current page
+  const totalMembersCount = totalItems;
+  const activeMembersCount = members.filter(m => m.is_active).length;
+  const membersOnPlanCount = members.filter(m => m.plan_name).length;
+  
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  const expiringThisMonthCount = members.filter(m => {
+    if (!m.expiry_date) return false;
+    const expiry = new Date(m.expiry_date);
+    return expiry.getMonth() === currentMonth && expiry.getFullYear() === currentYear;
+  }).length;
+
+  const getAvatarColorClass = (index) => {
+    const colors = ['av-blue', 'av-amber', 'av-green'];
+    return colors[index % colors.length];
+  };
+
+  return (
+    <div className="members-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Members</h1>
+          <div className="page-sub">
+            {totalItems} total members
+          </div>
+        </div>
+        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+          <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New
+        </button>
+      </div>
+
+      {/* STATS */}
+      <div className="stats">
+        <div className="stat-card">
+          <div className="stat-label">Total members</div>
+          <div className="stat-val c-default">{totalMembersCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Active</div>
+          <div className="stat-val c-green">{activeMembersCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">On a plan</div>
+          <div className="stat-val c-blue">{membersOnPlanCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Expiring this month</div>
+          <div className="stat-val c-amber">{expiringThisMonthCount}</div>
+        </div>
+      </div>
+
+      {/* CONTENT LAYOUT */}
+      <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+        {/* TABLE CARD */}
+        <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
+        {/* Toolbar */}
+        <div className="toolbar" style={{ justifyContent: "space-between" }}>
+          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
+            <div className="search-bar">
+              <i className="fa-solid fa-magnifying-glass"></i>
+              <input
+                type="text"
+                placeholder="Search by name, email or phone…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            
+            <div className="filter-container">
+              <button className={`tool-btn ${isFilterOpen ? 'active' : ''}`} onClick={() => setIsFilterOpen(!isFilterOpen)}>
+                <i className="fa-solid fa-filter"></i> Filter
+              </button>
+            </div>
+          </div>
+          
+          <button className="tool-btn" onClick={handleExport}><i className="fa-solid fa-download"></i> Export</button>
+        </div>
+
+        {loading ? (
+          <div className="gyms-message">Loading members...</div>
+        ) : error ? (
+          <div className="gyms-message error">{error}</div>
+        ) : members.length === 0 ? (
+          <EmptyState 
+            icon="fa-folder-open" 
+            title="No data found" 
+            message="Add your first member to get started." 
+            buttonText="Add Member" 
+            onButtonClick={() => setIsCreateOpen(true)} 
+            searchQuery={search} 
+          />
+        ) : (
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                  <SortableHeader label="Name" sortKey="full_name" />
+                  <th>Contact</th>
+                  <SortableHeader label="Plan" sortKey="plan_name" />
+                  <SortableHeader label="Expiry" sortKey="expiry_date" />
+                  <th>Gym / Branch</th>
+                  <SortableHeader label="Status" sortKey="is_active" />
+                  <th style={{width: "80px"}}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((member, index) => (
+                  <tr key={member.id}>
+                    <td><input type="checkbox" className="cb" aria-label={`Select ${member.full_name}`} /></td>
+                    <td>
+                      <div className="member-cell">
+                        <div className={`av ${getAvatarColorClass(index)}`}>
+                          {member.full_name ? member.full_name.charAt(0).toUpperCase() : 'M'}
+                        </div>
+                        <div>
+                          <button className="m-name" onClick={() => navigate(`/members-details/${member.id}`)}>
+                            {member.full_name}
+                          </button>
+                          <div className="m-sub">{member.role_name || (member.email ? member.email : "—")}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {member.email ? (
+                        <div className="c-email">{member.email}</div>
+                      ) : (
+                        <div className="c-email muted">No email</div>
+                      )}
+                      <div className="c-phone">{member.phone || "-"}</div>
+                    </td>
+                    <td>
+                      {member.plan_name ? (
+                        <span className="badge b-plan"><i className="fa-regular fa-calendar" style={{fontSize: "10px"}}></i> {member.plan_name}</span>
+                      ) : (
+                        <span className="badge b-noplan">No plan</span>
+                      )}
+                    </td>
+                    <td>
+                      {member.expiry_date ? (
+                        <span className="expiry-text">{new Date(member.expiry_date).toLocaleDateString('en-GB')}</span>
+                      ) : (
+                        <span className="expiry-none">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <span className="gym-cell">
+                        {member.gym_name || "-"} {member.branch_name ? `· ${member.branch_name}` : ""}
+                      </span>
+                    </td>
+                    <td>
+                      {member.is_active ? (
+                        <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
+                      ) : (
+                        <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="row-actions action-menu-container">
+                        <button className="ra-btn" title="Edit" onClick={() => setEditMemberId(member.id)}>
+                          <i className="fa-solid fa-pen"></i>
+                        </button>
+                        <button 
+                          className="ra-btn" 
+                          title="More"
+                          onClick={() =>
+                            setActiveDropdownId(
+                              activeDropdownId === member.id ? null : member.id
+                            )
+                          }
+                        >
+                          <i className="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
+
+                        {activeDropdownId === member.id && (
+                          <div className="action-dropdown-menu">
+                            <button
+                              className="dropdown-item"
+                              onClick={() => {
+                                setSelectPaymentMember(member);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              <CreditCard size={16} />
+                              <span>Select Payment</span>
+                            </button>
+                            {member.is_active && (
+                              <button
+                                className="dropdown-item"
+                                onClick={() => {
+                                  handleDelete(member.id);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                <Ban size={16} />
+                                <span>Deactivate</span>
+                              </button>
+                            )}
+                            <button
+                              className="dropdown-item delete"
+                              onClick={() => {
+                                handleHardDelete(member.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              <Trash2 size={16} />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Footer */}
+        {!loading && !error && members.length > 0 && (
+          <div className="table-footer">
+            <div className="footer-info">
+              Showing {startEntry}–{endEntry} of {totalItems} members
+              <select
+                className="limit-select"
+                value={limit}
+                onChange={(e) => setLimit(Number(e.target.value))}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+            
+            {totalPages > 1 && (
+              <div className="pagination">
+                <button
+                  className="pg-btn"
+                  disabled={currentPage === 1}
+                  onClick={() => handlePageChange(currentPage - 1)}
+                >
+                  <i className="fa-solid fa-chevron-left" style={{fontSize: "10px"}}></i>
+                </button>
+                {getPageNumbers().map((page, index) => (
+                  <button
+                    key={index}
+                    className={`pg-btn ${page === currentPage ? "active" : ""}`}
+                    onClick={() => page !== "..." && handlePageChange(page)}
+                    disabled={page === "..."}
+                  >
+                    {page}
+                  </button>
+                ))}
+                <button
+                  className="pg-btn"
+                  disabled={currentPage === totalPages}
+                  onClick={() => handlePageChange(currentPage + 1)}
+                >
+                  <i className="fa-solid fa-chevron-right" style={{fontSize: "10px"}}></i>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        </div>
+
+        {/* INLINE FILTER PANEL */}
+        {isFilterOpen && (
+          <div className="filter-side-panel" style={{ width: '280px', flexShrink: 0, backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>Filters</h3>
+              <button onClick={() => setIsFilterOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>Status</label>
+                <select 
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
+                  value={filters.status}
+                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                >
+                  <option value="all">All Members</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>Join Date</label>
+                <select 
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
+                  value={filters.joinDate}
+                  onChange={(e) => setFilters({ ...filters, joinDate: e.target.value })}
+                >
+                  <option value="all">All Time</option>
+                  <option value="last30">Last 30 Days</option>
+                  <option value="thisYear">This Year</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button 
+                  style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
+                  onClick={() => setFilters({ status: 'all', joinDate: 'all' })}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <CreateMember
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onSuccess={() => fetchMembers(currentPage, limit, debouncedSearch)}
+      />
+
+      <EditMember
+        isOpen={!!editMemberId}
+        memberId={editMemberId}
+        onClose={() => setEditMemberId(null)}
+        onSuccess={() => fetchMembers(currentPage, limit, debouncedSearch)}
+      />
+
+      <SelectPaymentModal
+        isOpen={!!selectPaymentMember}
+        memberId={selectPaymentMember?.id}
+        branchId={selectPaymentMember?.branch_id}
+        gymId={selectPaymentMember?.gym_id}
+        activePlanId={selectPaymentMember?.plan_id}
+        activeExpiryDate={selectPaymentMember?.expiry_date}
+        onClose={() => setSelectPaymentMember(null)}
+        onSuccess={() => {
+          fetchMembers(currentPage, limit, debouncedSearch);
+        }}
+      />
+    </div>
+  );
+};
+
+export default Members;

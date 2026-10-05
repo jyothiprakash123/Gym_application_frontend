@@ -1,0 +1,382 @@
+import { useEffect, useState, useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../../api/axios";
+import { Pencil, Trash2, Ban } from "lucide-react";
+import "../Members/Members.css"; // Reuse members design
+import EmptyState from "../../components/EmptyState";
+
+import CreateGym from "./CreateGym";
+import EditGym from "./EditGym";
+
+import { AppContext } from "../../context/AppContext";
+
+const Gyms = () => {
+  const navigate = useNavigate();
+  const { selectedGym } = useContext(AppContext);
+
+  const [gyms, setGyms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Pagination, Search, Dropdown & Panel State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [activeDropdownId, setActiveDropdownId] = useState(null);
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({ status: "all" });
+
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editGymId, setEditGymId] = useState(null);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  useEffect(() => {
+    fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters);
+  }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, limit]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest(".action-menu-container")) {
+        setActiveDropdownId(null);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, []);
+
+  const fetchGyms = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, currentFilters = filters) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      let url = `/gyms?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`;
+      if (selectedGym) {
+        url += `&gymId=${selectedGym}`;
+      }
+      if (sort.key) {
+        url += `&sort_by=${sort.key}&sort_dir=${sort.direction}`;
+      }
+
+      const response = await api.get(url);
+
+      let gymsData = response.data.data.gyms || [];
+      const pagination = response.data.data.pagination;
+
+      // Handle frontend filtering for status
+      if (currentFilters.status === "active") {
+        gymsData = gymsData.filter(g => g.is_active);
+      } else if (currentFilters.status === "inactive") {
+        gymsData = gymsData.filter(g => !g.is_active);
+      }
+
+      setGyms(gymsData);
+
+      if (pagination) {
+        setTotalPages(pagination.totalPages || 1);
+        setTotalItems(pagination.totalItems || 0);
+        setCurrentPage(pagination.currentPage || 1);
+      }
+    } catch (error) {
+      setError(error.response?.data?.message || "Failed to load gyms");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to deactivate this gym?")) {
+      try {
+        await api.delete(`/gyms/${id}`);
+        fetchGyms(currentPage, limit, debouncedSearch);
+      } catch (error) {
+        alert(error.response?.data?.message || "Failed to deactivate gym");
+      }
+    }
+  };
+
+  const handleHardDelete = async (id) => {
+    if (window.confirm("Are you sure you want to PERMANENTLY delete this gym? This action cannot be undone.")) {
+      try {
+        await api.delete(`/gyms/${id}/hard`);
+        fetchGyms(currentPage, limit, debouncedSearch);
+      } catch (error) {
+        alert(error.response?.data?.message || "Failed to delete gym");
+      }
+    }
+  };
+
+  const handlePageChange = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
+  const endEntry = Math.min(currentPage * limit, totalItems);
+
+  const handleSort = (key) => {
+    let direction = "asc";
+    if (sortConfig.key === key && sortConfig.direction === "asc") direction = "desc";
+    setSortConfig({ key, direction });
+  };
+
+  const SortableHeader = ({ label, sortKey }) => (
+    <th className="sortable" onClick={() => handleSort(sortKey)}>
+      {label}
+      <i className={`fa-solid ${sortConfig.key === sortKey ? (sortConfig.direction === "asc" ? "fa-sort-up" : "fa-sort-down") : "fa-sort"} sort-icon`}></i>
+    </th>
+  );
+
+  const getPageNumbers = () => {
+    const pages = [];
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      if (currentPage <= 3) {
+        pages.push(1, 2, 3, 4, '...', totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+      } else {
+        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
+      }
+    }
+    return pages;
+  };
+
+  const activeGymsCount = gyms.filter(g => g.is_active).length;
+  const inactiveGymsCount = gyms.filter(g => !g.is_active).length;
+
+  const getAvatarColorClass = (index) => {
+    const colors = ['av-blue', 'av-amber', 'av-green'];
+    return colors[index % colors.length];
+  };
+
+  return (
+    <div className="members-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Gyms</h1>
+          <div className="page-sub">{totalItems} total gyms</div>
+        </div>
+        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+          <i className="fa-solid fa-plus"></i> Add gym
+        </button>
+      </div>
+
+      <div className="stats">
+        <div className="stat-card">
+          <div className="stat-label">Total gyms</div>
+          <div className="stat-val c-default">{totalItems}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Active</div>
+          <div className="stat-val c-green">{activeGymsCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Inactive</div>
+          <div className="stat-val c-amber">{inactiveGymsCount}</div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+        <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
+          <div className="toolbar" style={{ justifyContent: "space-between" }}>
+            <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
+              <div className="search-bar">
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  placeholder="Search by name, email or phone…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              
+              <div className="filter-container">
+                <button className={`tool-btn ${isFilterOpen ? 'active' : ''}`} onClick={() => setIsFilterOpen(!isFilterOpen)}>
+                  <i className="fa-solid fa-filter"></i> Filter
+                </button>
+              </div>
+            </div>
+            
+            <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+          </div>
+
+          {loading ? (
+            <div className="gyms-message">Loading gyms...</div>
+          ) : error ? (
+            <div className="gyms-message error">{error}</div>
+          ) : gyms.length === 0 ? (
+            <EmptyState 
+              icon="fa-folder-open" 
+              searchQuery={search} 
+            />
+          ) : (
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                    <SortableHeader label="Name" sortKey="name" />
+                    <SortableHeader label="Contact" sortKey="phone" />
+                    <SortableHeader label="Location" sortKey="city" />
+                    <SortableHeader label="Status" sortKey="is_active" />
+                    <th style={{width: "80px"}}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gyms.map((gym, index) => (
+                    <tr key={gym.id}>
+                      <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} /></td>
+                      <td>
+                        <div className="member-cell">
+                          <div className={`av ${getAvatarColorClass(index)}`}>
+                            {gym.name ? gym.name.charAt(0).toUpperCase() : 'G'}
+                          </div>
+                          <div>
+                            <div className="m-name">{gym.name}</div>
+                            <div className="m-sub">{gym.email || "—"}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="c-phone">{gym.phone || "-"}</div>
+                      </td>
+                      <td>
+                        <span className="gym-cell">
+                          {[gym.city, gym.state, gym.country].filter(Boolean).join(", ") || "-"}
+                        </span>
+                      </td>
+                      <td>
+                        {gym.is_active ? (
+                          <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
+                        ) : (
+                          <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="row-actions action-menu-container">
+                          <button className="ra-btn" title="Edit" onClick={() => setEditGymId(gym.id)}>
+                            <i className="fa-solid fa-pen"></i>
+                          </button>
+                          <button 
+                            className="ra-btn" 
+                            title="More"
+                            onClick={() => setActiveDropdownId(activeDropdownId === gym.id ? null : gym.id)}
+                          >
+                            <i className="fa-solid fa-ellipsis-vertical"></i>
+                          </button>
+
+                          {activeDropdownId === gym.id && (
+                            <div className="action-dropdown-menu">
+                              {gym.is_active && (
+                                <button className="dropdown-item" onClick={() => { handleDelete(gym.id); setActiveDropdownId(null); }}>
+                                  <Ban size={16} />
+                                  <span>Deactivate</span>
+                                </button>
+                              )}
+                              <button className="dropdown-item delete" onClick={() => { handleHardDelete(gym.id); setActiveDropdownId(null); }}>
+                                <Trash2 size={16} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {!loading && !error && gyms.length > 0 && (
+            <div className="table-footer">
+              <div className="footer-info">
+                Showing {startEntry}–{endEntry} of {totalItems} gyms
+                <select className="limit-select" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+              
+              {totalPages > 1 && (
+                <div className="pagination">
+                  <button className="pg-btn" disabled={currentPage === 1} onClick={() => handlePageChange(currentPage - 1)}>
+                    <i className="fa-solid fa-chevron-left" style={{fontSize: "10px"}}></i>
+                  </button>
+                  {getPageNumbers().map((page, index) => (
+                    <button key={index} className={`pg-btn ${page === currentPage ? "active" : ""}`} onClick={() => page !== "..." && handlePageChange(page)} disabled={page === "..."}>
+                      {page}
+                    </button>
+                  ))}
+                  <button className="pg-btn" disabled={currentPage === totalPages} onClick={() => handlePageChange(currentPage + 1)}>
+                    <i className="fa-solid fa-chevron-right" style={{fontSize: "10px"}}></i>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {isFilterOpen && (
+          <div className="filter-side-panel" style={{ width: '280px', flexShrink: 0, backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>Filters</h3>
+              <button onClick={() => setIsFilterOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>Status</label>
+                <select 
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
+                  value={filters.status}
+                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                >
+                  <option value="all">All Gyms</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button 
+                  style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
+                  onClick={() => setFilters({ status: 'all' })}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <CreateGym isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch)} />
+      <EditGym isOpen={!!editGymId} gymId={editGymId} onClose={() => setEditGymId(null)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch)} />
+    </div>
+  );
+};
+
+export default Gyms;

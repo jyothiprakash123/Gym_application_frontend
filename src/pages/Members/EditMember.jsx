@@ -1,0 +1,458 @@
+import { useState, useEffect, useContext } from "react";
+import api from "../../api/axios";
+import { AuthContext } from "../../context/AuthContext";
+import "../Gyms/CreateGym.css";
+
+const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
+  const { user } = useContext(AuthContext);
+  const userRole = user?.role?.name || "";
+
+  const [formData, setFormData] = useState({
+    gymId: "",
+    branchId: "",
+    fullName: "",
+    email: "",
+    phone: "",
+    joinDate: "",
+    dateOfBirth: "",
+    gender: "",
+    address: "",
+    emergencyContactName: "",
+    emergencyContactPhone: "",
+    healthNotes: "",
+    isActive: true,
+  });
+
+  const [branches, setBranches] = useState([]);
+  const [gyms, setGyms] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("details"); // 'details' or 'achievements'
+  
+  const [achievements, setAchievements] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [fetchingAchievements, setFetchingAchievements] = useState(false);
+
+  // Fetch branches and gyms
+  useEffect(() => {
+    if (isOpen) {
+      const fetchData = async () => {
+        try {
+          if (userRole === "system-admin" || userRole === "super-admin") {
+            const resBranches = await api.get("/branches", { params: { limit: 1000 } });
+            setBranches(resBranches.data.data.branches || []);
+          }
+          if (userRole === "system-admin") {
+            const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
+            setGyms(resGyms.data.data.gyms || []);
+          }
+        } catch (err) {
+          console.error("Failed to fetch data", err);
+        }
+      };
+      fetchData();
+      setActiveTab("details");
+    }
+  }, [isOpen, userRole]);
+
+  useEffect(() => {
+    const fetchMember = async () => {
+      if (!memberId) return;
+      try {
+        setFetching(true);
+        setError("");
+        const response = await api.get(`/members/${memberId}`);
+        const member = response.data.data.member;
+        
+        let formattedDate = "";
+        if (member.date_of_birth) {
+            const d = new Date(member.date_of_birth);
+            formattedDate = d.toISOString().split('T')[0];
+        }
+
+        let formattedJoinDate = "";
+        if (member.join_date) {
+            const dj = new Date(member.join_date);
+            formattedJoinDate = dj.toISOString().split('T')[0];
+        }
+
+        setFormData({
+          gymId: member.gym_id || "",
+          branchId: member.branch_id || "",
+          fullName: member.full_name || "",
+          email: member.email || "",
+          phone: member.phone || "",
+          joinDate: formattedJoinDate,
+          dateOfBirth: formattedDate,
+          gender: member.gender || "",
+          address: member.address || "",
+          emergencyContactName: member.emergency_contact_name || "",
+          emergencyContactPhone: member.emergency_contact_phone || "",
+          healthNotes: member.health_notes || "",
+          isActive: member.is_active,
+        });
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load member details");
+      } finally {
+        setFetching(false);
+      }
+    };
+
+    if (isOpen && memberId) {
+      fetchMember();
+    }
+  }, [isOpen, memberId]);
+  
+  useEffect(() => {
+    const fetchAchievements = async () => {
+      if (!memberId || activeTab !== "achievements") return;
+      
+      try {
+        setFetchingAchievements(true);
+        const res = await api.get(`/members/${memberId}/achievements`);
+        setAchievements(res.data.data.achievements);
+        setStats(res.data.data.stats);
+      } catch (err) {
+        console.error("Failed to fetch achievements", err);
+      } finally {
+        setFetchingAchievements(false);
+      }
+    };
+    
+    fetchAchievements();
+  }, [activeTab, memberId]);
+
+  if (!isOpen) return null;
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => {
+      const newData = {
+        ...prev,
+        [name]: type === "checkbox" ? checked : value,
+      };
+      if (name === "gymId") {
+        newData.branchId = ""; // Reset branch when gym changes
+      }
+      return newData;
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (userRole === "system-admin" && !formData.gymId) {
+      setError("Please select a gym");
+      return;
+    }
+
+    if ((userRole === "system-admin" || userRole === "super-admin") && !formData.branchId) {
+      setError("Please select a branch");
+      return;
+    }
+
+    if (!formData.fullName.trim()) {
+      setError("Full name is required");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      await api.put(`/members/${memberId}`, {
+        gymId: userRole === "system-admin" ? formData.gymId : undefined,
+        branchId: (userRole === "system-admin" || userRole === "super-admin") ? formData.branchId : undefined,
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim() || null,
+        phone: formData.phone.trim() || null,
+        joinDate: formData.joinDate || null,
+        dateOfBirth: formData.dateOfBirth || null,
+        gender: formData.gender || null,
+        address: formData.address.trim() || null,
+        emergencyContactName: formData.emergencyContactName.trim() || null,
+        emergencyContactPhone: formData.emergencyContactPhone.trim() || null,
+        healthNotes: formData.healthNotes.trim() || null,
+        isActive: formData.isActive,
+      });
+
+      onSuccess();
+      onClose();
+    } catch (error) {
+      console.error("Failed to update member:", error);
+      setError(
+        error.response?.data?.message || "Failed to update member"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="side-panel-overlay" onClick={onClose}>
+      <div 
+        className={`side-panel-container ${isOpen ? 'open' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="side-panel-header">
+          <div>
+            <h2>{formData.fullName || 'Member Details'}</h2>
+            <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>
+              <button 
+                type="button"
+                onClick={() => setActiveTab('details')}
+                style={{ 
+                  background: 'none', border: 'none', padding: '5px 0', cursor: 'pointer',
+                  borderBottom: activeTab === 'details' ? '2px solid #4f46e5' : '2px solid transparent',
+                  color: activeTab === 'details' ? '#4f46e5' : '#6b7280',
+                  fontWeight: activeTab === 'details' ? '600' : 'normal'
+                }}
+              >
+                Details
+              </button>
+              <button 
+                type="button"
+                onClick={() => setActiveTab('achievements')}
+                style={{ 
+                  background: 'none', border: 'none', padding: '5px 0', cursor: 'pointer',
+                  borderBottom: activeTab === 'achievements' ? '2px solid #4f46e5' : '2px solid transparent',
+                  color: activeTab === 'achievements' ? '#4f46e5' : '#6b7280',
+                  fontWeight: activeTab === 'achievements' ? '600' : 'normal'
+                }}
+              >
+                Achievements
+              </button>
+            </div>
+          </div>
+          <button className="close-panel-btn" onClick={onClose}>✕</button>
+        </div>
+
+        <div className="side-panel-content">
+          {activeTab === 'details' && (
+            fetching ? (
+              <div className="fetching-msg">Loading member details...</div>
+            ) : (
+              <form id="edit-member-form" onSubmit={handleSubmit}>
+                {error && <div className="form-error">{error}</div>}
+  
+                <div className="form-grid">
+                  {userRole === "system-admin" && (
+                    <div className="form-group full-width">
+                      <label>Gym <span>*</span></label>
+                      <select 
+                        name="gymId" 
+                        value={formData.gymId} 
+                        onChange={handleChange}
+                        className="form-select"
+                      >
+                        <option value="">Select a Gym</option>
+                        {gyms.map(g => (
+                          <option key={g.id} value={g.id}>{g.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {(userRole === "system-admin" || userRole === "super-admin") && (
+                    <div className="form-group full-width">
+                      <label>Branch <span>*</span></label>
+                      <select 
+                        name="branchId" 
+                        value={formData.branchId} 
+                        onChange={handleChange}
+                        className="form-select"
+                        disabled={userRole === "system-admin" && !formData.gymId}
+                      >
+                        <option value="">Select a Branch</option>
+                        {branches
+                          .filter(b => userRole === "system-admin" ? b.gym_id === formData.gymId : true)
+                          .map(b => (
+                            <option key={b.id} value={b.id}>{b.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+  
+                  <div className="form-group full-width">
+                    <label>Full Name <span>*</span></label>
+                    <input
+                      type="text"
+                      name="fullName"
+                      value={formData.fullName}
+                      onChange={handleChange}
+                      placeholder="Enter full name"
+                    />
+                  </div>
+  
+                  <div className="form-group full-width">
+                    <label>Email</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="member@example.com"
+                    />
+                  </div>
+  
+                  <div className="form-group full-width">
+                    <label>Phone</label>
+                    <input
+                      type="text"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      placeholder="9876543210"
+                    />
+                  </div>
+                  
+                  <div style={{ display: 'flex', gap: '15px' }}>
+                    <div className="form-group" style={{ flex: 1 }}>
+                      <label>Date of Join <span>*</span></label>
+                      <input
+                        type="date"
+                        name="joinDate"
+                        value={formData.joinDate}
+                        onChange={handleChange}
+                        style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
+                        required
+                      />
+                    </div>
+                    <div className="form-group" style={{ flex: 1 }}>
+                      <label>Date of Birth</label>
+                      <input
+                        type="date"
+                        name="dateOfBirth"
+                        value={formData.dateOfBirth}
+                        onChange={handleChange}
+                        style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div style={{ display: 'flex', gap: '15px' }}>
+                    <div className="form-group" style={{ flex: 1 }}>
+                      <label>Gender</label>
+                      <select 
+                        name="gender" 
+                        value={formData.gender} 
+                        onChange={handleChange}
+                      >
+                        <option value="">Select...</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                  </div>
+  
+                  <div className="form-group full-width">
+                    <label>Address</label>
+                    <input
+                      type="text"
+                      name="address"
+                      value={formData.address}
+                      onChange={handleChange}
+                      placeholder="123 Main St"
+                    />
+                  </div>
+  
+                  <div className="form-group full-width">
+                    <label>Emergency Contact Name</label>
+                    <input
+                      type="text"
+                      name="emergencyContactName"
+                      value={formData.emergencyContactName}
+                      onChange={handleChange}
+                      placeholder="Contact Name"
+                    />
+                  </div>
+  
+                  <div className="form-group full-width">
+                    <label>Emergency Contact Phone</label>
+                    <input
+                      type="text"
+                      name="emergencyContactPhone"
+                      value={formData.emergencyContactPhone}
+                      onChange={handleChange}
+                      placeholder="Contact Phone"
+                    />
+                  </div>
+                  
+                  <div className="form-group full-width">
+                    <label>Health Notes</label>
+                    <input
+                      type="text"
+                      name="healthNotes"
+                      value={formData.healthNotes}
+                      onChange={handleChange}
+                      placeholder="Any medical conditions or notes"
+                    />
+                  </div>
+  
+                  <div className="form-group checkbox-group full-width">
+                    <label>
+                      <input
+                        type="checkbox"
+                        name="isActive"
+                        checked={formData.isActive}
+                        onChange={handleChange}
+                      />
+                      Is Active
+                    </label>
+                  </div>
+                </div>
+              </form>
+            )
+          )}
+          
+          {activeTab === 'achievements' && (
+            fetchingAchievements ? (
+              <div className="fetching-msg">Loading achievements...</div>
+            ) : (
+              <div style={{ padding: '10px 0' }}>
+                <div style={{ marginBottom: '20px', padding: '15px', backgroundColor: '#f9fafb', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                  <h3 style={{ margin: '0 0 10px 0', fontSize: '16px' }}>Attendance Stats</h3>
+                  <p style={{ margin: '0 0 5px 0' }}><strong>Total Visits:</strong> {stats?.totalAttendance || 0}</p>
+                  <p style={{ margin: 0 }}><strong>Last Visit:</strong> {stats?.lastCheckIn ? new Date(stats.lastCheckIn).toLocaleDateString() : 'Never'}</p>
+                </div>
+                
+                <h3 style={{ margin: '0 0 15px 0', fontSize: '16px' }}>Earned Badges</h3>
+                
+                {achievements.length === 0 ? (
+                  <p style={{ color: '#6b7280', fontStyle: 'italic' }}>No achievements earned yet.</p>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                    {achievements.map((ach) => (
+                      <div key={ach.id} style={{ display: 'flex', alignItems: 'center', gap: '15px', padding: '15px', backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', boxShadow: '0 1px 2px rgba(0,0,0,0.05)' }}>
+                        <div style={{ fontSize: '32px' }}>{ach.icon}</div>
+                        <div>
+                          <h4 style={{ margin: '0 0 5px 0', color: '#111827' }}>{ach.title}</h4>
+                          <p style={{ margin: 0, color: '#6b7280', fontSize: '14px' }}>{ach.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          )}
+        </div>
+
+        <div className="side-panel-footer">
+          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
+            Close
+          </button>
+          {activeTab === 'details' && (
+            <button type="submit" form="edit-member-form" className="submit-button" disabled={loading || fetching}>
+              {loading ? "Updating..." : "Save"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EditMember;

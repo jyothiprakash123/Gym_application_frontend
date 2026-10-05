@@ -1,0 +1,69 @@
+import axios from "axios";
+import NProgress from "nprogress";
+import "nprogress/nprogress.css";
+
+// Optional: Configure NProgress
+NProgress.configure({ showSpinner: false, speed: 400 });
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// Requests automatically include cookies due to withCredentials: true
+
+// Add a request interceptor to start NProgress
+api.interceptors.request.use(
+  (config) => {
+    NProgress.start();
+    return config;
+  },
+  (error) => {
+    NProgress.done();
+    return Promise.reject(error);
+  }
+);
+
+// Handle 401 responses to refresh token and stop NProgress
+api.interceptors.response.use(
+  (response) => {
+    NProgress.done();
+    return response;
+  },
+  async (error) => {
+    NProgress.done();
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        NProgress.start();
+        const response = await axios.post(
+          `${import.meta.env.VITE_API_URL}/auth/refresh`,
+          {},
+          { withCredentials: true }
+        );
+
+        if (response.data.success) {
+          // Token is refreshed in cookies, simply retry
+          return api(originalRequest);
+        }
+      } catch (refreshError) {
+        // If refresh fails, log out the user
+        if (window.location.pathname !== '/login') {
+          window.location.href = "/login";
+        }
+      } finally {
+        NProgress.done();
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export default api;

@@ -1,0 +1,447 @@
+.branches-page {
+  padding: 0px 32px 32px;
+}
+
+.branches-header-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  background: linear-gradient(to right, var(--bg-main), #f8fafc);
+  padding: 12px 24px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+/* Blue section bar */
+.branches-section-bar {
+  background: var(--accent-blue-light);
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border: 1px solid var(--accent-blue-light);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+}
+
+.branches-section-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.branches-section-count {
+  background: white;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Gym name - similar to blue Invoice No. */
+.branch-name-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent-blue);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.branch-name-link:hover {
+  color: var(--accent-blue-hover);
+  text-decoration: underline;
+}
+
+.branches-title-area h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--text-primary), var(--text-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+
+.subtitle-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.branches-title-area p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.branches-count-badge {
+  background: var(--accent-blue-light);
+  color: var(--accent-purple);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--accent-blue-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.05);
+}
+
+.branches-actions-area {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+}
+
+.search-bar:hover,
+.search-bar:focus-within {
+  width: 300px;
+  border-color: var(--border-focus);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+  cursor: text;
+  padding-right: 16px;
+}
+
+.search-icon {
+  color: var(--text-muted);
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.3s ease;
+}
+
+.search-bar:hover .search-icon,
+.search-bar:focus-within .search-icon {
+  color: var(--border-focus);
+}
+
+.search-bar input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.search-bar:hover input,
+.search-bar:focus-within input {
+  opacity: 1;
+}
+
+.search-bar input::placeholder {
+  color: #9ca3af;
+}
+
+.create-branch-button {
+  border: none;
+  background: linear-gradient(135deg, var(--accent-green) 0%, var(--accent-green-dark) 100%);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 9999px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.create-branch-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+  background: linear-gradient(135deg, var(--accent-green-dark) 0%, #047857 100%);
+}
+
+.create-branch-button span {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.branches-card {
+  background: white;
+  border: 1px solid var(--bg-neutral);
+  border-radius: 12px;
+  overflow: visible;
+}
+
+.table-wrapper {
+  overflow: visible;
+}
+
+.branches-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.branches-table th,
+.branches-table td {
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--bg-neutral);
+}
+
+.branches-table th {
+  background: var(--bg-surface);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.2s ease;
+}
+
+.sortable-th:hover {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.th-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sort-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #9ca3af;
+  margin-top: 1px;
+}
+
+.sort-icon.active {
+  color: var(--border-focus);
+}
+
+.branches-table th:first-child {
+  border-top-left-radius: 11px;
+}
+
+.branches-table th:last-child {
+  border-top-right-radius: 11px;
+}
+
+.status-badge {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.status-badge.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-badge.inactive {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.action-menu-container {
+  position: relative;
+  display: inline-block;
+}
+
+.action-menu-button {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 4px 12px;
+  border-radius: 4px;
+}
+
+.action-menu-button:hover {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.action-dropdown-menu {
+  position: absolute;
+  right: 100%;
+  top: 0;
+  margin-right: 8px;
+  background: white;
+  border: 1px solid var(--bg-neutral);
+  border-radius: 6px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  z-index: 10;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  padding: 8px 12px;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+  background: #eff6ff;
+  color: var(--accent-blue);
+}
+
+.dropdown-item.delete {
+  color: var(--accent-red);
+}
+
+.dropdown-item.delete:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.dropdown-item .dropdown-icon {
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+.dropdown-item:hover .dropdown-icon {
+  opacity: 1;
+}
+
+.branches-message,
+.branches-empty {
+  padding: 60px;
+  text-align: center;
+}
+
+.branches-message.error {
+  color: var(--accent-red);
+}
+
+.empty-icon {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+.branches-empty h3 {
+  margin-bottom: 8px;
+}
+
+.branches-empty p {
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+/* Advanced Pagination */
+.advanced-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-top: 1px solid var(--bg-neutral);
+  background: #fff;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #4b5563;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.limit-select {
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  outline: none;
+  background: white;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.pagination-buttons {
+  display: flex;
+  border: 1px solid var(--bg-neutral);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.page-btn {
+  background: white;
+  border: none;
+  border-right: 1px solid var(--bg-neutral);
+  padding: 8px 14px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.page-btn:last-child {
+  border-right: none;
+}
+
+.page-btn:hover:not(:disabled):not(.dots) {
+  background: var(--bg-subtle);
+}
+
+.page-btn.active {
+  background: #ebf5ff;
+  color: var(--accent-blue);
+  font-weight: bold;
+}
+
+.page-btn:disabled {
+  color: #9ca3af;
+  cursor: not-allowed;
+  background: var(--bg-surface);
+}
+
+.page-btn.dots {
+  cursor: default;
+  background: white;
+}

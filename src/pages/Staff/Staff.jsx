@@ -1,0 +1,402 @@
+import { useEffect, useState, useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../../api/axios";
+import { AuthContext } from "../../context/AuthContext";
+import { AppContext } from "../../context/AppContext";
+import { Pencil, Trash2, Ban } from "lucide-react";
+import "../Members/Members.css";
+
+import CreateStaff from "./CreateStaff";
+import EditStaff from "./EditStaff";
+import EmptyState from "../../components/EmptyState";
+
+const Staff = () => {
+  const navigate = useNavigate();
+  const { user } = useContext(AuthContext);
+  const { selectedGym, selectedBranch } = useContext(AppContext);
+
+  const [staffList, setStaffList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [activeDropdownId, setActiveDropdownId] = useState(null);
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({ status: "all" });
+
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editStaffId, setEditStaffId] = useState(null);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  useEffect(() => {
+    fetchStaff(currentPage, limit, debouncedSearch, sortConfig, filters);
+  }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym, selectedBranch]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, limit]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest(".action-menu-container")) {
+        setActiveDropdownId(null);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, []);
+
+  const fetchStaff = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, currentFilters = filters) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery,
+      };
+      
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+
+      if (sort.key) {
+        params.sort_by = sort.key;
+        params.sort_dir = sort.direction;
+      }
+
+      const response = await api.get("/staff", { params });
+
+      let staffData = response.data.data.staff || [];
+      const { pagination } = response.data.data;
+      
+      if (currentFilters.status === "active") {
+        staffData = staffData.filter(s => s.is_active);
+      } else if (currentFilters.status === "inactive") {
+        staffData = staffData.filter(s => !s.is_active);
+      }
+
+      setStaffList(staffData);
+
+      if (pagination) {
+        setTotalPages(pagination.totalPages);
+        setTotalItems(pagination.totalItems);
+        setCurrentPage(pagination.currentPage);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to fetch staff");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to deactivate this staff member?")) {
+      try {
+        await api.delete(`/staff/${id}`);
+        fetchStaff(currentPage, limit, debouncedSearch);
+      } catch (error) {
+        alert(error.response?.data?.message || "Failed to deactivate staff");
+      }
+    }
+  };
+
+  const handleHardDelete = async (id) => {
+    if (window.confirm("Are you sure you want to PERMANENTLY delete this staff member? This action cannot be undone.")) {
+      try {
+        await api.delete(`/staff/${id}/hard`);
+        fetchStaff(currentPage, limit, debouncedSearch);
+      } catch (error) {
+        alert(error.response?.data?.message || "Failed to delete staff");
+      }
+    }
+  };
+
+  const handlePageChange = (page) => {
+    if (page >= 1 && page <= totalPages) setCurrentPage(page);
+  };
+
+  const startEntry = (currentPage - 1) * limit + 1;
+  const endEntry = Math.min(currentPage * limit, totalItems);
+
+  const handleSort = (key) => {
+    let direction = "asc";
+    if (sortConfig.key === key && sortConfig.direction === "asc") direction = "desc";
+    setSortConfig({ key, direction });
+  };
+
+  const SortableHeader = ({ label, sortKey }) => (
+    <th className="sortable" onClick={() => handleSort(sortKey)}>
+      {label}
+      <i className={`fa-solid ${sortConfig.key === sortKey ? (sortConfig.direction === "asc" ? "fa-sort-up" : "fa-sort-down") : "fa-sort"} sort-icon`}></i>
+    </th>
+  );
+
+  const getPageNumbers = () => {
+    const pages = [];
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      if (currentPage <= 3) {
+        pages.push(1, 2, 3, 4, '...', totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+      } else {
+        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
+      }
+    }
+    return pages;
+  };
+
+  const activeStaffCount = staffList.filter(s => s.is_active).length;
+  const inactiveStaffCount = staffList.filter(s => !s.is_active).length;
+  const trainersCount = staffList.filter(s => s.designation?.toLowerCase().includes("trainer")).length;
+
+  const getAvatarColorClass = (index) => {
+    const colors = ['av-blue', 'av-amber', 'av-green'];
+    return colors[index % colors.length];
+  };
+
+  return (
+    <div className="members-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Staff</h1>
+          <div className="page-sub">{totalItems} total staff</div>
+        </div>
+        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+          <i className="fa-solid fa-plus"></i> Add staff
+        </button>
+      </div>
+
+      <div className="stats">
+        <div className="stat-card">
+          <div className="stat-label">Total staff</div>
+          <div className="stat-val c-default">{totalItems}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Active</div>
+          <div className="stat-val c-green">{activeStaffCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Inactive</div>
+          <div className="stat-val c-amber">{inactiveStaffCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Trainers</div>
+          <div className="stat-val c-blue">{trainersCount}</div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+        <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
+          <div className="toolbar" style={{ justifyContent: "space-between" }}>
+            <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
+              <div className="search-bar">
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  placeholder="Search by name, email or phone…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              
+              <div className="filter-container">
+                <button className={`tool-btn ${isFilterOpen ? 'active' : ''}`} onClick={() => setIsFilterOpen(!isFilterOpen)}>
+                  <i className="fa-solid fa-filter"></i> Filter
+                </button>
+              </div>
+            </div>
+            
+            <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+          </div>
+
+          {loading ? (
+            <div className="gyms-message">Loading staff...</div>
+          ) : error ? (
+            <div className="gyms-message error">{error}</div>
+          ) : staffList.length === 0 ? (
+            <EmptyState 
+              icon="fa-folder-open" 
+              message="Add your first staff member to get started." 
+              buttonText="Add Staff" 
+              onButtonClick={() => setIsCreateOpen(true)} 
+              searchQuery={search} 
+            />
+          ) : (
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                    <SortableHeader label="Name" sortKey="full_name" />
+                    <th>Contact</th>
+                    <SortableHeader label="Gym / Branch" sortKey="branch_name" />
+                    <SortableHeader label="Status" sortKey="is_active" />
+                    <th style={{width: "80px"}}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staffList.map((staff, index) => (
+                    <tr key={staff.id}>
+                      <td><input type="checkbox" className="cb" aria-label={`Select ${staff.full_name}`} /></td>
+                      <td>
+                        <div className="member-cell">
+                          <div className={`av ${getAvatarColorClass(index)}`}>
+                            {staff.full_name ? staff.full_name.charAt(0).toUpperCase() : 'S'}
+                          </div>
+                          <div>
+                            <div className="m-name">{staff.full_name}</div>
+                            <div className="m-sub">{staff.designation || "—"}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        {staff.email ? (
+                          <div className="c-email">{staff.email}</div>
+                        ) : (
+                          <div className="c-email muted">No email</div>
+                        )}
+                        <div className="c-phone">{staff.phone || "-"}</div>
+                      </td>
+                      <td>
+                        <span className="gym-cell">
+                          {staff.gym_name || "-"} {staff.branch_name ? `· ${staff.branch_name}` : ""}
+                        </span>
+                      </td>
+                      <td>
+                        {staff.is_active ? (
+                          <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
+                        ) : (
+                          <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="row-actions action-menu-container">
+                          <button className="ra-btn" title="Edit" onClick={() => setEditStaffId(staff.id)}>
+                            <i className="fa-solid fa-pen"></i>
+                          </button>
+                          <button 
+                            className="ra-btn" 
+                            title="More"
+                            onClick={() => setActiveDropdownId(activeDropdownId === staff.id ? null : staff.id)}
+                          >
+                            <i className="fa-solid fa-ellipsis-vertical"></i>
+                          </button>
+
+                          {activeDropdownId === staff.id && (
+                            <div className="action-dropdown-menu">
+                              <button className="dropdown-item" onClick={() => { setEditStaffId(staff.id); setActiveDropdownId(null); }}>
+                                <Pencil size={16} />
+                                <span>Edit</span>
+                              </button>
+                              {staff.is_active && (
+                                <button className="dropdown-item" onClick={() => { handleDelete(staff.id); setActiveDropdownId(null); }}>
+                                  <Ban size={16} />
+                                  <span>Deactivate</span>
+                                </button>
+                              )}
+                              <button className="dropdown-item delete" onClick={() => { handleHardDelete(staff.id); setActiveDropdownId(null); }}>
+                                <Trash2 size={16} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {!loading && !error && staffList.length > 0 && (
+            <div className="table-footer">
+              <div className="footer-info">
+                Showing {startEntry}–{endEntry} of {totalItems} staff
+                <select className="limit-select" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+              
+              {totalPages > 1 && (
+                <div className="pagination">
+                  <button className="pg-btn" disabled={currentPage === 1} onClick={() => handlePageChange(currentPage - 1)}>
+                    <i className="fa-solid fa-chevron-left" style={{fontSize: "10px"}}></i>
+                  </button>
+                  {getPageNumbers().map((page, index) => (
+                    <button key={index} className={`pg-btn ${page === currentPage ? "active" : ""}`} onClick={() => page !== "..." && handlePageChange(page)} disabled={page === "..."}>
+                      {page}
+                    </button>
+                  ))}
+                  <button className="pg-btn" disabled={currentPage === totalPages} onClick={() => handlePageChange(currentPage + 1)}>
+                    <i className="fa-solid fa-chevron-right" style={{fontSize: "10px"}}></i>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {isFilterOpen && (
+          <div className="filter-side-panel" style={{ width: '280px', flexShrink: 0, backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '600' }}>Filters</h3>
+              <button onClick={() => setIsFilterOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>✕</button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>Status</label>
+                <select 
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
+                  value={filters.status}
+                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                >
+                  <option value="all">All Staff</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button 
+                  style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
+                  onClick={() => setFilters({ status: 'all' })}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <CreateStaff isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
+      <EditStaff isOpen={!!editStaffId} staffId={editStaffId} onClose={() => setEditStaffId(null)} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
+    </div>
+  );
+};
+
+export default Staff;

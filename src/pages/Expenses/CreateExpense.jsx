@@ -1,0 +1,195 @@
+import { useState, useContext, useEffect } from "react";
+import api from "../../api/axios";
+import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import "../Gyms/CreateGym.css";
+
+const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
+  const { user } = useContext(AuthContext);
+  const { selectedGym, selectedBranch } = useContext(AppContext);
+
+  const [gyms, setGyms] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [selectedGymForBranch, setSelectedGymForBranch] = useState("");
+
+  const [formData, setFormData] = useState({
+    branch_id: "",
+    expense_date: new Date().toISOString().split('T')[0],
+    amount: "",
+    category: "Utilities",
+    description: "",
+    receipt_url: ""
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Fetch gyms and branches for dropdowns
+  useEffect(() => {
+    if (isOpen) {
+      const fetchOptions = async () => {
+        try {
+          if (user?.role?.name === "system-admin" || user?.role?.name === "super-admin") {
+            const resBranches = await api.get("/branches", { params: { limit: 1000 } });
+            setBranches(resBranches.data.data.branches || []);
+            
+            const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
+            setGyms(resGyms.data.data.gyms || []);
+
+            // Set default gym if applicable
+            if (selectedGym && selectedGym !== "All Gyms") {
+              setSelectedGymForBranch(selectedGym);
+            }
+          }
+        } catch (err) {
+          console.error("Failed to fetch options", err);
+        }
+      };
+      fetchOptions();
+    }
+  }, [isOpen, user?.role?.name, selectedGym]);
+
+  // Handle branch_id initialization for non-admins or when context changes
+  useEffect(() => {
+    if (isOpen) {
+      if (user?.role?.name !== "system-admin" && user?.role?.name !== "super-admin") {
+        setFormData(prev => ({ ...prev, branch_id: user?.branch_id }));
+      } else if (selectedBranch && selectedBranch !== "All Branches") {
+        setFormData(prev => ({ ...prev, branch_id: selectedBranch }));
+      }
+    }
+  }, [isOpen, user, selectedBranch]);
+
+  // Filter branches by selected gym for admins
+  const filteredBranches = branches.filter(b => selectedGymForBranch ? b.gym_id === selectedGymForBranch : true);
+
+  if (!isOpen) return null;
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (!formData.branch_id || !formData.amount || !formData.category) {
+      setError("Please fill in all required fields.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await api.post("/expenses", formData);
+      onSuccess();
+      onClose();
+      
+      // Reset form
+      setFormData({
+        branch_id: selectedBranch !== "All Branches" ? selectedBranch : "",
+        expense_date: new Date().toISOString().split('T')[0],
+        amount: "",
+        category: "Utilities",
+        description: "",
+        receipt_url: ""
+      });
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || "Failed to add expense");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="side-panel-overlay" onClick={onClose}>
+      <div 
+        className={`side-panel-container ${isOpen ? 'open' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="side-panel-header">
+          <div>
+            <h2>Add Expense</h2>
+            <p>Log a new financial expense</p>
+          </div>
+          <button className="close-panel-btn" onClick={onClose}>✕</button>
+        </div>
+
+        <div className="side-panel-content">
+          {error && <div className="form-error">{error}</div>}
+          <form id="create-expense-form" onSubmit={handleSubmit}>
+            <div className="form-grid">
+            {(user?.role?.name === "system-admin" || user?.role?.name === "super-admin") && (
+              <div className="form-group full-width">
+                <label>Gym <span>*</span></label>
+                <select className="form-select" value={selectedGymForBranch} onChange={(e) => setSelectedGymForBranch(e.target.value)} required>
+                  <option value="">Select a Gym</option>
+                  {gyms.map((g) => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="form-group full-width">
+              <label>Branch <span>*</span></label>
+              <select className="form-select" name="branch_id" value={formData.branch_id} onChange={handleChange} required>
+                <option value="">Select a Branch</option>
+                {filteredBranches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', gap: '15px' }}>
+              <div className="form-group" style={{ flex: 1 }}>
+                <label>Amount (₹) <span>*</span></label>
+                <input type="number" step="0.01" name="amount" value={formData.amount} onChange={handleChange} placeholder="e.g. 1500" required />
+              </div>
+              <div className="form-group" style={{ flex: 1 }}>
+                <label>Date <span>*</span></label>
+                <input type="date" name="expense_date" value={formData.expense_date} onChange={handleChange} style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }} required />
+              </div>
+            </div>
+
+            <div className="form-group full-width">
+              <label>Category <span>*</span></label>
+              <select className="form-select" name="category" value={formData.category} onChange={handleChange} required>
+                <option value="Utilities">Utilities</option>
+                <option value="Rent">Rent</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Equipment">Equipment</option>
+                <option value="Salary">Salary</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div className="form-group full-width">
+              <label>Description <span>*</span></label>
+              <input type="text" name="description" value={formData.description} onChange={handleChange} placeholder="Enter expense details" required />
+            </div>
+
+            <div className="form-group full-width">
+              <label>Receipt URL</label>
+              <input type="text" name="receipt_url" value={formData.receipt_url} onChange={handleChange} placeholder="https://link-to-receipt..." />
+            </div>
+            </div>
+          </form>
+        </div>
+
+        <div className="side-panel-footer">
+          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
+            Close
+          </button>
+          <button type="submit" form="create-expense-form" className="submit-button" disabled={loading}>
+            {loading ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CreateExpense;

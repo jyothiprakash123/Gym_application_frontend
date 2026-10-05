@@ -1,0 +1,396 @@
+import { useEffect, useState, useContext } from "react";
+import api from "../../api/axios";
+import { AuthContext } from "../../context/AuthContext";
+import { AppContext } from "../../context/AppContext";
+import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter } from "lucide-react";
+import "../Members/Members.css";
+
+import CreatePlan from "./CreatePlan";
+import EditPlan from "./EditPlan";
+import EmptyState from "../../components/EmptyState";
+
+const Plans = () => {
+  const { user } = useContext(AuthContext);
+  const userRole = user?.role?.name || "";
+  const { selectedGym, selectedBranch } = useContext(AppContext);
+
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editPlanId, setEditPlanId] = useState(null);
+  const [activeDropdownId, setActiveDropdownId] = useState(null);
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  useEffect(() => {
+    fetchPlans(currentPage, limit, debouncedSearch, sortConfig);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest(".action-menu-container")) {
+        setActiveDropdownId(null);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, []);
+
+  const fetchPlans = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig) => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery
+      };
+      
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+
+      if (sort.key) {
+        params.sort_by = sort.key;
+        params.sort_dir = sort.direction;
+      }
+
+      const response = await api.get("/plans", { params });
+      setPlans(response.data.data.plans || []);
+      setTotalPages(response.data.data.pagination?.totalPages || 1);
+      setTotalItems(response.data.data.pagination?.totalItems || 0);
+    } catch (err) {
+      console.error("Failed to fetch plans:", err);
+      setError(err.response?.data?.message || "Failed to load plans");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePageChange = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to deactivate this plan?"
+    );
+    if (!confirmed) return;
+    try {
+      await api.delete(`/plans/${id}`);
+      fetchPlans(currentPage, limit, debouncedSearch);
+    } catch (error) {
+      console.error("Failed to deactivate plan:", error);
+      alert(error.response?.data?.message || "Failed to deactivate plan");
+    }
+  };
+
+  const handleHardDelete = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to PERMANENTLY delete this plan? This action cannot be undone."
+    );
+    if (!confirmed) return;
+    try {
+      await api.delete(`/plans/${id}/hard`);
+      fetchPlans(currentPage, limit, debouncedSearch);
+    } catch (error) {
+      console.error("Failed to delete plan:", error);
+      alert(error.response?.data?.message || "Failed to delete plan");
+    }
+  };
+
+  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
+  const endEntry = Math.min(currentPage * limit, totalItems);
+
+  const handleSort = (key) => {
+    let direction = "asc";
+    if (sortConfig.key === key && sortConfig.direction === "asc") {
+      direction = "desc";
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const SortableHeader = ({ label, sortKey }) => (
+    <th className="sortable" onClick={() => handleSort(sortKey)}>
+      {label}
+      <i className={`fa-solid ${sortConfig.key === sortKey ? (sortConfig.direction === "asc" ? "fa-sort-up" : "fa-sort-down") : "fa-sort"} sort-icon`}></i>
+    </th>
+  );
+
+  const getPageNumbers = () => {
+    const pages = [];
+    const maxVisiblePages = 5;
+
+    if (totalPages <= maxVisiblePages) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      if (currentPage <= 3) {
+        pages.push(1, 2, 3, 4, "...", totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
+      } else {
+        pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
+      }
+    }
+    return pages;
+  };
+
+  return (
+    <div className="members-page">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Membership Plans</h1>
+          <div className="page-sub">
+            Manage your membership plans &nbsp;·&nbsp; {totalItems} total plans
+          </div>
+        </div>
+        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+          <i className="fa-solid fa-plus"></i> Create plan
+        </button>
+      </div>
+
+      <div className="stats">
+        <div className="stat-card">
+          <span className="stat-label">Total Active Plans</span>
+          <span className="stat-val c-blue">{totalItems}</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Avg. Enrollments</span>
+          <span className="stat-val c-green">124</span>
+        </div>
+        <div className="stat-card">
+          <span className="stat-label">Avg. Plan Price</span>
+          <span className="stat-val c-amber">₹3,499</span>
+        </div>
+      </div>
+
+      <div className="jira-subnav" style={{ display: 'flex', gap: '24px', borderBottom: '2px solid var(--border-subtle)', marginBottom: '20px', paddingBottom: '0' }}>
+        <div style={{ color: 'var(--text-muted)', fontWeight: '500', fontSize: '14px', paddingBottom: '8px', cursor: 'pointer' }}>Summary</div>
+        <div style={{ color: 'var(--accent-color)', fontWeight: '600', fontSize: '14px', borderBottom: '2px solid var(--accent-color)', paddingBottom: '8px', cursor: 'pointer', marginBottom: '-2px' }}>List</div>
+        <div style={{ color: 'var(--text-muted)', fontWeight: '500', fontSize: '14px', paddingBottom: '8px', cursor: 'pointer' }}>Board</div>
+      </div>
+
+      <div className="table-card">
+        <div className="toolbar">
+          <div className="search-bar">
+            <i className="fa-solid fa-magnifying-glass"></i>
+            <input
+              type="text"
+              placeholder="Search plans..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <button className="tool-btn"><i className="fa-solid fa-filter"></i> Status: All</button>
+          <button className="tool-btn"><i className="fa-solid fa-clock"></i> Duration: Any</button>
+        </div>
+
+        {loading && plans.length === 0 ? (
+          <div className="gyms-message">Loading plans...</div>
+        ) : error ? (
+          <div className="gyms-message error">{error}</div>
+        ) : plans.length === 0 && !loading ? (
+          <EmptyState 
+            icon="fa-folder-open" 
+            searchQuery={search} 
+          />
+        ) : (
+          <>
+            <div className="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>S.No</th>
+                    <SortableHeader label="Name" sortKey="name" />
+                    {userRole === "system-admin" && <SortableHeader label="Gym" sortKey="gym_name" />}
+                    {(userRole === "system-admin" || userRole === "super-admin") && (
+                      <SortableHeader label="Branch" sortKey="branch_name" />
+                    )}
+                    <SortableHeader label="Duration (Days)" sortKey="duration_days" />
+                    <SortableHeader label="Price" sortKey="price" />
+                    <SortableHeader label="Max Freeze (Days)" sortKey="max_freeze_days" />
+                    <SortableHeader label="Status" sortKey="is_active" />
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plans.map((plan, index) => (
+                    <tr key={plan.id}>
+                      <td>{(currentPage - 1) * limit + index + 1}</td>
+                      <td>
+                        <div className="member-cell">
+                          <div className="av av-amber">
+                            <CreditCard size={16} />
+                          </div>
+                          <button
+                            className="m-name"
+                            onClick={() => setEditPlanId(plan.id)}
+                          >
+                            {plan.name}
+                          </button>
+                        </div>
+                      </td>
+                      {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
+                      {(userRole === "system-admin" || userRole === "super-admin") && (
+                        <td>{plan.branch_name || "-"}</td>
+                      )}
+                      <td>
+                        <div className="plan-duration">
+                          <span className="duration-val">{plan.duration_days}</span>
+                          <span className="duration-unit">Days</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="plan-price">
+                          <span className="price-currency">₹</span>
+                          <span className="price-val">{plan.price}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="freeze-days">{plan.max_freeze_days} days</span>
+                      </td>
+                      <td>
+                        <span className={`badge ${plan.is_active ? "b-active" : "b-inactive"}`}>
+                          {plan.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="row-actions action-menu-container">
+                          <button className="ra-btn" title="Edit" onClick={() => setEditPlanId(plan.id)}>
+                            <i className="fa-solid fa-pen"></i>
+                          </button>
+                          <button
+                            className="ra-btn"
+                            title="More"
+                            onClick={() =>
+                              setActiveDropdownId(
+                                activeDropdownId === plan.id ? null : plan.id
+                              )
+                            }
+                          >
+                            <i className="fa-solid fa-ellipsis-vertical"></i>
+                          </button>
+                          {activeDropdownId === plan.id && (
+                            <div className="action-dropdown-menu">
+                              {plan.is_active && (
+                                <button
+                                  className="dropdown-item"
+                                  onClick={() => {
+                                    handleDelete(plan.id);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  <i className="fa-solid fa-ban" style={{ fontSize: '13px', width: '16px' }}></i>
+                                  <span>Deactivate</span>
+                                </button>
+                              )}
+                              <button
+                                className="dropdown-item delete"
+                                onClick={() => {
+                                  handleHardDelete(plan.id);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                <i className="fa-solid fa-trash" style={{ fontSize: '13px', width: '16px' }}></i>
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Controls */}
+            <div className="table-footer">
+              <div className="footer-info">
+                Showing {startEntry}–{endEntry} of {totalItems} entries
+
+                <select
+                  className="limit-select"
+                  value={limit}
+                  onChange={(e) => setLimit(Number(e.target.value))}
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="pagination">
+                  <button
+                    className="pg-btn"
+                    disabled={currentPage === 1}
+                    onClick={() => handlePageChange(currentPage - 1)}
+                  >
+                    <i className="fa-solid fa-chevron-left" style={{ fontSize: "10px" }}></i>
+                  </button>
+
+                  {getPageNumbers().map((page, index) => (
+                    <button
+                      key={index}
+                      className={`pg-btn ${page === currentPage ? "active" : ""}`}
+                      onClick={() => page !== "..." && handlePageChange(page)}
+                      disabled={page === "..."}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  <button
+                    className="pg-btn"
+                    disabled={currentPage === totalPages}
+                    onClick={() => handlePageChange(currentPage + 1)}
+                  >
+                    <i className="fa-solid fa-chevron-right" style={{ fontSize: "10px" }}></i>
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      <CreatePlan
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)}
+      />
+
+      <EditPlan
+        isOpen={!!editPlanId}
+        planId={editPlanId}
+        onClose={() => setEditPlanId(null)}
+        onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)}
+      />
+    </div>
+  );
+};
+
+export default Plans;
