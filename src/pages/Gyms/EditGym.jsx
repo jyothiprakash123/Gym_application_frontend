@@ -56,6 +56,16 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+
+    if (name === "phone") {
+      const onlyNumbers = value.replace(/\D/g, '').slice(0, 10);
+      setFormData((prev) => ({
+        ...prev,
+        [name]: onlyNumbers,
+      }));
+      return;
+    }
+
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
@@ -149,6 +159,7 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                     value={formData.phone}
                     onChange={handleChange}
                     placeholder="9876543210"
+                    maxLength="10"
                   />
                 </div>
 

@@ -51,6 +51,16 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    
+    if (name === "phone") {
+      const onlyNumbers = value.replace(/\D/g, '').slice(0, 10);
+      setFormData((prev) => ({
+        ...prev,
+        [name]: onlyNumbers,
+      }));
+      return;
+    }
+
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -168,6 +178,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
                   value={formData.phone}
                   onChange={handleChange}
                   placeholder="9876543210"
+                  maxLength="10"
                   className={errors.phone ? 'error' : ''}
                 />
                 {errors.phone && (

@@ -138,8 +138,11 @@ const Layout = () => {
     if (item.type === "heading") {
       acc.push(item);
     } else {
+      const isSystemAdmin = user?.role?.name === "system-admin" || user?.role?.name === "super-admin";
       const itemLevel = planLevels[item.plan] || 1;
-      if (itemLevel <= subscription_type) {
+      
+      // System admins bypass plan restrictions
+      if (isSystemAdmin || itemLevel <= subscription_type) {
         acc.push(item);
       }
     }

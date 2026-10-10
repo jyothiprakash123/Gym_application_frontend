@@ -103,6 +103,14 @@ const Dashboard = () => {
             <p style={{ color: '#6B7280', marginBottom: '24px', fontSize: '13px' }}>Illustrative revenue trend</p>
             {loading ? (
               <Skeleton style={{width: '100%', height: 300}} />
+            ) : (!data?.revenueTrend || data.revenueTrend.length === 0 || data.revenueTrend.every(d => d.revenue === 0)) ? (
+              <div style={{ width: '100%', height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9FAFB', borderRadius: '8px', border: '1px dashed #D1D5DB', marginTop: '10px' }}>
+                <div style={{ backgroundColor: '#EEF2FF', padding: '12px', borderRadius: '50%', marginBottom: '12px' }}>
+                  <TrendingUp size={24} color="#6366F1" />
+                </div>
+                <h4 style={{ color: '#374151', margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>No revenue data yet</h4>
+                <p style={{ color: '#6B7280', margin: 0, fontSize: '14px', maxWidth: '300px', textAlign: 'center' }}>Once you start processing memberships and payments, your revenue insights will appear here.</p>
+              </div>
             ) : (
               <div style={{ width: '100%', height: 300 }}>
                 <ResponsiveContainer>
