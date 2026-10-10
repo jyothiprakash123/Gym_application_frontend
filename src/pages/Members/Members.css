@@ -185,7 +185,7 @@
 
 /* Table */
 .members-page .table-wrapper {
-  overflow-x: auto;
+  overflow: visible;
 }
 .members-page table {
   width: 100%;

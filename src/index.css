@@ -109,3 +109,9 @@ h4,
 p {
   margin-top: 0;
 }
+/* Fix for action dropdowns overflowing on last table rows */
+
+/* Fix action dropdown menu z-index globally */
+.action-dropdown-menu {
+  z-index: 9999 !important;
+}

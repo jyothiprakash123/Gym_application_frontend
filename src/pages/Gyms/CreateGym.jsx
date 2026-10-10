@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import { validateEmail, validatePhone } from "../../utils/validation";
 import "./CreateGym.css";
 
 const CreateGym = ({ isOpen, onClose, onSuccess }) => {
@@ -10,10 +11,14 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
     city: "",
     state: "",
     country: "India",
+    billingPlanId: "",
   });
 
+  const [billingPlans, setBillingPlans] = useState([]);
+
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
 
   // Reset form when panel opens
   useEffect(() => {
@@ -25,10 +30,22 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
         city: "",
         state: "",
         country: "India",
+        billingPlanId: "",
       });
-      setError("");
+      setErrors({});
+      setServerError("");
+      fetchBillingPlans();
     }
   }, [isOpen]);
+
+  const fetchBillingPlans = async () => {
+    try {
+      const response = await api.get("/gyms/billing-plans");
+      setBillingPlans(response.data.data.billingPlans || []);
+    } catch (error) {
+      console.error("Failed to fetch billing plans:", error);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -42,10 +59,43 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setErrors({});
+    setServerError("");
+    
+    const newErrors = {};
 
     if (!formData.name.trim()) {
-      setError("Gym name is required");
+      newErrors.name = "Gym name is required";
+    }
+
+    if (!formData.phone.trim()) {
+      newErrors.phone = "Phone number is required";
+    } else if (!validatePhone(formData.phone)) {
+      newErrors.phone = "Please enter a valid 10-digit phone number";
+    }
+
+    if (formData.email && !validateEmail(formData.email)) {
+      newErrors.email = "Please enter a valid email address";
+    }
+
+    if (!formData.country.trim()) {
+      newErrors.country = "Country is required";
+    }
+
+    if (!formData.state.trim()) {
+      newErrors.state = "State is required";
+    }
+
+    if (!formData.city.trim()) {
+      newErrors.city = "City is required";
+    }
+
+    if (!formData.billingPlanId) {
+      newErrors.billingPlanId = "Billing Plan is required";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
       return;
     }
 
@@ -59,13 +109,14 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
         city: formData.city.trim() || null,
         state: formData.state.trim() || null,
         country: formData.country.trim() || null,
+        billingPlanId: formData.billingPlanId,
       });
 
       onSuccess();
       onClose();
     } catch (error) {
       console.error("Failed to create gym:", error);
-      setError(
+      setServerError(
         error.response?.data?.message || "Failed to create gym"
       );
     } finally {
@@ -89,7 +140,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
 
         <div className="side-panel-content">
           <form id="create-gym-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
+            {serverError && <div className="form-error">{serverError}</div>}
 
             <div className="form-grid">
               <div className="form-group full-width">
@@ -100,7 +151,30 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="Enter gym name"
+                  className={errors.name ? 'error' : ''}
                 />
+                {errors.name && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.name}
+                  </div>
+                )}
+              </div>
+
+              <div className="form-group full-width">
+                <label>Phone <span>*</span></label>
+                <input
+                  type="text"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  placeholder="9876543210"
+                  className={errors.phone ? 'error' : ''}
+                />
+                {errors.phone && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.phone}
+                  </div>
+                )}
               </div>
 
               <div className="form-group full-width">
@@ -111,51 +185,84 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="gym@example.com"
+                  className={errors.email ? 'error' : ''}
                 />
+                {errors.email && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.email}
+                  </div>
+                )}
               </div>
 
               <div className="form-group full-width">
-                <label>Phone</label>
-                <input
-                  type="text"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="9876543210"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>City</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Madurai"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>State</label>
-                <input
-                  type="text"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="Tamil Nadu"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Country</label>
+                <label>Country <span>*</span></label>
                 <input
                   type="text"
                   name="country"
                   value={formData.country}
                   onChange={handleChange}
                   placeholder="India"
+                  className={errors.country ? 'error' : ''}
                 />
+                {errors.country && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.country}
+                  </div>
+                )}
+              </div>
+
+              <div className="form-group full-width">
+                <label>State <span>*</span></label>
+                <input
+                  type="text"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  placeholder="Tamil Nadu"
+                  className={errors.state ? 'error' : ''}
+                />
+                {errors.state && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.state}
+                  </div>
+                )}
+              </div>
+
+              <div className="form-group full-width">
+                <label>City <span>*</span></label>
+                <input
+                  type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Madurai"
+                  className={errors.city ? 'error' : ''}
+                />
+                {errors.city && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.city}
+                  </div>
+                )}
+              </div>
+
+              <div className="form-group full-width">
+                <label>Billing Plan <span>*</span></label>
+                <select
+                  name="billingPlanId"
+                  value={formData.billingPlanId}
+                  onChange={handleChange}
+                  className={errors.billingPlanId ? 'error' : ''}
+                >
+                  <option value="">Select Plan</option>
+                  {billingPlans.map(plan => (
+                    <option key={plan.id} value={plan.id}>{plan.name} (₹{plan.price_monthly}/mo)</option>
+                  ))}
+                </select>
+                {errors.billingPlanId && (
+                  <div className="field-error-message">
+                    <i className="fa-solid fa-circle-exclamation"></i> {errors.billingPlanId}
+                  </div>
+                )}
               </div>
             </div>
           </form>

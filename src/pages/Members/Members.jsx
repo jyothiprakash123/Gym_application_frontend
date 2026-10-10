@@ -312,6 +312,7 @@ const Members = () => {
               <thead>
                 <tr>
                   <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                  <th style={{width: "60px"}}>S.No</th>
                   <SortableHeader label="Name" sortKey="full_name" />
                   <th>Contact</th>
                   <SortableHeader label="Plan" sortKey="plan_name" />
@@ -325,6 +326,7 @@ const Members = () => {
                 {members.map((member, index) => (
                   <tr key={member.id}>
                     <td><input type="checkbox" className="cb" aria-label={`Select ${member.full_name}`} /></td>
+                    <td>{(currentPage - 1) * limit + index + 1}</td>
                     <td>
                       <div className="member-cell">
                         <div className={`av ${getAvatarColorClass(index)}`}>

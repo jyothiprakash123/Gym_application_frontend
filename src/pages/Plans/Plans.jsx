@@ -17,6 +17,7 @@ const Plans = () => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -156,13 +157,41 @@ const Plans = () => {
     return pages;
   };
 
+  const handleExport = async () => {
+    try {
+      const params = {
+        search: debouncedSearch
+      };
+      
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+
+      const response = await api.get("/plans/export", { 
+        params, 
+        responseType: "blob" 
+      });
+
+      const blob = new Blob([response.data], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `Plans_Export_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error("Export failed:", err);
+      alert("Failed to export plans");
+    }
+  };
+
   return (
     <div className="members-page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Membership Plans</h1>
           <div className="page-sub">
-            Manage your membership plans &nbsp;·&nbsp; {totalItems} total plans
+            {totalItems} total plans
           </div>
         </div>
         <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
@@ -172,38 +201,46 @@ const Plans = () => {
 
       <div className="stats">
         <div className="stat-card">
-          <span className="stat-label">Total Active Plans</span>
-          <span className="stat-val c-blue">{totalItems}</span>
+          <div className="stat-label">Total plans</div>
+          <div className="stat-val c-default">{totalItems}</div>
         </div>
         <div className="stat-card">
-          <span className="stat-label">Avg. Enrollments</span>
-          <span className="stat-val c-green">124</span>
+          <div className="stat-label">Active</div>
+          <div className="stat-val c-green">{totalItems}</div>
         </div>
         <div className="stat-card">
-          <span className="stat-label">Avg. Plan Price</span>
-          <span className="stat-val c-amber">₹3,499</span>
+          <div className="stat-label">Avg. Enrollments</div>
+          <div className="stat-val c-blue">124</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Avg. Plan Price</div>
+          <div className="stat-val c-amber">₹3,499</div>
         </div>
       </div>
 
-      <div className="jira-subnav" style={{ display: 'flex', gap: '24px', borderBottom: '2px solid var(--border-subtle)', marginBottom: '20px', paddingBottom: '0' }}>
-        <div style={{ color: 'var(--text-muted)', fontWeight: '500', fontSize: '14px', paddingBottom: '8px', cursor: 'pointer' }}>Summary</div>
-        <div style={{ color: 'var(--accent-color)', fontWeight: '600', fontSize: '14px', borderBottom: '2px solid var(--accent-color)', paddingBottom: '8px', cursor: 'pointer', marginBottom: '-2px' }}>List</div>
-        <div style={{ color: 'var(--text-muted)', fontWeight: '500', fontSize: '14px', paddingBottom: '8px', cursor: 'pointer' }}>Board</div>
-      </div>
+
 
       <div className="table-card">
-        <div className="toolbar">
-          <div className="search-bar">
-            <i className="fa-solid fa-magnifying-glass"></i>
-            <input
-              type="text"
-              placeholder="Search plans..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+        <div className="toolbar" style={{ justifyContent: "space-between" }}>
+          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
+            <div className="search-bar">
+              <i className="fa-solid fa-magnifying-glass"></i>
+              <input
+                type="text"
+                placeholder="Search plans..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            
+            <div className="filter-container">
+              <button className={`tool-btn ${isFilterOpen ? 'active' : ''}`} onClick={() => setIsFilterOpen(!isFilterOpen)}>
+                <i className="fa-solid fa-filter"></i> Filter
+              </button>
+            </div>
           </div>
-          <button className="tool-btn"><i className="fa-solid fa-filter"></i> Status: All</button>
-          <button className="tool-btn"><i className="fa-solid fa-clock"></i> Duration: Any</button>
+          
+          <button className="tool-btn" onClick={handleExport}><i className="fa-solid fa-download"></i> Export</button>
         </div>
 
         {loading && plans.length === 0 ? (

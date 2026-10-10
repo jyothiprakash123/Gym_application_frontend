@@ -385,95 +385,7 @@ const Layout = () => {
               placeholder="Select Branch"
             />
 
-            {(user?.role?.name === 'system-admin' || user?.role?.name === 'super-admin') && (
-              <Select
-                options={billingPlans.map(bp => ({ value: bp.id, label: bp.name }))}
-                value={currentPlanId ? { value: currentPlanId, label: billingPlans.find(bp => bp.id === currentPlanId)?.name } : null}
-                onChange={(selectedOption) => {
-                  if (!selectedGym) return;
-                  api.put(`/gyms/${selectedGym}`, { billingPlanId: selectedOption.value })
-                    .then(res => {
-                      setGyms(prevGyms => prevGyms.map(g => 
-                        g.id === selectedGym ? { ...g, billing_plan_id: selectedOption.value } : g
-                      ));
-                    })
-                    .catch(err => console.error("Failed to update billing plan", err));
-                }}
-                isDisabled={!selectedGym}
-                styles={{
-                  control: (base, state) => ({
-                    ...base,
-                    minHeight: '32px',
-                    height: '32px',
-                    borderRadius: '4px',
-                    borderColor: state.isFocused ? '#5897fb' : '#aaa',
-                    boxShadow: state.isFocused ? '0 0 0 1px #5897fb' : 'none',
-                    backgroundColor: '#fff',
-                    fontSize: '13px',
-                    minWidth: '140px',
-                    cursor: state.isDisabled ? 'not-allowed' : 'pointer',
-                    '&:hover': {
-                      borderColor: state.isDisabled ? '#aaa' : (state.isFocused ? '#5897fb' : '#999')
-                    }
-                  }),
-                  valueContainer: (base) => ({
-                    ...base,
-                    padding: '0 8px',
-                    height: '30px',
-                  }),
-                  input: (base) => ({
-                    ...base,
-                    margin: '0px',
-                    padding: '0px',
-                  }),
-                  indicatorSeparator: () => ({
-                    display: 'none',
-                  }),
-                  indicatorsContainer: (base) => ({
-                    ...base,
-                    height: '30px',
-                  }),
-                  dropdownIndicator: (base) => ({
-                    ...base,
-                    padding: '4px 8px',
-                    color: '#666',
-                    '&:hover': {
-                      color: '#333'
-                    }
-                  }),
-                  menu: (base) => ({
-                    ...base,
-                    fontSize: '13px',
-                    borderRadius: '4px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                    zIndex: 100,
-                    marginTop: '4px',
-                    border: '1px solid #aaa',
-                  }),
-                  option: (base, state) => ({
-                    ...base,
-                    backgroundColor: state.isSelected
-                      ? '#5897fb'
-                      : state.isFocused
-                        ? '#e2e8f0'
-                        : 'transparent',
-                    color: state.isSelected ? 'white' : '#333',
-                    cursor: 'pointer',
-                    padding: '6px 12px',
-                    '&:active': {
-                      backgroundColor: '#5897fb',
-                      color: 'white',
-                    },
-                  }),
-                  singleValue: (base) => ({
-                    ...base,
-                    color: '#333',
-                  }),
-                }}
-                isSearchable={false}
-                placeholder="Assign Plan"
-              />
-            )}
+
           </div>
 
           <div className="topbar-right">
@@ -700,10 +612,6 @@ const Layout = () => {
             </div>
 
             <div className="modal-footer">
-              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#42526E", cursor: "pointer" }}>
-                <input type="checkbox" style={{ margin: 0, cursor: "pointer" }} />
-                Create another
-              </label>
               <button 
                 style={{
                   backgroundColor: "#0052CC", color: "white", border: "none",

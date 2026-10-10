@@ -8,10 +8,12 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
     email: "",
     phone: "",
     city: "",
-    state: "",
     country: "India",
+    billingPlanId: "",
     isActive: true,
   });
+
+  const [billingPlans, setBillingPlans] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -32,8 +34,12 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
           city: gym.city || "",
           state: gym.state || "",
           country: gym.country || "India",
+          billingPlanId: gym.billing_plan_id || "",
           isActive: gym.is_active,
         });
+
+        const plansResponse = await api.get("/gyms/billing-plans");
+        setBillingPlans(plansResponse.data.data.billingPlans || []);
       } catch (err) {
         setError(err.response?.data?.message || "Failed to load gym details");
       } finally {
@@ -75,6 +81,7 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
         city: formData.city.trim() || null,
         state: formData.state.trim() || null,
         country: formData.country.trim() || null,
+        billingPlanId: formData.billingPlanId || null,
         isActive: formData.isActive,
       });
 
@@ -176,6 +183,20 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                     onChange={handleChange}
                     placeholder="India"
                   />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Billing Plan</label>
+                  <select
+                    name="billingPlanId"
+                    value={formData.billingPlanId}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select Plan</option>
+                    {billingPlans.map(plan => (
+                      <option key={plan.id} value={plan.id}>{plan.name} (₹{plan.price_monthly}/mo)</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="form-group checkbox-group full-width">
