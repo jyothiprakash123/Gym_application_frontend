@@ -554,7 +554,7 @@ const Layout = () => {
       {/* PROFILE EDIT MODAL */}
       {isProfileModalOpen && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content legacy-modal">
             <h3>Edit Profile</h3>
             <div className="form-group">
               <label>Full Name</label>
@@ -651,43 +651,69 @@ const Layout = () => {
       {/* QUICK ADD MODAL */}
       {isQuickAddModalOpen && (
         <div className="modal-overlay" onClick={() => setIsQuickAddModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Quick Add</h3>
-            <p style={{ color: "var(--text-muted)", marginBottom: "20px", fontSize: "14px" }}>Quick Navigation & Actions</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "280px", overflowY: "auto", paddingRight: "4px" }}>
-              {visibleSidebar
-                .filter(item => {
-                  const allowedPaths = ['/dashboard', '/gyms', '/branches', '/members', '/staff', '/leads-crm', '/membership-plans', '/payments', '/expenses', '/achievements', '/settings'];
-                  return allowedPaths.includes(item.path);
-                })
-                .map((item, index) => {
-                  const labels = {
-                    '/dashboard': 'Go to Dashboard',
-                    '/gyms': '+ New Gym',
-                    '/branches': '+ New Branch',
-                    '/members': '+ New Member',
-                    '/staff': '+ New Staff',
-                    '/leads-crm': '+ New Lead',
-                    '/membership-plans': '+ New Membership Plan',
-                    '/payments': '+ Record Payment',
-                    '/expenses': '+ Record Expense',
-                    '/achievements': 'Go to Achievements',
-                    '/settings': 'Go to Settings'
-                  };
-                  return (
-                    <button 
-                      key={index}
-                      className="btn-cancel" 
-                      style={{ width: "100%", textAlign: "left", padding: "8px 12px", fontSize: "13px" }} 
-                      onClick={() => { setIsQuickAddModalOpen(false); navigate(item.path); }}
-                    >
-                      {labels[item.path]}
-                    </button>
-                  );
-                })}
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <div className="modal-header">
+              <div className="modal-header-left">
+                <div className="modal-header-icon">
+                  <i className="fa-solid fa-bolt"></i>
+                </div>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '500', color: '#172B4D' }}>Quick Add</h3>
+              </div>
+              <div className="modal-header-right">
+                <button onClick={() => setIsQuickAddModalOpen(false)}>
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
             </div>
-            <div className="modal-actions" style={{ marginTop: "24px" }}>
-              <button className="btn-cancel" onClick={() => setIsQuickAddModalOpen(false)}>Close</button>
+            
+            <div className="modal-body">
+              <p style={{ color: "#6B778C", marginBottom: "16px", fontSize: "14px" }}>Add a description or type / for actions</p>
+              
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                {visibleSidebar
+                  .filter(item => {
+                    const allowedPaths = ['/dashboard', '/gyms', '/branches', '/members', '/staff', '/leads-crm', '/membership-plans', '/payments', '/expenses', '/achievements', '/settings'];
+                    return allowedPaths.includes(item.path);
+                  })
+                  .map((item, index) => {
+                    return (
+                      <button 
+                        key={index}
+                        style={{ 
+                          width: "100%", textAlign: "left", padding: "10px 12px", 
+                          fontSize: "14px", backgroundColor: "transparent", border: "none", 
+                          borderRadius: "4px", color: "#172B4D", cursor: "pointer",
+                          display: "flex", alignItems: "center", gap: "10px"
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'rgba(9, 30, 66, 0.04)'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        onClick={() => { setIsQuickAddModalOpen(false); navigate(item.path); }}
+                      >
+                        <span style={{ color: "#0052CC", width: "16px", display: "flex", justifyContent: "center" }}>
+                          <i className="fa-solid fa-arrow-right"></i>
+                        </span>
+                        {item.text}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#42526E", cursor: "pointer" }}>
+                <input type="checkbox" style={{ margin: 0, cursor: "pointer" }} />
+                Create another
+              </label>
+              <button 
+                style={{
+                  backgroundColor: "#0052CC", color: "white", border: "none",
+                  borderRadius: "3px", padding: "8px 16px", fontSize: "14px",
+                  fontWeight: "500", cursor: "pointer"
+                }}
+                onClick={() => setIsQuickAddModalOpen(false)}
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
