@@ -87,55 +87,39 @@ const Dashboard = () => {
 
       {/* KPI GRID */}
       <div className="kpi-grid">
-        {renderKPI("Total Members", data?.kpis?.totalMembers, <Users size={20} />, "blue", data?.kpis?.memberGrowthText, data?.kpis?.memberGrowthType)}
-        {renderKPI("Active Members", data?.kpis?.activeMembers, <Activity size={20} />, "green", data?.kpis?.expiringText, "neutral")}
-        {renderKPI("Monthly Revenue", `₹${data?.kpis?.monthlyRevenue?.toLocaleString()}`, <CreditCard size={20} />, "purple", data?.kpis?.revenueText, "neutral")}
-        {renderKPI("Today's Check-ins", data?.kpis?.todayCheckins, <Calendar size={20} />, "orange")}
+        {renderKPI("Active Members", data?.kpis?.activeMembers, <Users size={20} />, "blue", data?.kpis?.memberGrowthText, data?.kpis?.memberGrowthType)}
+        {renderKPI("Revenue", data?.kpis?.monthlyRevenue >= 100000 ? `₹${(data?.kpis?.monthlyRevenue / 100000).toFixed(2)}L` : `₹${data?.kpis?.monthlyRevenue?.toLocaleString()}`, <CreditCard size={20} />, "purple", "This month", "neutral")}
+        {renderKPI("Expiring Soon", data?.kpis?.expiringMemberships, <AlertCircle size={20} />, "orange", "Next 7 days", "neutral")}
+        {renderKPI("Today's Attendance", data?.kpis?.todayCheckins, <Calendar size={20} />, "blue", "Check-ins today", "neutral")}
       </div>
 
       {/* CHARTS GRID */}
-      <div className="dashboard-charts-grid">
+      <div className="dashboard-charts-grid" style={{ gridTemplateColumns: '1fr' }}>
         <Card className="chart-card">
-          <CardHeader title="Member Growth (Last 6 Months)" />
+          <CardHeader title="Revenue Overview" />
           <CardContent>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '16px', fontSize: '14px' }}>A simple monthly revenue chart with a period filter: This month, 3 months, 6 months.</p>
+            <h3 style={{ marginBottom: '4px', fontSize: '16px', fontWeight: '500', color: 'var(--text-primary)' }}>Monthly revenue</h3>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '24px', fontSize: '13px' }}>Illustrative revenue trend</p>
             {loading ? (
               <Skeleton style={{width: '100%', height: 300}} />
-            ) : (
-              <div style={{ width: '100%', height: 300 }}>
-                <ResponsiveContainer>
-                  <AreaChart data={data?.memberGrowth}>
-                    <defs>
-                      <linearGradient id="colorMembers" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0052CC" stopOpacity={0.8}/>
-                        <stop offset="95%" stopColor="#0052CC" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#DFE1E6" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#5E6C84', fontSize: 12}} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#5E6C84', fontSize: 12}} dx={-10} />
-                    <RechartsTooltip />
-                    <Area type="monotone" dataKey="members" stroke="#0052CC" strokeWidth={3} fillOpacity={1} fill="url(#colorMembers)" />
-                  </AreaChart>
-                </ResponsiveContainer>
+            ) : (!data?.revenueTrend || data.revenueTrend.length === 0 || data.revenueTrend.every(d => d.revenue === 0)) ? (
+              <div className="chart-empty-state" style={{ width: '100%', height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-subtle)', borderRadius: '8px', border: '1px dashed var(--border-subtle)', marginTop: '10px' }}>
+                <div style={{ backgroundColor: 'var(--accent-blue-light)', padding: '12px', borderRadius: '50%', marginBottom: '12px' }}>
+                  <TrendingUp size={24} color="var(--accent-blue)" />
+                </div>
+                <h4 style={{ color: 'var(--text-primary)', margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>No revenue data yet</h4>
+                <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '14px', maxWidth: '300px', textAlign: 'center' }}>Once you start processing memberships and payments, your revenue insights will appear here.</p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="chart-card">
-          <CardHeader title="Revenue Trend" />
-          <CardContent>
-            {loading ? (
-              <Skeleton style={{width: '100%', height: 300}} />
             ) : (
               <div style={{ width: '100%', height: 300 }}>
                 <ResponsiveContainer>
-                  <BarChart data={data?.revenueTrend} barSize={32}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#DFE1E6" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#5E6C84', fontSize: 12}} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#5E6C84', fontSize: 12}} dx={-10} />
-                    <RechartsTooltip cursor={{fill: '#F4F5F7'}} />
-                    <Bar dataKey="revenue" fill="#36B37E" radius={[4, 4, 0, 0]} />
+                  <BarChart data={data?.revenueTrend} barSize={64} margin={{top: 0, right: 0, left: -20, bottom: 0}}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dx={-10} tickFormatter={(val) => `₹${val/1000}K`} />
+                    <RechartsTooltip contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }} cursor={{fill: 'var(--bg-subtle)'}} />
+                    <Bar dataKey="revenue" fill="var(--accent-blue)" radius={[6, 6, 6, 6]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -147,33 +131,39 @@ const Dashboard = () => {
       {/* BOTTOM GRID */}
       <div className="dashboard-grid">
         <Card className="dashboard-card">
-          <CardHeader title="Quick Actions" />
+          <CardHeader title="Needs Attention" icon={<AlertCircle size={18} />} />
           <CardContent>
-            <div className="quick-actions-grid">
-              <button className="action-btn" onClick={() => navigate("/members")}>
-                <UserPlus size={24} className="action-icon text-blue" />
-                <span>Add Member</span>
-              </button>
-              <button className="action-btn" onClick={() => navigate("/attendance")}>
-                <Activity size={24} className="action-icon text-green" />
-                <span>Record Check-in</span>
-              </button>
-              <button className="action-btn" onClick={() => navigate("/payments")}>
-                <CreditCard size={24} className="action-icon text-purple" />
-                <span>Add Payment</span>
-              </button>
-              <button className="action-btn" onClick={() => navigate("/membership-plans")}>
-                <ClipboardList size={24} className="action-icon text-orange" />
-                <span>New Plan</span>
-              </button>
-              <button className="action-btn" onClick={() => navigate("/achievements")}>
-                <Trophy size={24} className="action-icon text-yellow" />
-                <span>Achievements</span>
-              </button>
-              <button className="action-btn" onClick={() => navigate("/settings")}>
-                <Settings size={24} className="action-icon text-gray" />
-                <span>Settings</span>
-              </button>
+            <div className="needs-attention-list">
+              <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><Clock size={16} /></div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Memberships expiring</h4>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Members who may need renewal</p>
+                  </div>
+                </div>
+                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.expiringMemberships || 0}</strong>
+              </div>
+              <div className="attention-item" onClick={() => navigate("/payments")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><CreditCard size={16} /></div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Pending payments</h4>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Outstanding member dues</p>
+                  </div>
+                </div>
+                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.pendingPayments || 0}</strong>
+              </div>
+              <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><UserPlus size={16} /></div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>New leads</h4>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Prospective members to follow up</p>
+                  </div>
+                </div>
+                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.newMembers || 0}</strong>
+              </div>
             </div>
           </CardContent>
         </Card>

@@ -146,6 +146,29 @@
   font-size: 14px;
 }
 
+.form-group input.error,
+.form-group select.error,
+.form-group textarea.error {
+  border-color: #DE350B;
+  border-width: 2px;
+}
+
+.form-group input.error:focus,
+.form-group select.error:focus,
+.form-group textarea.error:focus {
+  box-shadow: none;
+  border-color: #DE350B;
+}
+
+.field-error-message {
+  color: #DE350B;
+  font-size: 12px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .side-panel-footer {
   padding: 12px 20px;
   border-top: 1px solid var(--bg-neutral);

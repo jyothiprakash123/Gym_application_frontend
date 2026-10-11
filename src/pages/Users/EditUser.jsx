@@ -101,7 +101,13 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
 
     try {
       setLoading(true);
-      await api.put(`/users/manage/${userToEdit.id}`, formData);
+      const payload = {
+        ...formData,
+        gym_id: formData.gym_id || null,
+        branch_id: formData.branch_id || null,
+        role_id: formData.role_id || null
+      };
+      await api.put(`/users/manage/${userToEdit.id}`, payload);
       onSuccess();
       onClose();
     } catch (error) {

@@ -1,8 +1,8 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import api from "../api/axios";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, Bell, Search, ChevronRight } from "lucide-react";
+import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
@@ -13,24 +13,75 @@ const Layout = () => {
   const location = useLocation();
 
   const { user, logout, setUser } = useContext(AuthContext);
-  const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch } = useContext(AppContext);
+  const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch, theme, setTheme } = useContext(AppContext);
 
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem("fitzone_sidebar_open");
+      return saved !== null ? saved === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleSidebar = () => {
+    setSidebarOpen(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem("fitzone_sidebar_open", String(next));
+      } catch {}
+      return next;
+    });
+  };
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [isThemeFlyoutOpen, setIsThemeFlyoutOpen] = useState(false);
   const [isNotificationMenuOpen, setIsNotificationMenuOpen] = useState(false);
+
+  const notificationMenuRef = useRef(null);
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (notificationMenuRef.current && !notificationMenuRef.current.contains(event.target)) {
+        setIsNotificationMenuOpen(false);
+      }
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setProfileMenuOpen(false);
+        setIsThemeFlyoutOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
   const [notifications, setNotifications] = useState([]);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isQuickAddModalOpen, setIsQuickAddModalOpen] = useState(false);
   const [profileForm, setProfileForm] = useState({
-    fullName: user.fullName || "",
-    email: user.email || "",
-    phone: user.phone || "",
-    role_id: user.role?.id || user.role_id || "",
+    fullName: user?.fullName || user?.full_name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    role_id: user?.role?.id || user?.role_id || "",
     password: ""
   });
+
+  useEffect(() => {
+    if (isProfileModalOpen && user) {
+      setProfileForm({
+        fullName: user.fullName || user.full_name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        role_id: user.role?.id || user.role_id || "",
+        password: ""
+      });
+    }
+  }, [isProfileModalOpen, user]);
 
   const [roles, setRoles] = useState([]);
   const [sidebarConfig, setSidebarConfig] = useState([]);
@@ -54,6 +105,15 @@ const Layout = () => {
       })
       .catch(err => console.error("Failed to fetch gyms", err));
   }, []);
+
+  useEffect(() => {
+    if (user && user.role?.name !== "system-admin" && gyms.length > 0) {
+      const userGym = gyms.find(g => g.id === user.gym_id) || gyms[0];
+      if (userGym && selectedGym !== userGym.id) {
+        setSelectedGym(userGym.id);
+      }
+    }
+  }, [user, gyms, selectedGym]);
 
   useEffect(() => {
     if (selectedGym) {
@@ -115,9 +175,9 @@ const Layout = () => {
   };
 
   // Determine subscription level dynamically from the selected gym
-  const currentGym = gyms.find(g => g.id === selectedGym);
+  const currentGym = gyms.find(g => g.id === selectedGym) || gyms[0];
   const currentPlanId = currentGym?.billing_plan_id;
-  const currentPlan = billingPlans.find(bp => bp.id === currentPlanId);
+  const currentPlan = billingPlans.find(bp => bp.id === currentPlanId) || (currentGym?.billing_plan_name ? { name: currentGym.billing_plan_name } : null);
   
   // Default to Starter (1) if not found or no gym selected
   const subscription_type = currentPlan ? planLevels[currentPlan.name] || 1 : 1;
@@ -133,119 +193,176 @@ const Layout = () => {
     logout();
   };
 
-  // Filter sidebar items based on subscription level
+  // Filter sidebar items based on subscription level and required role
   const filteredSidebar = sidebarConfig.reduce((acc, item) => {
+    const isSystemAdmin = user?.role?.name === "system-admin";
+
+    // If item requires a specific role (e.g. system-admin), enforce it unless user has that role
+    if (item.required_role && item.required_role !== user?.role?.name && !isSystemAdmin) {
+      return acc;
+    }
+
     if (item.type === "heading") {
       acc.push(item);
     } else {
       const itemLevel = planLevels[item.plan] || 1;
-      if (itemLevel <= subscription_type) {
+      
+      // ONLY system-admin bypasses plan restrictions. All other roles follow gym's subscription level
+      if (isSystemAdmin || itemLevel <= subscription_type) {
         acc.push(item);
       }
     }
     return acc;
   }, []);
 
-  // Remove trailing or back-to-back empty headings
-  const visibleSidebar = filteredSidebar.filter((item, index, arr) => {
-
+  // Prune headings with no visible links under them
+  const visibleSidebar = [];
+  for (let i = 0; i < filteredSidebar.length; i++) {
+    const item = filteredSidebar[i];
     if (item.type === "heading") {
-      const nextItem = arr[index + 1];
-      return nextItem && nextItem.type !== "heading";
+      let hasLink = false;
+      for (let j = i + 1; j < filteredSidebar.length; j++) {
+        if (filteredSidebar[j].type === "heading") break;
+        if (filteredSidebar[j].type !== "heading") {
+          hasLink = true;
+          break;
+        }
+      }
+      if (hasLink) {
+        visibleSidebar.push(item);
+      }
+    } else {
+      visibleSidebar.push(item);
     }
-    return true;
-  });
+  }
 
   return (
     <div className="dashboard-layout">
       {/* SIDEBAR */}
-      <aside className={`sidebar ${sidebarOpen ? "" : "collapsed"}`}>
-        <div className="logo">
-          <div className="logo-icon">F</div>
-          {sidebarOpen && (
-            <div>
-              <div className="logo-text">FitZone Gyms</div>
-              <div className="logo-badge">{planNames[subscription_type]}</div>
-            </div>
-          )}
-        </div>
-
-        <nav className="sidebar-nav">
-          {visibleSidebar.map((item, index) => {
-            if (item.type === "heading") {
-              return (
-                sidebarOpen && (
-                  <div key={index} className="nav-label">
-                    {item.text}
-                  </div>
-                )
-              );
-            }
-
-            return (
-              <button
-                key={index}
-                className={`nav-item ${location.pathname === item.path || location.pathname.startsWith(item.path + '/') ? "active" : ""
-                  }`}
-                onClick={() => navigate(item.path)}
-              >
-                {item.icon && (() => {
-                  const IconComponent = Icons[item.icon] || Icons.Circle;
-                  return <span className="nav-icon"><IconComponent size={16} strokeWidth={2} /></span>;
-                })()}
-                {sidebarOpen && <span>{item.text}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-footer">
-          {sidebarOpen && subscription_type < 4 && (
-            <div className="upgrade-box">
-              <div className="upgrade-icon">🚀</div>
-              <div className="upgrade-text">
-                <strong>Upgrade Plan</strong>
-                <span>Unlock more features</span>
+      <div className={`sidebar-wrapper ${sidebarOpen ? "open" : "collapsed"}`}>
+        <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`}>
+          <div className="logo-header">
+            <div className="logo" onClick={() => !sidebarOpen && toggleSidebar()}>
+              <div className="logo-icon">F</div>
+              <div className="logo-info">
+                <div className="logo-text">FitZone Gyms</div>
+                <div className="logo-badge">{planNames[subscription_type]}</div>
               </div>
             </div>
-          )}
-          <button className="nav-item" onClick={handleLogout} style={{ width: "100%" }}>
-            <span className="nav-icon"><LogOut size={16} strokeWidth={2} /></span>
-            {sidebarOpen && <span>Logout</span>}
-          </button>
-        </div>
-      </aside>
+            <button
+              className="sidebar-toggle-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleSidebar();
+              }}
+              title={sidebarOpen ? "Collapse sidebar" : "Pin sidebar"}
+              aria-label="Toggle sidebar"
+            >
+              {sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+            </button>
+          </div>
+
+          <nav className="sidebar-nav">
+            {visibleSidebar.map((item, index) => {
+              if (item.type === "heading") {
+                return (
+                  <div key={index} className="nav-heading-wrapper">
+                    <div className="nav-label">{item.text}</div>
+                    <div className="nav-divider" />
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={index}
+                  className={`nav-item ${location.pathname === item.path || location.pathname.startsWith(item.path + '/') ? "active" : ""
+                    }`}
+                  onClick={() => navigate(item.path)}
+                  title={!sidebarOpen ? item.text : ""}
+                >
+                  {item.icon && (() => {
+                    const IconComponent = Icons[item.icon] || Icons.Circle;
+                    return <span className="nav-icon"><IconComponent size={16} strokeWidth={2} /></span>;
+                  })()}
+                  <span className="nav-text">{item.text}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="sidebar-footer">
+            {subscription_type < 4 && (
+              <div className="upgrade-box">
+                <div className="upgrade-icon">🚀</div>
+                <div className="upgrade-text">
+                  <strong>Upgrade Plan</strong>
+                  <span>Unlock more features</span>
+                </div>
+              </div>
+            )}
+            <button
+              className="nav-item"
+              onClick={handleLogout}
+              style={{ width: "100%" }}
+              title={!sidebarOpen ? "Logout" : ""}
+            >
+              <span className="nav-icon"><LogOut size={16} strokeWidth={2} /></span>
+              <span className="nav-text">Logout</span>
+            </button>
+          </div>
+        </aside>
+      </div>
 
       {/* MAIN */}
       <main className="dashboard-main">
         {/* TOPBAR */}
         <header className="dashboard-topbar">
-          <div className="breadcrumb">
-            FitZone &nbsp;›&nbsp; <span>{location.pathname === "/dashboard" ? "Dashboard" : location.pathname.split('/')[1].charAt(0).toUpperCase() + location.pathname.split('/')[1].slice(1).replace('-', ' ')}</span>
+          <div className="topbar-left">
+            <button
+              className="topbar-toggle-btn"
+              onClick={toggleSidebar}
+              title={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+              aria-label="Toggle sidebar"
+            >
+              <Menu size={18} />
+            </button>
+
+            <div className="breadcrumb">
+              FitZone &nbsp;›&nbsp; <span>{location.pathname === "/dashboard" ? "Dashboard" : location.pathname.split('/')[1].charAt(0).toUpperCase() + location.pathname.split('/')[1].slice(1).replace('-', ' ')}</span>
+            </div>
           </div>
 
           <div className="topbar-filters" style={{ display: 'flex', gap: '10px', marginLeft: '20px' }}>
             <Select
-              options={[{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]}
-              value={{ value: selectedGym, label: gyms.find(g => g.id === selectedGym)?.name || "All Gyms" }}
+              options={
+                user?.role?.name === "system-admin"
+                  ? [{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]
+                  : gyms.map(gym => ({ value: gym.id, label: gym.name }))
+              }
+              value={{
+                value: selectedGym,
+                label: gyms.find(g => g.id === selectedGym)?.name || (user?.role?.name === "system-admin" ? "All Gyms" : gyms[0]?.name || "Select Gym")
+              }}
               onChange={(selectedOption) => {
-                setSelectedGym(selectedOption.value);
+                setSelectedGym(selectedOption?.value || "");
                 setSelectedBranch(""); // Reset branch when gym changes
               }}
+              isDisabled={user?.role?.name !== "system-admin" && gyms.length <= 1}
               styles={{
                 control: (base, state) => ({
                   ...base,
                   minHeight: '32px',
                   height: '32px',
                   borderRadius: '4px',
-                  borderColor: state.isFocused ? '#5897fb' : '#aaa',
-                  boxShadow: state.isFocused ? '0 0 0 1px #5897fb' : 'none',
-                  backgroundColor: '#fff',
+                  borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
+                  boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
+                  backgroundColor: 'var(--bg-surface)',
                   fontSize: '13px',
                   minWidth: '120px',
                   cursor: 'pointer',
                   '&:hover': {
-                    borderColor: state.isFocused ? '#5897fb' : '#999'
+                    borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)'
                   }
                 }),
                 valueContainer: (base) => ({
@@ -257,6 +374,7 @@ const Layout = () => {
                   ...base,
                   margin: '0px',
                   padding: '0px',
+                  color: 'var(--text-primary)',
                 }),
                 indicatorSeparator: () => ({
                   display: 'none',
@@ -268,38 +386,39 @@ const Layout = () => {
                 dropdownIndicator: (base) => ({
                   ...base,
                   padding: '4px 8px',
-                  color: '#666',
+                  color: 'var(--text-muted)',
                   '&:hover': {
-                    color: '#333'
+                    color: 'var(--text-primary)'
                   }
                 }),
                 menu: (base) => ({
                   ...base,
                   fontSize: '13px',
                   borderRadius: '4px',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                  boxShadow: 'var(--shadow-lg)',
                   zIndex: 100,
                   marginTop: '4px',
-                  border: '1px solid #aaa',
+                  border: '1px solid var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
                 }),
                 option: (base, state) => ({
                   ...base,
                   backgroundColor: state.isSelected
-                    ? '#5897fb'
+                    ? 'var(--accent-blue)'
                     : state.isFocused
-                      ? '#e2e8f0'
+                      ? 'var(--bg-subtle)'
                       : 'transparent',
-                  color: state.isSelected ? 'white' : '#333',
+                  color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
                   cursor: 'pointer',
                   padding: '6px 12px',
                   '&:active': {
-                    backgroundColor: '#5897fb',
-                    color: 'white',
+                    backgroundColor: 'var(--accent-blue)',
+                    color: '#ffffff',
                   },
                 }),
                 singleValue: (base) => ({
                   ...base,
-                  color: '#333',
+                  color: 'var(--text-primary)',
                 }),
               }}
               isSearchable={true}
@@ -317,14 +436,14 @@ const Layout = () => {
                   minHeight: '32px',
                   height: '32px',
                   borderRadius: '4px',
-                  borderColor: state.isFocused ? '#5897fb' : '#aaa',
-                  boxShadow: state.isFocused ? '0 0 0 1px #5897fb' : 'none',
-                  backgroundColor: '#fff',
+                  borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
+                  boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
+                  backgroundColor: 'var(--bg-surface)',
                   fontSize: '13px',
                   minWidth: '140px',
                   cursor: state.isDisabled ? 'not-allowed' : 'pointer',
                   '&:hover': {
-                    borderColor: state.isDisabled ? '#aaa' : (state.isFocused ? '#5897fb' : '#999')
+                    borderColor: state.isDisabled ? 'var(--border-subtle)' : (state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)')
                   }
                 }),
                 valueContainer: (base) => ({
@@ -336,6 +455,7 @@ const Layout = () => {
                   ...base,
                   margin: '0px',
                   padding: '0px',
+                  color: 'var(--text-primary)',
                 }),
                 indicatorSeparator: () => ({
                   display: 'none',
@@ -347,133 +467,46 @@ const Layout = () => {
                 dropdownIndicator: (base) => ({
                   ...base,
                   padding: '4px 8px',
-                  color: '#666',
+                  color: 'var(--text-muted)',
                   '&:hover': {
-                    color: '#333'
+                    color: 'var(--text-primary)'
                   }
                 }),
                 menu: (base) => ({
                   ...base,
                   fontSize: '13px',
                   borderRadius: '4px',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                  boxShadow: 'var(--shadow-lg)',
                   zIndex: 100,
                   marginTop: '4px',
-                  border: '1px solid #aaa',
+                  border: '1px solid var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
                 }),
                 option: (base, state) => ({
                   ...base,
                   backgroundColor: state.isSelected
-                    ? '#5897fb'
+                    ? 'var(--accent-blue)'
                     : state.isFocused
-                      ? '#e2e8f0'
+                      ? 'var(--bg-subtle)'
                       : 'transparent',
-                  color: state.isSelected ? 'white' : '#333',
+                  color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
                   cursor: 'pointer',
                   padding: '6px 12px',
                   '&:active': {
-                    backgroundColor: '#5897fb',
-                    color: 'white',
+                    backgroundColor: 'var(--accent-blue)',
+                    color: '#ffffff',
                   },
                 }),
                 singleValue: (base) => ({
                   ...base,
-                  color: '#333',
+                  color: 'var(--text-primary)',
                 }),
               }}
               isSearchable={true}
               placeholder="Select Branch"
             />
 
-            {(user?.role?.name === 'system-admin' || user?.role?.name === 'super-admin') && (
-              <Select
-                options={billingPlans.map(bp => ({ value: bp.id, label: bp.name }))}
-                value={currentPlanId ? { value: currentPlanId, label: billingPlans.find(bp => bp.id === currentPlanId)?.name } : null}
-                onChange={(selectedOption) => {
-                  if (!selectedGym) return;
-                  api.put(`/gyms/${selectedGym}`, { billingPlanId: selectedOption.value })
-                    .then(res => {
-                      setGyms(prevGyms => prevGyms.map(g => 
-                        g.id === selectedGym ? { ...g, billing_plan_id: selectedOption.value } : g
-                      ));
-                    })
-                    .catch(err => console.error("Failed to update billing plan", err));
-                }}
-                isDisabled={!selectedGym}
-                styles={{
-                  control: (base, state) => ({
-                    ...base,
-                    minHeight: '32px',
-                    height: '32px',
-                    borderRadius: '4px',
-                    borderColor: state.isFocused ? '#5897fb' : '#aaa',
-                    boxShadow: state.isFocused ? '0 0 0 1px #5897fb' : 'none',
-                    backgroundColor: '#fff',
-                    fontSize: '13px',
-                    minWidth: '140px',
-                    cursor: state.isDisabled ? 'not-allowed' : 'pointer',
-                    '&:hover': {
-                      borderColor: state.isDisabled ? '#aaa' : (state.isFocused ? '#5897fb' : '#999')
-                    }
-                  }),
-                  valueContainer: (base) => ({
-                    ...base,
-                    padding: '0 8px',
-                    height: '30px',
-                  }),
-                  input: (base) => ({
-                    ...base,
-                    margin: '0px',
-                    padding: '0px',
-                  }),
-                  indicatorSeparator: () => ({
-                    display: 'none',
-                  }),
-                  indicatorsContainer: (base) => ({
-                    ...base,
-                    height: '30px',
-                  }),
-                  dropdownIndicator: (base) => ({
-                    ...base,
-                    padding: '4px 8px',
-                    color: '#666',
-                    '&:hover': {
-                      color: '#333'
-                    }
-                  }),
-                  menu: (base) => ({
-                    ...base,
-                    fontSize: '13px',
-                    borderRadius: '4px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                    zIndex: 100,
-                    marginTop: '4px',
-                    border: '1px solid #aaa',
-                  }),
-                  option: (base, state) => ({
-                    ...base,
-                    backgroundColor: state.isSelected
-                      ? '#5897fb'
-                      : state.isFocused
-                        ? '#e2e8f0'
-                        : 'transparent',
-                    color: state.isSelected ? 'white' : '#333',
-                    cursor: 'pointer',
-                    padding: '6px 12px',
-                    '&:active': {
-                      backgroundColor: '#5897fb',
-                      color: 'white',
-                    },
-                  }),
-                  singleValue: (base) => ({
-                    ...base,
-                    color: '#333',
-                  }),
-                }}
-                isSearchable={false}
-                placeholder="Assign Plan"
-              />
-            )}
+
           </div>
 
           <div className="topbar-right">
@@ -481,8 +514,17 @@ const Layout = () => {
               <i className="fa-solid fa-plus"></i>
             </button>
 
-            <div className="profile-dropdown-container">
-              <button className="icon-btn" onClick={() => setIsNotificationMenuOpen(!isNotificationMenuOpen)}>
+            <div className="profile-dropdown-container" ref={notificationMenuRef}>
+              <button 
+                type="button"
+                className="icon-btn" 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsNotificationMenuOpen(prev => !prev);
+                  setProfileMenuOpen(false);
+                  setIsThemeFlyoutOpen(false);
+                }}
+              >
                 <i className="fa-solid fa-bell"></i>
                 {notifications.filter(n => n.status === 'unread').length > 0 && (
                   <span className="notif-dot"></span>
@@ -515,14 +557,40 @@ const Layout = () => {
               )}
             </div>
 
-            <div className="avatar-btn profile-dropdown-container" onClick={() => setProfileMenuOpen(!profileMenuOpen)}>
-              {user.fullName?.charAt(0) || "U"}
+            <div className="profile-dropdown-container" ref={profileMenuRef}>
+              <button 
+                type="button"
+                className="avatar-btn" 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setProfileMenuOpen(prev => !prev);
+                  setIsNotificationMenuOpen(false);
+                }}
+                aria-label="User profile menu"
+              >
+                {user.fullName?.charAt(0) || "U"}
+              </button>
               {profileMenuOpen && (
-                <div className="profile-dropdown-menu">
+                <div className="profile-dropdown-menu" onClick={(e) => e.stopPropagation()}>
+                  <div className="profile-user-summary">
+                    <div className="user-name">{user.fullName || user.full_name || "User"}</div>
+                    <div className="user-email">{user.email}</div>
+                  </div>
+                  <div className="dropdown-divider"></div>
+
                   <button
                     className="profile-dropdown-item"
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (user) {
+                        setProfileForm({
+                          fullName: user.fullName || user.full_name || "",
+                          email: user.email || "",
+                          phone: user.phone || "",
+                          role_id: user.role?.id || user.role_id || "",
+                          password: ""
+                        });
+                      }
                       setIsProfileModalOpen(true);
                       setProfileMenuOpen(false);
                     }}
@@ -530,6 +598,101 @@ const Layout = () => {
                     <User size={16} className="dropdown-icon" />
                     <span>Edit Profile</span>
                   </button>
+
+                  {/* Jira-style Theme Option with flyout */}
+                  <div 
+                    className="profile-theme-wrapper"
+                    onMouseEnter={() => setIsThemeFlyoutOpen(true)}
+                    onMouseLeave={() => setIsThemeFlyoutOpen(false)}
+                  >
+                    <button
+                      type="button"
+                      className={`profile-dropdown-item theme-nav-item ${isThemeFlyoutOpen ? 'active' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsThemeFlyoutOpen(prev => !prev);
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        {theme === 'dark' ? <Moon size={16} className="dropdown-icon" /> : <Sun size={16} className="dropdown-icon" />}
+                        <span>Theme</span>
+                      </div>
+                      <ChevronRight size={14} className="dropdown-chevron" />
+                    </button>
+
+                    {isThemeFlyoutOpen && (
+                      <div className="jira-theme-flyout" onClick={(e) => e.stopPropagation()}>
+                        <button 
+                          type="button"
+                          className={`theme-option ${theme === 'light' ? 'selected' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTheme('light');
+                            setIsThemeFlyoutOpen(false);
+                            setProfileMenuOpen(false);
+                          }}
+                        >
+                          <div className="theme-radio">
+                            <span className={`radio-dot ${theme === 'light' ? 'checked' : ''}`}></span>
+                          </div>
+                          <div className="theme-preview light-preview">
+                            <div className="preview-header"></div>
+                            <div className="preview-lines">
+                              <span></span>
+                              <span></span>
+                            </div>
+                          </div>
+                          <span className="theme-label">Light</span>
+                        </button>
+
+                        <button 
+                          type="button"
+                          className={`theme-option ${theme === 'dark' ? 'selected' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTheme('dark');
+                            setIsThemeFlyoutOpen(false);
+                            setProfileMenuOpen(false);
+                          }}
+                        >
+                          <div className="theme-radio">
+                            <span className={`radio-dot ${theme === 'dark' ? 'checked' : ''}`}></span>
+                          </div>
+                          <div className="theme-preview dark-preview">
+                            <div className="preview-header"></div>
+                            <div className="preview-lines">
+                              <span></span>
+                              <span></span>
+                            </div>
+                          </div>
+                          <span className="theme-label">Dark</span>
+                        </button>
+
+                        <button 
+                          type="button"
+                          className={`theme-option ${theme === 'system' ? 'selected' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTheme('system');
+                            setIsThemeFlyoutOpen(false);
+                            setProfileMenuOpen(false);
+                          }}
+                        >
+                          <div className="theme-radio">
+                            <span className={`radio-dot ${theme === 'system' ? 'checked' : ''}`}></span>
+                          </div>
+                          <div className="theme-preview match-browser-preview">
+                            <div className="split-left"></div>
+                            <div className="split-right"></div>
+                          </div>
+                          <span className="theme-label">Match browser</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="dropdown-divider"></div>
+
                   <button
                     className="profile-dropdown-item logout"
                     onClick={(e) => {
@@ -553,71 +716,106 @@ const Layout = () => {
       </main>
       {/* PROFILE EDIT MODAL */}
       {isProfileModalOpen && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <h3>Edit Profile</h3>
-            <div className="form-group">
-              <label>Full Name</label>
-              <input
-                type="text"
-                value={profileForm.fullName}
-                onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
-              />
+        <div className="modal-overlay" onClick={() => setIsProfileModalOpen(false)}>
+          <div className="modal-content profile-edit-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+            <div className="modal-header">
+              <div className="modal-header-left">
+                <div className="modal-header-icon" style={{ background: 'var(--accent-blue-light)', color: 'var(--accent-blue)' }}>
+                  <User size={16} />
+                </div>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)' }}>Edit Profile</h3>
+              </div>
+              <div className="modal-header-right">
+                <button
+                  type="button"
+                  className="modal-close-btn"
+                  onClick={() => setIsProfileModalOpen(false)}
+                  title="Close"
+                  aria-label="Close"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
-            <div className="form-group">
-              <label>Email</label>
-              <input
-                type="email"
-                value={profileForm.email}
-                onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-              />
+
+            <div className="modal-body" style={{ padding: '20px 24px', overflowY: 'auto' }}>
+              <div className="form-group">
+                <label>Full Name</label>
+                <input
+                  type="text"
+                  value={profileForm.fullName}
+                  onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                  placeholder="Enter full name"
+                />
+              </div>
+              <div className="form-group">
+                <label>Email</label>
+                <input
+                  type="email"
+                  value={profileForm.email}
+                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                  placeholder="Enter email address"
+                />
+              </div>
+              <div className="form-group">
+                <label>Mobile Number</label>
+                <input
+                  type="text"
+                  value={profileForm.phone}
+                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                  placeholder="Enter phone number"
+                />
+              </div>
+              <div className="form-group">
+                <label>Role</label>
+                <select
+                  value={profileForm.role_id}
+                  onChange={(e) => setProfileForm({ ...profileForm, role_id: e.target.value })}
+                >
+                  <option value="">Select Role</option>
+                  {user?.role && !roles.some(r => r.id === (user.role.id || user.role_id)) && (
+                    <option value={user.role.id || user.role_id}>
+                      {user.role.name || user.role_name || "Current Role"}
+                    </option>
+                  )}
+                  {roles.map(r => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label>New Password</label>
+                <input
+                  type="password"
+                  placeholder="Leave blank to keep current"
+                  value={profileForm.password}
+                  onChange={(e) => setProfileForm({ ...profileForm, password: e.target.value })}
+                />
+              </div>
             </div>
-            <div className="form-group">
-              <label>Mobile Number</label>
-              <input
-                type="text"
-                value={profileForm.phone}
-                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-              />
-            </div>
-            <div className="form-group">
-              <label>Role</label>
-              <select
-                value={profileForm.role_id}
-                onChange={(e) => setProfileForm({ ...profileForm, role_id: e.target.value })}
-              >
-                <option value="">Select Role</option>
-                {roles.map(r => (
-                  <option key={r.id} value={r.id}>{r.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="form-group">
-              <label>New Password</label>
-              <input
-                type="password"
-                placeholder="Leave blank to keep current"
-                value={profileForm.password}
-                onChange={(e) => setProfileForm({ ...profileForm, password: e.target.value })}
-              />
-            </div>
-            <div className="modal-actions">
+
+            <div className="modal-footer">
               <button
+                type="button"
                 className="btn-cancel"
                 onClick={() => setIsProfileModalOpen(false)}
+                disabled={isSavingProfile}
               >
                 Cancel
               </button>
               <button
+                type="button"
                 className="btn-save"
+                disabled={isSavingProfile}
                 onClick={async () => {
+                  setIsSavingProfile(true);
                   try {
                     const response = await api.put("/users/profile", {
                       fullName: profileForm.fullName,
                       email: profileForm.email,
                       phone: profileForm.phone,
                       password: profileForm.password,
-                      role_id: profileForm.role_id
+                      role_id: profileForm.role_id || null
                     });
 
                     const updatedUser = {
@@ -625,7 +823,10 @@ const Layout = () => {
                       ...response.data.data.user
                     };
 
-                    if (profileForm.role_id && roles.length > 0) {
+                    if (response.data?.data?.user?.role) {
+                      updatedUser.role = response.data.data.user.role;
+                      updatedUser.role_name = response.data.data.user.role.name;
+                    } else if (profileForm.role_id && roles.length > 0) {
                       const selectedRole = roles.find(r => r.id === profileForm.role_id);
                       if (selectedRole) {
                         updatedUser.role = { ...(updatedUser.role || {}), id: selectedRole.id, name: selectedRole.name };
@@ -638,10 +839,12 @@ const Layout = () => {
                   } catch (error) {
                     console.error("Failed to update profile", error);
                     alert("Failed to update profile: " + (error.response?.data?.message || "Unknown error"));
+                  } finally {
+                    setIsSavingProfile(false);
                   }
                 }}
               >
-                Save
+                {isSavingProfile ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </div>
@@ -651,43 +854,65 @@ const Layout = () => {
       {/* QUICK ADD MODAL */}
       {isQuickAddModalOpen && (
         <div className="modal-overlay" onClick={() => setIsQuickAddModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Quick Add</h3>
-            <p style={{ color: "var(--text-muted)", marginBottom: "20px", fontSize: "14px" }}>Quick Navigation & Actions</p>
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "280px", overflowY: "auto", paddingRight: "4px" }}>
-              {visibleSidebar
-                .filter(item => {
-                  const allowedPaths = ['/dashboard', '/gyms', '/branches', '/members', '/staff', '/leads-crm', '/membership-plans', '/payments', '/expenses', '/achievements', '/settings'];
-                  return allowedPaths.includes(item.path);
-                })
-                .map((item, index) => {
-                  const labels = {
-                    '/dashboard': 'Go to Dashboard',
-                    '/gyms': '+ New Gym',
-                    '/branches': '+ New Branch',
-                    '/members': '+ New Member',
-                    '/staff': '+ New Staff',
-                    '/leads-crm': '+ New Lead',
-                    '/membership-plans': '+ New Membership Plan',
-                    '/payments': '+ Record Payment',
-                    '/expenses': '+ Record Expense',
-                    '/achievements': 'Go to Achievements',
-                    '/settings': 'Go to Settings'
-                  };
-                  return (
-                    <button 
-                      key={index}
-                      className="btn-cancel" 
-                      style={{ width: "100%", textAlign: "left", padding: "8px 12px", fontSize: "13px" }} 
-                      onClick={() => { setIsQuickAddModalOpen(false); navigate(item.path); }}
-                    >
-                      {labels[item.path]}
-                    </button>
-                  );
-                })}
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
+            <div className="modal-header">
+              <div className="modal-header-left">
+                <div className="modal-header-icon">
+                  <i className="fa-solid fa-bolt"></i>
+                </div>
+                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '500', color: 'var(--text-primary)' }}>Quick Add</h3>
+              </div>
+              <div className="modal-header-right">
+                <button onClick={() => setIsQuickAddModalOpen(false)}>
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
             </div>
-            <div className="modal-actions" style={{ marginTop: "24px" }}>
-              <button className="btn-cancel" onClick={() => setIsQuickAddModalOpen(false)}>Close</button>
+            
+            <div className="modal-body">
+              <p style={{ color: "var(--text-secondary)", marginBottom: "16px", fontSize: "14px" }}>Add a description or type / for actions</p>
+              
+              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                {visibleSidebar
+                  .filter(item => {
+                    const allowedPaths = ['/dashboard', '/gyms', '/branches', '/members', '/staff', '/leads-crm', '/membership-plans', '/payments', '/expenses', '/achievements', '/settings'];
+                    return allowedPaths.includes(item.path);
+                  })
+                  .map((item, index) => {
+                    return (
+                      <button 
+                        key={index}
+                        style={{ 
+                          width: "100%", textAlign: "left", padding: "10px 12px", 
+                          fontSize: "14px", backgroundColor: "transparent", border: "none", 
+                          borderRadius: "4px", color: "var(--text-primary)", cursor: "pointer",
+                          display: "flex", alignItems: "center", gap: "10px"
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-subtle)'}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        onClick={() => { setIsQuickAddModalOpen(false); navigate(item.path); }}
+                      >
+                        <span style={{ color: "#0052CC", width: "16px", display: "flex", justifyContent: "center" }}>
+                          <i className="fa-solid fa-arrow-right"></i>
+                        </span>
+                        {item.text}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button 
+                style={{
+                  backgroundColor: "#0052CC", color: "white", border: "none",
+                  borderRadius: "3px", padding: "8px 16px", fontSize: "14px",
+                  fontWeight: "500", cursor: "pointer"
+                }}
+                onClick={() => setIsQuickAddModalOpen(false)}
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>

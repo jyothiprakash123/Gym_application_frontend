@@ -101,7 +101,13 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
 
     try {
       setLoading(true);
-      await api.post("/users/manage", formData);
+      const payload = {
+        ...formData,
+        gym_id: formData.gym_id || null,
+        branch_id: formData.branch_id || null,
+        role_id: formData.role_id || null
+      };
+      await api.post("/users/manage", payload);
       onSuccess();
       onClose();
     } catch (error) {

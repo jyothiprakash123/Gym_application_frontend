@@ -238,6 +238,7 @@ const Gyms = () => {
                     <SortableHeader label="Name" sortKey="name" />
                     <SortableHeader label="Contact" sortKey="phone" />
                     <SortableHeader label="Location" sortKey="city" />
+                    <SortableHeader label="Billing Plan" sortKey="billing_plan_name" />
                     <SortableHeader label="Status" sortKey="is_active" />
                     <th style={{width: "80px"}}></th>
                   </tr>
@@ -263,6 +264,11 @@ const Gyms = () => {
                       <td>
                         <span className="gym-cell">
                           {[gym.city, gym.state, gym.country].filter(Boolean).join(", ") || "-"}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="plan-badge">
+                          {gym.billing_plan_name || "-"}
                         </span>
                       </td>
                       <td>

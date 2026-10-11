@@ -21,6 +21,7 @@ import Achievements from "../pages/Achievements/Achievements";
 import Leads from "../pages/Leads/Leads";
 import DummyPage from "../pages/DummyPage/DummyPage";
 import Expenses from "../pages/Expenses/Expenses";
+import BillingPlans from "../pages/BillingPlans/BillingPlans";
 
 const ProtectedRoute = ({ children }) => {
   const { user, isLoading } = useContext(AuthContext);
@@ -65,6 +66,7 @@ const AppRoutes = () => {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/users" element={<Users />} />
+            <Route path="/billing-plans" element={<BillingPlans />} />
             
             {/* Real Routes */}
             <Route path="/leads-crm" element={<Leads />} />
