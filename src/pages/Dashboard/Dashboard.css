@@ -2,6 +2,24 @@
   padding: 24px;
 }
 
+.page-header-container {
+  margin-bottom: 24px;
+}
+
+.page-title-area h1 {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  letter-spacing: -0.3px;
+}
+
+.page-title-area p {
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin: 0;
+}
+
 .dashboard-charts-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -128,6 +146,81 @@
   border: 1px dashed var(--border-subtle);
 }
 
+/* UI Card styles */
+.ui-card {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e5e5e4);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition-smooth);
+}
+
+.ui-card.no-padding .ui-card-content {
+  padding: 0;
+}
+
+.ui-card-header {
+  padding: 18px 24px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle, #e5e5e4);
+}
+
+.ui-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ui-card-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ui-card-content {
+  padding: 24px;
+}
+
+/* Stat card in dashboard */
+.kpi-grid .stat-card {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e5e5e4);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-grid .stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-grid .stat-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.kpi-grid .stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.kpi-grid .stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
 /* Stat trend */
 .stat-trend {
   display: flex;
@@ -141,18 +234,76 @@
 }
 
 .stat-trend.positive {
-  background: #E3FCEF;
-  color: #006644;
+  background: var(--accent-green-light, #E3FCEF);
+  color: var(--accent-green, #006644);
 }
 
 .stat-trend.negative {
-  background: #FFEBE6;
-  color: var(--accent-red);
+  background: var(--accent-red-light, #FFEBE6);
+  color: var(--accent-red, #DE350B);
 }
 
 .stat-trend.neutral {
-  background: #F4F5F7;
-  color: #5E6C84;
+  background: var(--bg-subtle, #F4F5F7);
+  color: var(--text-secondary, #5E6C84);
+}
+
+/* Dark mode specific dashboard fixes */
+[data-theme="dark"] .kpi-grid .stat-card {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .stat-trend.neutral {
+  background: var(--bg-subtle) !important;
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .stat-trend.positive {
+  background: #1c3329 !important;
+  color: #4bce97 !important;
+}
+
+[data-theme="dark"] .stat-trend.negative {
+  background: #382224 !important;
+  color: #f87168 !important;
+}
+
+[data-theme="dark"] .ui-card {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .ui-card-header {
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .chart-empty-state {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .attention-item {
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .attention-icon-wrap {
+  background: var(--bg-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .activity-item {
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .activity-icon {
+  background: var(--bg-subtle) !important;
+}
+
+[data-theme="dark"] .activity-empty {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-muted) !important;
 }
 
 @media (max-width: 1200px) {

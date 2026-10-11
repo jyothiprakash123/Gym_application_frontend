@@ -1,19 +1,19 @@
 .members-page {
-  /* Variables from HTML */
-  --bg: #f5f5f4;
-  --surface: #ffffff;
-  --surface-alt: #fafaf9;
-  --border: #e5e5e4;
-  --border-strong: #d4d4d2;
-  --text-primary: #1c1c1a;
-  --text-secondary: #6b6b68;
-  --text-muted: #a0a09d;
-  --accent: #2563eb;
-  --accent-bg: #eff6ff;
-  --accent-text: #1d4ed8;
-  --success-bg: #f0fdf4;
-  --success-text: #166534;
-  --warning-text: #92400e;
+  /* Variables from root tokens for theme support */
+  --bg: var(--bg-main, #f5f5f4);
+  --surface: var(--bg-surface, #ffffff);
+  --surface-alt: var(--bg-subtle, #fafaf9);
+  --border: var(--border-subtle, #e5e5e4);
+  --border-strong: var(--border-subtle, #d4d4d2);
+  --text-primary: var(--text-primary, #1c1c1a);
+  --text-secondary: var(--text-secondary, #6b6b68);
+  --text-muted: var(--text-muted, #a0a09d);
+  --accent: var(--accent-blue, #2563eb);
+  --accent-bg: var(--accent-blue-light, #eff6ff);
+  --accent-text: var(--accent-blue, #1d4ed8);
+  --success-bg: var(--accent-green-light, #f0fdf4);
+  --success-text: var(--accent-green, #166534);
+  --warning-text: var(--accent-orange, #92400e);
   --radius: 8px;
 
   font-family: 'Inter', system-ui, sans-serif;

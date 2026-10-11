@@ -98,28 +98,28 @@ const Dashboard = () => {
         <Card className="chart-card">
           <CardHeader title="Revenue Overview" />
           <CardContent>
-            <p style={{ color: '#6B7280', marginBottom: '16px', fontSize: '14px' }}>A simple monthly revenue chart with a period filter: This month, 3 months, 6 months.</p>
-            <h3 style={{ marginBottom: '4px', fontSize: '16px', fontWeight: '500' }}>Monthly revenue</h3>
-            <p style={{ color: '#6B7280', marginBottom: '24px', fontSize: '13px' }}>Illustrative revenue trend</p>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '16px', fontSize: '14px' }}>A simple monthly revenue chart with a period filter: This month, 3 months, 6 months.</p>
+            <h3 style={{ marginBottom: '4px', fontSize: '16px', fontWeight: '500', color: 'var(--text-primary)' }}>Monthly revenue</h3>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '24px', fontSize: '13px' }}>Illustrative revenue trend</p>
             {loading ? (
               <Skeleton style={{width: '100%', height: 300}} />
             ) : (!data?.revenueTrend || data.revenueTrend.length === 0 || data.revenueTrend.every(d => d.revenue === 0)) ? (
-              <div style={{ width: '100%', height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9FAFB', borderRadius: '8px', border: '1px dashed #D1D5DB', marginTop: '10px' }}>
-                <div style={{ backgroundColor: '#EEF2FF', padding: '12px', borderRadius: '50%', marginBottom: '12px' }}>
-                  <TrendingUp size={24} color="#6366F1" />
+              <div className="chart-empty-state" style={{ width: '100%', height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-subtle)', borderRadius: '8px', border: '1px dashed var(--border-subtle)', marginTop: '10px' }}>
+                <div style={{ backgroundColor: 'var(--accent-blue-light)', padding: '12px', borderRadius: '50%', marginBottom: '12px' }}>
+                  <TrendingUp size={24} color="var(--accent-blue)" />
                 </div>
-                <h4 style={{ color: '#374151', margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>No revenue data yet</h4>
-                <p style={{ color: '#6B7280', margin: 0, fontSize: '14px', maxWidth: '300px', textAlign: 'center' }}>Once you start processing memberships and payments, your revenue insights will appear here.</p>
+                <h4 style={{ color: 'var(--text-primary)', margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>No revenue data yet</h4>
+                <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '14px', maxWidth: '300px', textAlign: 'center' }}>Once you start processing memberships and payments, your revenue insights will appear here.</p>
               </div>
             ) : (
               <div style={{ width: '100%', height: 300 }}>
                 <ResponsiveContainer>
                   <BarChart data={data?.revenueTrend} barSize={64} margin={{top: 0, right: 0, left: -20, bottom: 0}}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#DFE1E6" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#5E6C84', fontSize: 12}} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#5E6C84', fontSize: 12}} dx={-10} tickFormatter={(val) => `₹${val/1000}K`} />
-                    <RechartsTooltip cursor={{fill: '#F4F5F7'}} />
-                    <Bar dataKey="revenue" fill="#60A5FA" radius={[6, 6, 6, 6]} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dx={-10} tickFormatter={(val) => `₹${val/1000}K`} />
+                    <RechartsTooltip contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }} cursor={{fill: 'var(--bg-subtle)'}} />
+                    <Bar dataKey="revenue" fill="var(--accent-blue)" radius={[6, 6, 6, 6]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -134,35 +134,35 @@ const Dashboard = () => {
           <CardHeader title="Needs Attention" icon={<AlertCircle size={18} />} />
           <CardContent>
             <div className="needs-attention-list">
-              <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ background: '#F3F4F6', padding: '8px', borderRadius: '8px' }}><Clock size={16} /></div>
+                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><Clock size={16} /></div>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500' }}>Memberships expiring</h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: '#6B7280' }}>Members who may need renewal</p>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Memberships expiring</h4>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Members who may need renewal</p>
                   </div>
                 </div>
-                <strong style={{ fontSize: '14px' }}>{data?.kpis?.expiringMemberships || 0}</strong>
+                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.expiringMemberships || 0}</strong>
               </div>
-              <div className="attention-item" onClick={() => navigate("/payments")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid #F3F4F6' }}>
+              <div className="attention-item" onClick={() => navigate("/payments")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ background: '#F3F4F6', padding: '8px', borderRadius: '8px' }}><CreditCard size={16} /></div>
+                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><CreditCard size={16} /></div>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500' }}>Pending payments</h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: '#6B7280' }}>Outstanding member dues</p>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Pending payments</h4>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Outstanding member dues</p>
                   </div>
                 </div>
-                <strong style={{ fontSize: '14px' }}>{data?.kpis?.pendingPayments || 0}</strong>
+                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.pendingPayments || 0}</strong>
               </div>
               <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{ background: '#F3F4F6', padding: '8px', borderRadius: '8px' }}><UserPlus size={16} /></div>
+                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><UserPlus size={16} /></div>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500' }}>New leads</h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: '#6B7280' }}>Prospective members to follow up</p>
+                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>New leads</h4>
+                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Prospective members to follow up</p>
                   </div>
                 </div>
-                <strong style={{ fontSize: '14px' }}>{data?.kpis?.newMembers || 0}</strong>
+                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.newMembers || 0}</strong>
               </div>
             </div>
           </CardContent>
