@@ -83,13 +83,33 @@
 }
 
 /* Colors for specific elements */
-.text-blue { color: var(--accent-blue); }
-.text-green { color: var(--accent-green); }
-.text-purple { color: var(--accent-purple); }
-.text-orange { color: var(--accent-orange); }
-.text-yellow { color: var(--accent-yellow); }
-.text-gray { color: var(--text-muted); }
-.text-red { color: var(--accent-red); }
+.text-blue {
+  color: var(--accent-blue);
+}
+
+.text-green {
+  color: var(--accent-green);
+}
+
+.text-purple {
+  color: var(--accent-purple);
+}
+
+.text-orange {
+  color: var(--accent-orange);
+}
+
+.text-yellow {
+  color: var(--accent-yellow);
+}
+
+.text-gray {
+  color: var(--text-muted);
+}
+
+.text-red {
+  color: var(--accent-red);
+}
 
 .activity-list {
   display: flex;
@@ -316,6 +336,7 @@
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .dashboard-grid {
     grid-template-columns: 1fr;
   }
@@ -325,6 +346,7 @@
   .kpi-grid {
     grid-template-columns: 1fr;
   }
+
   .quick-actions-grid {
     grid-template-columns: repeat(2, 1fr);
   }
