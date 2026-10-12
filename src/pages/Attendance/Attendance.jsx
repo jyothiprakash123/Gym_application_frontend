@@ -1,5 +1,5 @@
 import { useEffect, useState, useContext } from "react";
-import { getAttendance, checkOut, deleteAttendance } from "../../api/attendance";
+import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
 import { AuthContext } from "../../context/AuthContext";
 import { Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
 import CheckInModal from "./CheckInModal";
@@ -26,6 +26,7 @@ const Attendance = () => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [selectedBulkRecord, setSelectedBulkRecord] = useState(null);
   const [editRecord, setEditRecord] = useState(null);
 
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -63,7 +64,8 @@ const Attendance = () => {
       const params = {
         page,
         limit: pageLimit,
-        search: searchQuery
+        search: searchQuery,
+        view: "bulk"
       };
 
       if (selectedGym) params.gymId = selectedGym;
@@ -86,27 +88,29 @@ const Attendance = () => {
     }
   };
 
-  const handleCheckOut = async (id) => {
-    try {
-      await checkOut(id);
-      fetchAttendance(currentPage, limit, debouncedSearch);
-    } catch (err) {
-      alert(err.response?.data?.message || "Failed to check out");
-    }
+  const handleViewBulk = (record) => {
+    setSelectedBulkRecord({
+      branchId: record.branch_id,
+      date: record.attendance_date,
+    });
+    setIsCheckInOpen(true);
   };
 
-  const handleDelete = async (id) => {
+  const handleDeleteBulk = async (record) => {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this attendance record?"
+      `Are you sure you want to delete attendance records for ${record.branch_name || "this branch"} on ${record.attendance_date}?`
     );
 
     if (!confirmed) return;
 
     try {
-      await deleteAttendance(id);
+      await deleteBulkAttendance({
+        branchId: record.branch_id,
+        date: record.attendance_date,
+      });
       fetchAttendance(currentPage, limit, debouncedSearch);
     } catch (error) {
-      console.error("Failed to delete record:", error);
+      console.error("Failed to delete bulk record:", error);
       alert(
         error.response?.data?.message || "Failed to delete record"
       );
@@ -167,8 +171,14 @@ const Attendance = () => {
             Manage member check-ins and check-outs &nbsp;·&nbsp; {totalItems} total entries
           </div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCheckInOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Manual Check In
+        <button
+          className="btn-primary"
+          onClick={() => {
+            setSelectedBulkRecord(null);
+            setIsCheckInOpen(true);
+          }}
+        >
+          <i className="fa-solid fa-clipboard-user"></i> Mark Attendance
         </button>
       </div>
 
@@ -203,95 +213,55 @@ const Attendance = () => {
                 <thead>
                   <tr>
                     <th>S.No</th>
-                    <SortableHeader label="Member" sortKey="member_name" />
                     <th>Gym / Branch</th>
-                    <SortableHeader label="Check In" sortKey="check_in" />
-                    <SortableHeader label="Check Out" sortKey="check_out" />
-                    <SortableHeader label="Method" sortKey="check_in_method" />
+                    <SortableHeader label="Date" sortKey="attendance_date" />
+                    <th>Total</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {attendance.map((record, index) => (
-                    <tr key={record.id}>
+                    <tr key={`${record.branch_id}-${record.attendance_date}`}>
                       <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-blue">
-                            {record.member_name ? record.member_name.charAt(0).toUpperCase() : '?'}
-                          </div>
-                          <div>
-                            <div className="m-name">{record.member_name}</div>
-                            <div className="m-sub">{record.member_email}</div>
-                          </div>
-                        </div>
-                      </td>
                       <td>
                         <span className="gym-cell">
                           {record.gym_name || "-"} {record.branch_name ? `· ${record.branch_name}` : ""}
                         </span>
                       </td>
                       <td>
-                        <div className="c-email">{new Date(record.check_in).toLocaleDateString()}</div>
-                        <div className="c-phone">{new Date(record.check_in).toLocaleTimeString()}</div>
+                        <div className="c-email" style={{ fontWeight: 500 }}>
+                          {record.attendance_date 
+                            ? new Date(record.attendance_date + "T00:00:00").toLocaleDateString()
+                            : "—"}
+                        </div>
                       </td>
                       <td>
-                        {record.check_out ? (
-                          <>
-                            <div className="c-email">{new Date(record.check_out).toLocaleDateString()}</div>
-                            <div className="c-phone">{new Date(record.check_out).toLocaleTimeString()}</div>
-                          </>
-                        ) : (
-                          <span className="expiry-none">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <span className={`badge ${record.check_in_method === 'manual' ? 'b-noplan' : 'b-plan'}`}>
-                          {record.check_in_method}
-                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <span className="badge b-plan" style={{ fontWeight: 600 }}>
+                            {record.total_count} Total
+                          </span>
+                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                            ({record.present_count} Present · {record.absent_count} Absent)
+                          </span>
+                        </div>
                       </td>
                       <td>
                         <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditRecord(record)}>
-                            <i className="fa-solid fa-pen"></i>
+                          <button
+                            className="ra-btn"
+                            title="View Bulk Attendance"
+                            onClick={() => handleViewBulk(record)}
+                          >
+                            <i className="fa-solid fa-eye"></i>
                           </button>
                           <button
                             className="ra-btn"
-                            title="More"
-                            onClick={() =>
-                              setActiveDropdownId(
-                                activeDropdownId === record.id ? null : record.id
-                              )
-                            }
+                            title="Delete Bulk Attendance"
+                            style={{ color: '#ef4444' }}
+                            onClick={() => handleDeleteBulk(record)}
                           >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
+                            <i className="fa-solid fa-trash"></i>
                           </button>
-                          {activeDropdownId === record.id && (
-                            <div className="action-dropdown-menu">
-                              {!record.check_out && (
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    handleCheckOut(record.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <i className="fa-solid fa-circle-check" style={{ fontSize: '13px', width: '16px' }}></i>
-                                  <span>Check Out</span>
-                                </button>
-                              )}
-                              <button
-                                className="dropdown-item delete"
-                                onClick={() => {
-                                  handleDelete(record.id);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                <i className="fa-solid fa-trash" style={{ fontSize: '13px', width: '16px' }}></i>
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -354,7 +324,12 @@ const Attendance = () => {
       {isCheckInOpen && (
         <CheckInModal 
           isOpen={isCheckInOpen}
-          onClose={() => setIsCheckInOpen(false)}
+          initialBranch={selectedBulkRecord?.branchId || ""}
+          initialDate={selectedBulkRecord?.date || ""}
+          onClose={() => {
+            setIsCheckInOpen(false);
+            setSelectedBulkRecord(null);
+          }}
           onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch)}
         />
       )}
