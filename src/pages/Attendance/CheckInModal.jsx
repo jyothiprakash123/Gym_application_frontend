@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { markBulkAttendance, getAttendance } from "../../api/attendance";
 import { AppContext } from "../../context/AppContext";
+import DatePicker from "../../components/ui/DatePicker";
 import "./BulkAttendanceModal.css";
 
 const getTodayDateString = () => {
@@ -317,12 +318,18 @@ const CheckInModal = ({
 
           <div className="bulk-control-group">
             <label>Attendance Date *</label>
-            <input
-              type="date"
+            <DatePicker
               value={attendanceDate}
-              onChange={(e) => setAttendanceDate(e.target.value)}
-              max={getTodayDateString()}
+              onChange={(val) => {
+                const dateStr = typeof val === "string" ? val : (val?.startDate || "");
+                setAttendanceDate(dateStr);
+              }}
+              asString={true}
+              allowRange={false}
+              allowClear={false}
+              maxDate={getTodayDateString()}
               disabled={saving}
+              fullWidth={true}
             />
           </div>
 

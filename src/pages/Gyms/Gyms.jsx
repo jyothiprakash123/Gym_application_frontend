@@ -7,6 +7,7 @@ import EmptyState from "../../components/EmptyState";
 
 import CreateGym from "./CreateGym";
 import EditGym from "./EditGym";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 import { AppContext } from "../../context/AppContext";
 
@@ -23,6 +24,15 @@ const Gyms = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [limit, setLimit] = useState(10);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -101,26 +111,48 @@ const Gyms = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to deactivate this gym?")) {
-      try {
-        await api.delete(`/gyms/${id}`);
-        fetchGyms(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        alert(error.response?.data?.message || "Failed to deactivate gym");
-      }
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Deactivate Gym",
+      message: "Are you sure you want to deactivate this gym?",
+      confirmText: "Deactivate",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/gyms/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchGyms(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to deactivate gym");
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    if (window.confirm("Are you sure you want to PERMANENTLY delete this gym? This action cannot be undone.")) {
-      try {
-        await api.delete(`/gyms/${id}/hard`);
-        fetchGyms(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        alert(error.response?.data?.message || "Failed to delete gym");
-      }
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Gym",
+      message: "Are you sure you want to PERMANENTLY delete this gym? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/gyms/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchGyms(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to delete gym");
+        }
+      },
+    });
   };
 
   const handlePageChange = (page) => {
@@ -381,6 +413,17 @@ const Gyms = () => {
 
       <CreateGym isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch)} />
       <EditGym isOpen={!!editGymId} gymId={editGymId} onClose={() => setEditGymId(null)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch)} />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

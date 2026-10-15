@@ -6,6 +6,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import CreateExpense from "./CreateExpense";
 import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 import "../Members/Members.css"; // Reuse existing UI styles
 
 const Expenses = () => {
@@ -32,6 +33,15 @@ const Expenses = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   // Handle Search Debounce
   useEffect(() => {
@@ -100,16 +110,27 @@ const Expenses = () => {
     }
   };
 
-  const handleDeleteClick = async (id) => {
-    if (window.confirm("Are you sure you want to delete this expense?")) {
-      try {
-        await api.delete(`/expenses/${id}`);
-        fetchExpenses();
-      } catch (err) {
-        console.error("Delete error:", err);
-        alert("Failed to delete expense");
-      }
-    }
+  const handleDeleteClick = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Expense",
+      message: "Are you sure you want to delete this expense? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/expenses/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchExpenses();
+        } catch (err) {
+          console.error("Delete error:", err);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert("Failed to delete expense");
+        }
+      },
+    });
   };
 
   // Avatar colors
@@ -318,6 +339,17 @@ const Expenses = () => {
           }}
         />
       )}
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

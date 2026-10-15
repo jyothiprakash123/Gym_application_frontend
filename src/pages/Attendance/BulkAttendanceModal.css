@@ -133,6 +133,34 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
+.bulk-control-group .p-datepicker-wrapper {
+  width: 100%;
+}
+
+.bulk-control-group .p-datepicker-trigger {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1e293b);
+  font-size: 13px;
+  font-weight: 500;
+  justify-content: flex-start;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.bulk-control-group .p-datepicker-trigger:hover {
+  border-color: #94a3b8;
+}
+
+.bulk-control-group .p-datepicker-trigger.active,
+.bulk-control-group .p-datepicker-trigger:focus-visible {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
 .bulk-quick-actions {
   display: flex;
   align-items: center;

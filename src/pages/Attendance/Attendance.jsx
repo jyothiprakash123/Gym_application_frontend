@@ -1,11 +1,14 @@
 import { useEffect, useState, useContext } from "react";
 import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
 import { AuthContext } from "../../context/AuthContext";
-import { Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
+import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
 import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Members/Members.css";
+import "./Attendance.css";
 
 import { AppContext } from "../../context/AppContext";
 
@@ -24,10 +27,13 @@ const Attendance = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [selectedBulkRecord, setSelectedBulkRecord] = useState(null);
   const [editRecord, setEditRecord] = useState(null);
+  const [deleteConfirmRecord, setDeleteConfirmRecord] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
@@ -53,10 +59,16 @@ const Attendance = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch]);
+    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate]);
 
-  const fetchAttendance = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig) => {
+  const fetchAttendance = async (
+    page = 1,
+    pageLimit = 10,
+    searchQuery = "",
+    sort = sortConfig,
+    dateFilter = selectedDate
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -70,6 +82,18 @@ const Attendance = () => {
 
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
+      if (dateFilter) {
+        if (typeof dateFilter === "object") {
+          if (dateFilter.startDate && dateFilter.endDate && dateFilter.startDate !== dateFilter.endDate) {
+            params.startDate = dateFilter.startDate;
+            params.endDate = dateFilter.endDate;
+          } else if (dateFilter.startDate) {
+            params.date = dateFilter.startDate;
+          }
+        } else {
+          params.date = dateFilter;
+        }
+      }
       
       if (sort.key) {
         params.sort_by = sort.key;
@@ -96,24 +120,28 @@ const Attendance = () => {
     setIsCheckInOpen(true);
   };
 
-  const handleDeleteBulk = async (record) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete attendance records for ${record.branch_name || "this branch"} on ${record.attendance_date}?`
-    );
+  const handleDeleteBulk = (record) => {
+    setDeleteConfirmRecord(record);
+  };
 
-    if (!confirmed) return;
+  const confirmDeleteBulk = async () => {
+    if (!deleteConfirmRecord) return;
 
     try {
+      setIsDeleting(true);
       await deleteBulkAttendance({
-        branchId: record.branch_id,
-        date: record.attendance_date,
+        branchId: deleteConfirmRecord.branch_id,
+        date: deleteConfirmRecord.attendance_date,
       });
+      setDeleteConfirmRecord(null);
       fetchAttendance(currentPage, limit, debouncedSearch);
     } catch (error) {
       console.error("Failed to delete bulk record:", error);
       alert(
         error.response?.data?.message || "Failed to delete record"
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -193,6 +221,19 @@ const Attendance = () => {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+
+          <DatePicker
+            value={selectedDate}
+            onChange={(val) => {
+              setSelectedDate(val);
+              setCurrentPage(1);
+            }}
+            placeholder="Filter by date"
+            allowRange={true}
+            dots={attendance.map((a) => a.attendance_date).filter(Boolean)}
+            className="attendance-date-filter-picker"
+          />
+
           <button className="tool-btn"><i className="fa-solid fa-filter"></i> Filter</button>
           <button className="tool-btn"><i className="fa-solid fa-sort"></i> Sort</button>
           <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
@@ -249,19 +290,41 @@ const Attendance = () => {
                         <div className="row-actions action-menu-container">
                           <button
                             className="ra-btn"
-                            title="View Bulk Attendance"
-                            onClick={() => handleViewBulk(record)}
+                            title="Actions"
+                            onClick={() => {
+                              const rowKey = `${record.branch_id}-${record.attendance_date}`;
+                              setActiveDropdownId(
+                                activeDropdownId === rowKey ? null : rowKey
+                              );
+                            }}
                           >
-                            <i className="fa-solid fa-eye"></i>
+                            <i className="fa-solid fa-ellipsis-vertical"></i>
                           </button>
-                          <button
-                            className="ra-btn"
-                            title="Delete Bulk Attendance"
-                            style={{ color: '#ef4444' }}
-                            onClick={() => handleDeleteBulk(record)}
-                          >
-                            <i className="fa-solid fa-trash"></i>
-                          </button>
+
+                          {activeDropdownId === `${record.branch_id}-${record.attendance_date}` && (
+                            <div className="action-dropdown-menu">
+                              <button
+                                className="dropdown-item"
+                                onClick={() => {
+                                  handleViewBulk(record);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                <Eye size={16} />
+                                <span>View</span>
+                              </button>
+                              <button
+                                className="dropdown-item delete"
+                                onClick={() => {
+                                  handleDeleteBulk(record);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                <Trash2 size={16} />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -342,6 +405,20 @@ const Attendance = () => {
           onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch)}
         />
       )}
+
+      <ConfirmationPopup
+        isOpen={!!deleteConfirmRecord}
+        title="Delete Attendance Records"
+        message={`Are you sure you want to delete attendance records for ${
+          deleteConfirmRecord?.branch_name || "this branch"
+        } on ${deleteConfirmRecord?.attendance_date}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={confirmDeleteBulk}
+        onClose={() => !isDeleting && setDeleteConfirmRecord(null)}
+      />
     </div>
   );
 };

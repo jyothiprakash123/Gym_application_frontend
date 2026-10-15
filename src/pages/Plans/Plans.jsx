@@ -8,6 +8,7 @@ import "../Members/Members.css";
 import CreatePlan from "./CreatePlan";
 import EditPlan from "./EditPlan";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Plans = () => {
   const { user } = useContext(AuthContext);
@@ -23,6 +24,15 @@ const Plans = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [limit, setLimit] = useState(10);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
@@ -91,32 +101,50 @@ const Plans = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to deactivate this plan?"
-    );
-    if (!confirmed) return;
-    try {
-      await api.delete(`/plans/${id}`);
-      fetchPlans(currentPage, limit, debouncedSearch);
-    } catch (error) {
-      console.error("Failed to deactivate plan:", error);
-      alert(error.response?.data?.message || "Failed to deactivate plan");
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Deactivate Plan",
+      message: "Are you sure you want to deactivate this plan?",
+      confirmText: "Deactivate",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/plans/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchPlans(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to deactivate plan:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to deactivate plan");
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to PERMANENTLY delete this plan? This action cannot be undone."
-    );
-    if (!confirmed) return;
-    try {
-      await api.delete(`/plans/${id}/hard`);
-      fetchPlans(currentPage, limit, debouncedSearch);
-    } catch (error) {
-      console.error("Failed to delete plan:", error);
-      alert(error.response?.data?.message || "Failed to delete plan");
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Plan",
+      message: "Are you sure you want to PERMANENTLY delete this plan? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/plans/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchPlans(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to delete plan:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to delete plan");
+        }
+      },
+    });
   };
 
   const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
@@ -338,7 +366,7 @@ const Plans = () => {
                                     setActiveDropdownId(null);
                                   }}
                                 >
-                                  <i className="fa-solid fa-ban" style={{ fontSize: '13px', width: '16px' }}></i>
+                                  <Ban size={16} />
                                   <span>Deactivate</span>
                                 </button>
                               )}
@@ -349,7 +377,7 @@ const Plans = () => {
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <i className="fa-solid fa-trash" style={{ fontSize: '13px', width: '16px' }}></i>
+                                <Trash2 size={16} />
                                 <span>Delete</span>
                               </button>
                             </div>
@@ -425,6 +453,17 @@ const Plans = () => {
         planId={editPlanId}
         onClose={() => setEditPlanId(null)}
         onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)}
+      />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

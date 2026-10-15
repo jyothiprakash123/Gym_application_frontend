@@ -9,6 +9,7 @@ import "../Members/Members.css";
 import CreateStaff from "./CreateStaff";
 import EditStaff from "./EditStaff";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Staff = () => {
   const navigate = useNavigate();
@@ -26,6 +27,15 @@ const Staff = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeDropdownId, setActiveDropdownId] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filters, setFilters] = useState({ status: "all" });
@@ -106,26 +116,48 @@ const Staff = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to deactivate this staff member?")) {
-      try {
-        await api.delete(`/staff/${id}`);
-        fetchStaff(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        alert(error.response?.data?.message || "Failed to deactivate staff");
-      }
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Deactivate Staff Member",
+      message: "Are you sure you want to deactivate this staff member?",
+      confirmText: "Deactivate",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/staff/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchStaff(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to deactivate staff");
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    if (window.confirm("Are you sure you want to PERMANENTLY delete this staff member? This action cannot be undone.")) {
-      try {
-        await api.delete(`/staff/${id}/hard`);
-        fetchStaff(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        alert(error.response?.data?.message || "Failed to delete staff");
-      }
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Staff Member",
+      message: "Are you sure you want to PERMANENTLY delete this staff member? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/staff/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchStaff(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to delete staff");
+        }
+      },
+    });
   };
 
   const handlePageChange = (page) => {
@@ -395,6 +427,17 @@ const Staff = () => {
 
       <CreateStaff isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
       <EditStaff isOpen={!!editStaffId} staffId={editStaffId} onClose={() => setEditStaffId(null)} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };
