@@ -23,6 +23,7 @@ const Plans = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [activePlans, setActivePlans] = useState(0);
   const [limit, setLimit] = useState(10);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -84,9 +85,17 @@ const Plans = () => {
       }
 
       const response = await api.get("/plans", { params });
-      setPlans(response.data.data.plans || []);
+      const fetchedPlans = response.data.data.plans || [];
+      setPlans(fetchedPlans);
       setTotalPages(response.data.data.pagination?.totalPages || 1);
-      setTotalItems(response.data.data.pagination?.totalItems || 0);
+
+      const total = response.data.data.pagination?.totalItems ?? (response.data.data.stats?.totalPlans ?? 0);
+      setTotalItems(total);
+
+      const active = response.data.data.stats?.activePlans !== undefined
+        ? response.data.data.stats.activePlans
+        : fetchedPlans.filter((p) => p.is_active).length;
+      setActivePlans(active);
     } catch (err) {
       console.error("Failed to fetch plans:", err);
       setError(err.response?.data?.message || "Failed to load plans");
@@ -227,22 +236,14 @@ const Plans = () => {
         </button>
       </div>
 
-      <div className="stats">
+      <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         <div className="stat-card">
           <div className="stat-label">Total plans</div>
           <div className="stat-val c-default">{totalItems}</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Active</div>
-          <div className="stat-val c-green">{totalItems}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Avg. Enrollments</div>
-          <div className="stat-val c-blue">124</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Avg. Plan Price</div>
-          <div className="stat-val c-amber">₹3,499</div>
+          <div className="stat-val c-green">{activePlans}</div>
         </div>
       </div>
 

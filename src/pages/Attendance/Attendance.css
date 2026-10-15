@@ -5,6 +5,11 @@
   margin-right: 0;
 }
 
+/* Ensure table card fits contents cleanly without extra empty vertical space */
+.members-page .table-card {
+  min-height: auto;
+}
+
 /* Toolbar Date Filter */
 .attendance-date-filter,
 .attendance-date-filter-picker {
