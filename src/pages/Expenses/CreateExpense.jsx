@@ -2,6 +2,7 @@ import { useState, useContext, useEffect } from "react";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Gyms/CreateGym.css";
 
 const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
@@ -149,7 +150,17 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
               </div>
               <div className="form-group" style={{ flex: 1 }}>
                 <label>Date <span>*</span></label>
-                <input type="date" name="expense_date" value={formData.expense_date} onChange={handleChange} style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }} required />
+                <DatePicker
+                  value={formData.expense_date}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, expense_date: val }))}
+                  allowRange={false}
+                  allowClear={false}
+                  asString={true}
+                  fullWidth={true}
+                  align="right"
+                  displayFormat="DD-MM-YYYY"
+                  placeholder="dd-mm-yyyy"
+                />
               </div>
             </div>
 

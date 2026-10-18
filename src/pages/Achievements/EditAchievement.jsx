@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Gyms/CreateGym.css";
 
 const EditAchievement = ({ achievementId, onClose, onSuccess }) => {
@@ -122,11 +123,15 @@ const EditAchievement = ({ achievementId, onClose, onSuccess }) => {
 
               <div className="form-group full-width">
                 <label>Date Earned <span>*</span></label>
-                <input
-                  type="date"
-                  required
+                <DatePicker
                   value={formData.date_earned}
-                  onChange={(e) => setFormData({ ...formData, date_earned: e.target.value })}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, date_earned: val }))}
+                  allowRange={false}
+                  allowClear={false}
+                  asString={true}
+                  fullWidth={true}
+                  displayFormat="DD-MM-YYYY"
+                  placeholder="dd-mm-yyyy"
                 />
               </div>
             </div>
