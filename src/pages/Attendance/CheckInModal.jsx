@@ -1,4 +1,4 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import api from "../../api/axios";
 import { markBulkAttendance, getAttendance } from "../../api/attendance";
 import { AppContext } from "../../context/AppContext";
@@ -24,9 +24,12 @@ const formatIsoToTimeInput = (isoStr) => {
   const d = new Date(isoStr);
   if (isNaN(d.getTime())) return "";
   const hours = String(d.getHours()).padStart(2, "0");
-  const minutes = String(d.getMinutes()).padStart(2, "0");
+  const minutes = String(dateToLocal(d).getMinutes()).padStart(2, "0");
   return `${hours}:${minutes}`;
 };
+
+// Helper for local time formatting from ISO string
+const dateToLocal = (date) => date;
 
 const timeToIso = (dateStr, timeStr) => {
   if (!timeStr) return null;
@@ -48,17 +51,25 @@ const CheckInModal = ({
   const [attendanceDate, setAttendanceDate] = useState(getTodayDateString());
   const [members, setMembers] = useState([]);
   const [search, setSearch] = useState("");
+  const [filterTab, setFilterTab] = useState("all"); // 'all' | 'present' | 'absent'
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [quickNotice, setQuickNotice] = useState("");
 
   const [loadingBranches, setLoadingBranches] = useState(false);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const searchInputRef = useRef(null);
+
   // Initialize modal state on open
   useEffect(() => {
     if (isOpen) {
       setError("");
       setSearch("");
+      setFilterTab("all");
+      setSelectedIds(new Set());
+      setQuickNotice("");
       setAttendanceDate(initialDate || getTodayDateString());
       const branchToSet =
         initialBranch ||
@@ -89,6 +100,7 @@ const CheckInModal = ({
 
     if (!selectedBranch) {
       setMembers([]);
+      setSelectedIds(new Set());
       return;
     }
 
@@ -146,6 +158,7 @@ const CheckInModal = ({
         });
 
         setMembers(mappedMembers);
+        setSelectedIds(new Set());
       } catch (err) {
         console.error("Failed to load members or attendance", err);
         if (isMounted) {
@@ -179,6 +192,7 @@ const CheckInModal = ({
         checkIn: m.checkIn || defaultTime,
       }))
     );
+    triggerNotice(`✓ Marked all ${members.length} members as Present`);
   };
 
   // Bulk Quick Action: Mark All Absent
@@ -190,6 +204,29 @@ const CheckInModal = ({
         checkIn: "",
         checkOut: "",
       }))
+    );
+    triggerNotice(`✕ Marked all ${members.length} members as Absent`);
+  };
+
+  // Sync Check-In Time for selected members only
+  const handleSyncSelectedTime = () => {
+    if (selectedIds.size === 0) {
+      triggerNotice("Just select the members to sync the time");
+      return;
+    }
+    const nowStr = getLocalTimeString();
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (!selectedIds.has(m.id)) return m;
+        return {
+          ...m,
+          status: 1,
+          checkIn: nowStr,
+        };
+      })
+    );
+    triggerNotice(
+      `✓ Synced check-in time (${nowStr}) for ${selectedIds.size} selected member(s)`
     );
   };
 
@@ -212,6 +249,23 @@ const CheckInModal = ({
     );
   };
 
+  // Quick 1-click flip for a single member
+  const handleToggleSingle = (memberId) => {
+    const defaultTime = getLocalTimeString();
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (m.id !== memberId) return m;
+        const nextStatus = m.status === 1 ? 0 : 1;
+        return {
+          ...m,
+          status: nextStatus,
+          checkIn: nextStatus === 1 ? (m.checkIn || defaultTime) : "",
+          checkOut: nextStatus === 1 ? m.checkOut : "",
+        };
+      })
+    );
+  };
+
   // Update checkIn time
   const handleCheckInChange = (memberId, time) => {
     setMembers((prev) =>
@@ -226,8 +280,48 @@ const CheckInModal = ({
     );
   };
 
-  // Filtered members for local search
+  // Multi-Selection handlers
+  const toggleSelectMember = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleBulkMarkSelected = (newStatus) => {
+    const defaultTime = getLocalTimeString();
+    setMembers((prev) =>
+      prev.map((m) => {
+        if (!selectedIds.has(m.id)) return m;
+        return {
+          ...m,
+          status: newStatus,
+          checkIn: newStatus === 1 ? (m.checkIn || defaultTime) : "",
+          checkOut: newStatus === 1 ? m.checkOut : "",
+        };
+      })
+    );
+    triggerNotice(
+      `Marked ${selectedIds.size} selected as ${newStatus === 1 ? "Present" : "Absent"}`
+    );
+    setSelectedIds(new Set());
+  };
+
+  // Trigger floating quick notice
+  const triggerNotice = (msg) => {
+    setQuickNotice(msg);
+    setTimeout(() => {
+      setQuickNotice("");
+    }, 2400);
+  };
+
+  // Filtered members for search and tab
   const filteredMembers = members.filter((m) => {
+    if (filterTab === "present" && m.status !== 1) return false;
+    if (filterTab === "absent" && m.status !== 0) return false;
+
     if (!search.trim()) return true;
     const term = search.toLowerCase();
     return (
@@ -237,8 +331,40 @@ const CheckInModal = ({
     );
   });
 
+  // Keyboard shortcut: Press Enter in search bar to mark the top result as Present!
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter" && search.trim()) {
+      e.preventDefault();
+      if (filteredMembers.length > 0) {
+        const target = filteredMembers[0];
+        handleStatusChange(target.id, 1);
+        triggerNotice(`✓ Marked ${target.full_name} as Present`);
+        setSearch("");
+      }
+    }
+  };
+
+  // Select all visible filtered members
+  const allFilteredSelected =
+    filteredMembers.length > 0 &&
+    filteredMembers.every((m) => selectedIds.has(m.id));
+
+  const toggleSelectAllFiltered = () => {
+    const visibleIds = filteredMembers.map((m) => m.id);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        visibleIds.forEach((id) => next.delete(id));
+      } else {
+        visibleIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
+
   const presentCount = members.filter((m) => m.status === 1).length;
   const absentCount = members.filter((m) => m.status === 0).length;
+  const attendanceRate = members.length > 0 ? Math.round((presentCount / members.length) * 100) : 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -289,91 +415,201 @@ const CheckInModal = ({
       >
         {/* Header */}
         <div className="bulk-modal-header">
-          <div>
+          <div className="bulk-header-left">
             <h2>Mark Attendance</h2>
-            <p>Select branch and date to record attendance for all members</p>
+            {members.length > 0 && (
+              <span className="bulk-member-badge">
+                {members.length} Members
+              </span>
+            )}
           </div>
           <button className="bulk-close-btn" onClick={onClose} title="Close">
             ✕
           </button>
         </div>
 
-        {/* Controls: Branch, Date, Quick Actions */}
-        <div className="bulk-modal-controls">
-          <div className="bulk-control-group">
-            <label>Branch *</label>
-            <select
-              value={selectedBranch}
-              onChange={(e) => setSelectedBranch(e.target.value)}
-              disabled={loadingBranches || saving}
-            >
-              <option value="">Select a branch</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
+        {/* Toolbar: Branch, Date & Presets */}
+        <div className="bulk-toolbar">
+          <div className="bulk-toolbar-left">
+            <div className="bulk-control-item">
+              <span className="bulk-control-label">Branch</span>
+              <select
+                className="bulk-select"
+                value={selectedBranch}
+                onChange={(e) => setSelectedBranch(e.target.value)}
+                disabled={loadingBranches || saving}
+              >
+                <option value="">Select branch</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="bulk-control-item">
+              <span className="bulk-control-label">Date</span>
+              <div className="bulk-date-wrapper">
+                <DatePicker
+                  value={attendanceDate}
+                  onChange={(val) => {
+                    const dateStr =
+                      typeof val === "string" ? val : val?.startDate || "";
+                    setAttendanceDate(dateStr);
+                  }}
+                  asString={true}
+                  allowRange={false}
+                  allowClear={false}
+                  maxDate={getTodayDateString()}
+                  disabled={saving}
+                  fullWidth={true}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="bulk-control-group">
-            <label>Attendance Date *</label>
-            <DatePicker
-              value={attendanceDate}
-              onChange={(val) => {
-                const dateStr = typeof val === "string" ? val : (val?.startDate || "");
-                setAttendanceDate(dateStr);
-              }}
-              asString={true}
-              allowRange={false}
-              allowClear={false}
-              maxDate={getTodayDateString()}
-              disabled={saving}
-              fullWidth={true}
-            />
-          </div>
-
-          <div className="bulk-quick-actions">
+          <div className="bulk-toolbar-presets">
             <button
               type="button"
-              className="bulk-action-btn present-all"
+              className="bulk-preset-btn present-all"
               onClick={handleMarkAllPresent}
               disabled={!selectedBranch || members.length === 0 || saving}
-              title="Mark all listed members as Present"
+              title="Mark all as Present with check-in time"
             >
               <i className="fa-solid fa-check"></i> All Present
             </button>
             <button
               type="button"
-              className="bulk-action-btn absent-all"
+              className="bulk-preset-btn absent-all"
               onClick={handleMarkAllAbsent}
               disabled={!selectedBranch || members.length === 0 || saving}
-              title="Mark all listed members as Absent"
+              title="Mark all as Absent"
             >
               <i className="fa-solid fa-xmark"></i> All Absent
             </button>
+            <div
+              className={`bulk-tooltip-wrapper ${selectedIds.size === 0 ? "has-tooltip" : ""}`}
+              data-tooltip="Just select the members to sync the time"
+              title={
+                selectedIds.size === 0
+                  ? "Just select the members to sync the time"
+                  : `Sync check-in time for ${selectedIds.size} selected member(s)`
+              }
+              onClick={
+                selectedIds.size === 0
+                  ? () => triggerNotice("Just select the members to sync the time")
+                  : undefined
+              }
+            >
+              <button
+                type="button"
+                className={`bulk-preset-btn sync-time ${
+                  selectedIds.size === 0 ? "disabled" : ""
+                }`}
+                onClick={selectedIds.size > 0 ? handleSyncSelectedTime : undefined}
+                disabled={!selectedBranch || saving || selectedIds.size === 0}
+              >
+                <i className="fa-regular fa-clock"></i> Sync Time
+                {selectedIds.size > 0 && ` (${selectedIds.size})`}
+              </button>
+            </div>
           </div>
         </div>
 
         {error && <div className="bulk-error-banner">{error}</div>}
 
-        {/* Search Bar */}
+        {/* Sub-bar: Search, Filter Tabs & Multi-Selection */}
         {selectedBranch && members.length > 0 && (
-          <div className="bulk-search-container">
-            <div className="bulk-search-wrapper">
-              <i className="fa-solid fa-magnifying-glass"></i>
-              <input
-                type="text"
-                className="bulk-search-input"
-                placeholder="Search member by name or phone..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+          <div className="bulk-subbar">
+            {selectedIds.size > 0 ? (
+              <div className="bulk-selection-bar">
+                <strong>{selectedIds.size} selected</strong>
+                <button
+                  type="button"
+                  className="bulk-selection-btn present"
+                  onClick={() => handleBulkMarkSelected(1)}
+                >
+                  <i className="fa-solid fa-check"></i> Mark Present
+                </button>
+                <button
+                  type="button"
+                  className="bulk-selection-btn absent"
+                  onClick={() => handleBulkMarkSelected(0)}
+                >
+                  <i className="fa-solid fa-xmark"></i> Mark Absent
+                </button>
+                <button
+                  type="button"
+                  className="bulk-selection-btn sync-time-btn"
+                  onClick={handleSyncSelectedTime}
+                  title="Sync check-in time to current time for selected"
+                >
+                  <i className="fa-regular fa-clock"></i> Sync Time
+                </button>
+                <button
+                  type="button"
+                  className="bulk-selection-btn clear"
+                  onClick={() => setSelectedIds(new Set())}
+                >
+                  Deselect
+                </button>
+              </div>
+            ) : (
+              <div className="bulk-search-box">
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  className="bulk-search-field"
+                  placeholder="Search name or phone... (Press Enter to mark)"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                />
+                <span className="bulk-search-hint">↵ Enter to Mark</span>
+              </div>
+            )}
+
+            <div className="bulk-tabs">
+              <button
+                type="button"
+                className={`bulk-tab-btn ${filterTab === "all" ? "active" : ""}`}
+                onClick={() => setFilterTab("all")}
+              >
+                All <span className="bulk-tab-badge">{members.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`bulk-tab-btn tab-present ${
+                  filterTab === "present" ? "active" : ""
+                }`}
+                onClick={() => setFilterTab("present")}
+              >
+                Present <span className="bulk-tab-badge">{presentCount}</span>
+              </button>
+              <button
+                type="button"
+                className={`bulk-tab-btn tab-absent ${
+                  filterTab === "absent" ? "active" : ""
+                }`}
+                onClick={() => setFilterTab("absent")}
+              >
+                Absent <span className="bulk-tab-badge">{absentCount}</span>
+              </button>
             </div>
           </div>
         )}
 
-        {/* Members Table */}
+        {/* Quick Notice feedback */}
+        {quickNotice && (
+          <div className="bulk-quick-notice">
+            <i className="fa-solid fa-circle-check"></i>
+            <span>{quickNotice}</span>
+          </div>
+        )}
+
+        {/* Compact Members Table */}
         <div className="bulk-modal-body">
           {!selectedBranch ? (
             <div className="bulk-empty-message">
@@ -393,111 +629,165 @@ const CheckInModal = ({
           ) : filteredMembers.length === 0 ? (
             <div className="bulk-empty-message">
               <i className="fa-solid fa-magnifying-glass"></i>
-              <p>No members match "{search}".</p>
+              <p>No members match the current filter.</p>
             </div>
           ) : (
             <table className="bulk-table">
               <thead>
                 <tr>
-                  <th style={{ width: "40px" }}>#</th>
+                  <th style={{ width: "32px", textAlign: "center" }}>
+                    <input
+                      type="checkbox"
+                      className="bulk-cb"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAllFiltered}
+                      title="Select / deselect all visible"
+                    />
+                  </th>
+                  <th style={{ width: "36px" }}>#</th>
                   <th>Member</th>
-                  <th style={{ width: "160px" }}>Status</th>
-                  <th style={{ width: "140px" }}>Check In</th>
-                  <th style={{ width: "140px" }}>Check Out</th>
+                  <th style={{ width: "135px" }}>Status</th>
+                  <th style={{ width: "110px" }}>Check In</th>
+                  <th style={{ width: "110px" }}>Check Out</th>
+                  <th style={{ width: "40px", textAlign: "center" }}>Flip</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredMembers.map((m, idx) => (
-                  <tr key={m.id}>
-                    <td>{idx + 1}</td>
-                    <td>
-                      <div className="bulk-member-info">
-                        <div className="bulk-member-avatar">
-                          {m.full_name ? m.full_name.charAt(0).toUpperCase() : "?"}
-                        </div>
-                        <div>
-                          <div className="bulk-member-name">{m.full_name}</div>
-                          <div className="bulk-member-sub">
-                            {m.phone || m.email || "No contact info"}
+                {filteredMembers.map((m, idx) => {
+                  const isPresent = m.status === 1;
+                  const isChecked = selectedIds.has(m.id);
+                  return (
+                    <tr
+                      key={m.id}
+                      className={`${isChecked ? "selected" : ""} ${
+                        isPresent ? "status-present-row" : "status-absent-row"
+                      }`}
+                    >
+                      <td style={{ textAlign: "center" }}>
+                        <input
+                          type="checkbox"
+                          className="bulk-cb"
+                          checked={isChecked}
+                          onChange={() => toggleSelectMember(m.id)}
+                        />
+                      </td>
+                      <td>
+                        <span className="bulk-sno">{idx + 1}</span>
+                      </td>
+                      <td>
+                        <div className="bulk-member-compact">
+                          <div
+                            className={`bulk-avatar-mini ${
+                              isPresent ? "present" : "absent"
+                            }`}
+                          >
+                            {m.full_name
+                              ? m.full_name.charAt(0).toUpperCase()
+                              : "?"}
                           </div>
+                          <span className="bulk-name-text" title={m.full_name}>
+                            {m.full_name}
+                          </span>
+                          {m.phone && (
+                            <span className="bulk-phone-muted">
+                              • {m.phone}
+                            </span>
+                          )}
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="bulk-status-toggle">
+                      </td>
+                      <td>
+                        <div className="bulk-status-pill">
+                          <button
+                            type="button"
+                            className={`bulk-pill-btn present ${
+                              isPresent ? "active" : ""
+                            }`}
+                            onClick={() => handleStatusChange(m.id, 1)}
+                            title="Mark Present"
+                          >
+                            Present
+                          </button>
+                          <button
+                            type="button"
+                            className={`bulk-pill-btn absent ${
+                              !isPresent ? "active" : ""
+                            }`}
+                            onClick={() => handleStatusChange(m.id, 0)}
+                            title="Mark Absent"
+                          >
+                            Absent
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        <input
+                          type="time"
+                          className="bulk-time-mini"
+                          value={m.checkIn || ""}
+                          onChange={(e) =>
+                            handleCheckInChange(m.id, e.target.value)
+                          }
+                          disabled={!isPresent || saving}
+                          title={isPresent ? "Check-in time" : "Disabled (Absent)"}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="time"
+                          className="bulk-time-mini"
+                          value={m.checkOut || ""}
+                          onChange={(e) =>
+                            handleCheckOutChange(m.id, e.target.value)
+                          }
+                          disabled={!isPresent || saving}
+                          title={isPresent ? "Check-out time" : "Disabled (Absent)"}
+                        />
+                      </td>
+                      <td style={{ textAlign: "center" }}>
                         <button
                           type="button"
-                          className={`bulk-status-btn present ${
-                            m.status === 1 ? "active" : ""
-                          }`}
-                          onClick={() => handleStatusChange(m.id, 1)}
+                          className="bulk-quick-flip-btn"
+                          onClick={() => handleToggleSingle(m.id)}
+                          title="Toggle Present / Absent"
                         >
-                          Present
+                          <i className="fa-solid fa-repeat"></i>
                         </button>
-                        <button
-                          type="button"
-                          className={`bulk-status-btn absent ${
-                            m.status === 0 ? "active" : ""
-                          }`}
-                          onClick={() => handleStatusChange(m.id, 0)}
-                        >
-                          Absent
-                        </button>
-                      </div>
-                    </td>
-                    <td>
-                      <input
-                        type="time"
-                        className="bulk-time-input"
-                        value={m.checkIn || ""}
-                        onChange={(e) =>
-                          handleCheckInChange(m.id, e.target.value)
-                        }
-                        disabled={m.status === 0 || saving}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="time"
-                        className="bulk-time-input"
-                        value={m.checkOut || ""}
-                        onChange={(e) =>
-                          handleCheckOutChange(m.id, e.target.value)
-                        }
-                        disabled={m.status === 0 || saving}
-                      />
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
         </div>
 
-        {/* Footer */}
+        {/* Slim Footer with Summary & Actions */}
         <div className="bulk-modal-footer">
-          <div className="bulk-summary-count">
+          <div className="bulk-summary-bar">
             {members.length > 0 && (
               <>
-                <span className="bulk-summary-item">
-                  <span className="bulk-summary-dot present"></span>
+                <span className="bulk-summary-chip">
+                  <span className="bulk-dot present"></span>
                   <strong>{presentCount}</strong> Present
                 </span>
-                <span className="bulk-summary-item">
-                  <span className="bulk-summary-dot absent"></span>
+                <span className="bulk-summary-chip">
+                  <span className="bulk-dot absent"></span>
                   <strong>{absentCount}</strong> Absent
                 </span>
-                <span className="bulk-summary-item">
+                <span className="bulk-summary-chip">
                   Total: <strong>{members.length}</strong>
+                </span>
+                <span className="bulk-rate-badge">
+                  {attendanceRate}% Present
                 </span>
               </>
             )}
           </div>
 
-          <div className="bulk-footer-btns">
+          <div className="bulk-footer-actions">
             <button
               type="button"
-              className="bulk-cancel-btn"
+              className="bulk-btn-secondary"
               onClick={onClose}
               disabled={saving}
             >
@@ -505,7 +795,7 @@ const CheckInModal = ({
             </button>
             <button
               type="button"
-              className="bulk-save-btn"
+              className="bulk-btn-primary"
               onClick={handleSubmit}
               disabled={
                 saving ||
@@ -520,7 +810,7 @@ const CheckInModal = ({
                 </>
               ) : (
                 <>
-                  <i className="fa-solid fa-floppy-disk"></i> Save Attendance
+                  <i className="fa-solid fa-check"></i> Save Attendance
                 </>
               )}
             </button>

@@ -13,7 +13,12 @@ export const formatDateKey = (date) => {
 // Helper: Parse "YYYY-MM-DD" to Date object at local midnight
 export const parseDateKey = (str) => {
   if (!str) return null;
-  const parts = str.split("-");
+  if (typeof str !== "string") {
+    if (str instanceof Date && !isNaN(str.getTime())) return str;
+    return null;
+  }
+  const cleanStr = str.includes("T") ? str.split("T")[0] : str.trim();
+  const parts = cleanStr.split("-");
   if (parts.length !== 3) return null;
   const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   return isNaN(d.getTime()) ? null : d;
@@ -57,6 +62,8 @@ export default function DatePicker({
   fullWidth = false,
   asString = false,
   displayFormat = null,
+  showPresets = true,
+  showInputs = true,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -92,6 +99,15 @@ export default function DatePicker({
       const m = String(date.getMonth() + 1).padStart(2, "0");
       const y = date.getFullYear();
       return `${d}-${m}-${y}`;
+    }
+    if (displayFormat === "DD/MM/YYYY") {
+      const d = String(date.getDate()).padStart(2, "0");
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const y = date.getFullYear();
+      return `${d}/${m}/${y}`;
+    }
+    if (displayFormat === "YYYY-MM-DD") {
+      return formatDateKey(date);
     }
     return formatTriggerDate(date);
   };
@@ -190,17 +206,20 @@ export default function DatePicker({
     if (startDayOfWeek === -1) startDayOfWeek = 6;
 
     const days = [];
+    const todayKey = formatDateKey(new Date());
 
     // Previous month trailing days
     const prevMonthLastDay = new Date(viewYear, viewMonth, 0).getDate();
     for (let i = startDayOfWeek - 1; i >= 0; i--) {
       const d = prevMonthLastDay - i;
       const dateObj = new Date(viewYear, viewMonth - 1, d);
+      const key = formatDateKey(dateObj);
       days.push({
         date: dateObj,
         dayNumber: d,
         isCurrentMonth: false,
-        key: formatDateKey(dateObj),
+        key,
+        isToday: key === todayKey,
         isDisabled: isDateDisabled(dateObj),
       });
     }
@@ -208,11 +227,13 @@ export default function DatePicker({
     // Current month days
     for (let d = 1; d <= lastDayOfMonth.getDate(); d++) {
       const dateObj = new Date(viewYear, viewMonth, d);
+      const key = formatDateKey(dateObj);
       days.push({
         date: dateObj,
         dayNumber: d,
         isCurrentMonth: true,
-        key: formatDateKey(dateObj),
+        key,
+        isToday: key === todayKey,
         isDisabled: isDateDisabled(dateObj),
       });
     }
@@ -221,11 +242,13 @@ export default function DatePicker({
     const remaining = (7 - (days.length % 7)) % 7;
     for (let d = 1; d <= remaining; d++) {
       const dateObj = new Date(viewYear, viewMonth + 1, d);
+      const key = formatDateKey(dateObj);
       days.push({
         date: dateObj,
         dayNumber: d,
         isCurrentMonth: false,
-        key: formatDateKey(dateObj),
+        key,
+        isToday: key === todayKey,
         isDisabled: isDateDisabled(dateObj),
       });
     }
@@ -385,12 +408,24 @@ export default function DatePicker({
   const effectiveStart = startDate && hoverDate && hoverDate.getTime() < startDate.getTime() && !endDate ? hoverDate : startDate;
   const rangeHigh = effectiveEnd && effectiveStart && effectiveEnd.getTime() > effectiveStart.getTime() ? effectiveEnd : null;
 
+  // Year select options
+  const currentYear = new Date().getFullYear();
+  const minYearCalculated = minDate ? (typeof minDate === "string" ? parseDateKey(minDate)?.getFullYear() : minDate.getFullYear()) || 1920 : 1920;
+  const maxYearCalculated = maxDate ? (typeof maxDate === "string" ? parseDateKey(maxDate)?.getFullYear() : maxDate.getFullYear()) || (currentYear + 10) : (currentYear + 10);
+  const startYr = Math.min(minYearCalculated, viewYear);
+  const endYr = Math.max(maxYearCalculated, viewYear, currentYear);
+
+  const yearOptions = [];
+  for (let y = endYr; y >= startYr; y--) {
+    yearOptions.push(y);
+  }
+
   return (
     <div
       className={`p-datepicker-wrapper ${fullWidth ? "p-datepicker-full-width" : ""} ${className}`}
       ref={containerRef}
     >
-      {/* Trigger Button Pill */}
+      {/* Trigger Button */}
       <button
         type="button"
         className={`p-datepicker-trigger ${isOpen ? "active" : ""} ${hasSelectedDate ? "has-value" : ""}`}
@@ -399,40 +434,59 @@ export default function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
-        <svg
-          className="p-datepicker-cal-icon"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-          <line x1="16" x2="16" y1="2" y2="6" />
-          <line x1="8" x2="8" y1="2" y2="6" />
-          <line x1="3" x2="21" y1="10" y2="10" />
-        </svg>
-
-        <span className="p-datepicker-trigger-text">{getTriggerText()}</span>
-
-        {shouldAllowClear && hasSelectedDate && (
-          <span
-            className="p-datepicker-clear-btn"
-            title="Clear date"
-            onClick={handleClear}
+        <div className="p-datepicker-trigger-left">
+          <svg
+            className="p-datepicker-cal-icon compact-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            ✕
-          </span>
-        )}
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+            <line x1="16" x2="16" y1="2" y2="6" />
+            <line x1="8" x2="8" y1="2" y2="6" />
+            <line x1="3" x2="21" y1="10" y2="10" />
+          </svg>
+          <span className="p-datepicker-trigger-text">{getTriggerText()}</span>
+        </div>
+
+        <div className="p-datepicker-trigger-right">
+          {shouldAllowClear && hasSelectedDate && (
+            <span
+              className="p-datepicker-clear-btn"
+              title="Clear date"
+              onClick={handleClear}
+            >
+              ✕
+            </span>
+          )}
+          <svg
+            className="p-datepicker-cal-icon full-width-icon"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+            <line x1="16" x2="16" y1="2" y2="6" />
+            <line x1="8" x2="8" y1="2" y2="6" />
+            <line x1="3" x2="21" y1="10" y2="10" />
+          </svg>
+        </div>
       </button>
 
       {/* Floating Popover Calendar */}
       {isOpen && (
         <div className={`p-datepicker-popover align-${align}`}>
-          {/* Header with Navigation */}
+          {/* Header with Navigation and Quick Selectors */}
           <div className="p-datepicker-header">
             <button
               type="button"
@@ -446,7 +500,31 @@ export default function DatePicker({
             </button>
 
             <div className="p-datepicker-title">
-              {MONTH_NAMES[viewMonth]} {viewYear}
+              <select
+                className="p-datepicker-header-select p-datepicker-month-select"
+                value={viewMonth}
+                onChange={(e) => setViewMonth(Number(e.target.value))}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {MONTH_NAMES.map((name, idx) => (
+                  <option key={name} value={idx}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="p-datepicker-header-select p-datepicker-year-select"
+                value={viewYear}
+                onChange={(e) => setViewYear(Number(e.target.value))}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {yearOptions.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <button
@@ -462,69 +540,73 @@ export default function DatePicker({
           </div>
 
           {/* Date Input Box(es) */}
-          <div className="p-datepicker-inputs-row">
-            <div className={`p-datepicker-input-box ${startDate ? "filled" : ""}`}>
-              {startDate ? formatInputDisplay(effectiveStart) : "MM / DD / YYYY"}
+          {showInputs && (
+            <div className="p-datepicker-inputs-row">
+              <div className={`p-datepicker-input-box ${startDate ? "filled" : ""}`}>
+                {startDate ? formatInputDisplay(effectiveStart) : "MM / DD / YYYY"}
+              </div>
+              {allowRange && (
+                <>
+                  <span className="p-datepicker-input-sep">–</span>
+                  <div className={`p-datepicker-input-box ${endDate || (startDate && hoverDate) ? "filled" : ""}`}>
+                    {effectiveEnd ? formatInputDisplay(rangeHigh || effectiveEnd) : (startDate && !endDate ? "MM / DD / YYYY" : "MM / DD / YYYY")}
+                  </div>
+                </>
+              )}
             </div>
-            {allowRange && (
-              <>
-                <span className="p-datepicker-input-sep">–</span>
-                <div className={`p-datepicker-input-box ${endDate || (startDate && hoverDate) ? "filled" : ""}`}>
-                  {effectiveEnd ? formatInputDisplay(rangeHigh || effectiveEnd) : (startDate && !endDate ? "MM / DD / YYYY" : "MM / DD / YYYY")}
-                </div>
-              </>
-            )}
-          </div>
+          )}
 
           {/* Quick Preset Links */}
-          {allowRange ? (
-            <div className="p-datepicker-presets-row">
-              <button
-                type="button"
-                className="p-datepicker-preset-btn"
-                onClick={() => handlePreset("last_week")}
-              >
-                Last week
-              </button>
-              <button
-                type="button"
-                className="p-datepicker-preset-btn"
-                onClick={() => handlePreset("last_month")}
-              >
-                Last month
-              </button>
-              <button
-                type="button"
-                className="p-datepicker-preset-btn"
-                onClick={() => handlePreset("last_year")}
-              >
-                Last year
-              </button>
-            </div>
-          ) : (
-            <div className="p-datepicker-presets-row">
-              <button
-                type="button"
-                className="p-datepicker-preset-btn"
-                onClick={() => handlePreset("today")}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                className="p-datepicker-preset-btn"
-                onClick={() => handlePreset("yesterday")}
-              >
-                Yesterday
-              </button>
-              <button
-                type="button"
-                className="p-datepicker-preset-btn"
-                onClick={() => handlePreset("prev_day")}
-              >
-                2 days ago
-              </button>
-            </div>
+          {showPresets && (
+            allowRange ? (
+              <div className="p-datepicker-presets-row">
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("last_week")}
+                >
+                  Last week
+                </button>
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("last_month")}
+                >
+                  Last month
+                </button>
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("last_year")}
+                >
+                  Last year
+                </button>
+              </div>
+            ) : (
+              <div className="p-datepicker-presets-row">
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("today")}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("yesterday")}
+                >
+                  Yesterday
+                </button>
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("prev_day")}
+                >
+                  2 days ago
+                </button>
+              </div>
+            )
           )}
 
           {/* Weekday Headers */}
@@ -568,6 +650,7 @@ export default function DatePicker({
               let dayBtnClasses = "p-datepicker-day";
               if (isStart || isEnd) dayBtnClasses += " selected";
               if (isSingleDay) dayBtnClasses += " single-selected";
+              if (cell.isToday && !isStart && !isEnd) dayBtnClasses += " today";
               if (hasDot) dayBtnClasses += " has-dot";
               if (cell.isDisabled) dayBtnClasses += " disabled";
 

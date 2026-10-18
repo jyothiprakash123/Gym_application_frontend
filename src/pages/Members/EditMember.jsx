@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Gyms/CreateGym.css";
 
 const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
@@ -127,10 +128,17 @@ const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    let finalValue = type === "checkbox" ? checked : value;
+
+    // Restrict mobile / phone to digits only and max 15 digits
+    if (name === "phone" || name === "emergencyContactPhone") {
+      finalValue = String(value).replace(/\D/g, "").slice(0, 15);
+    }
+
     setFormData((prev) => {
       const newData = {
         ...prev,
-        [name]: type === "checkbox" ? checked : value,
+        [name]: finalValue,
       };
       if (name === "gymId") {
         newData.branchId = ""; // Reset branch when gym changes
@@ -156,6 +164,38 @@ const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
     if (!formData.fullName.trim()) {
       setError("Full name is required");
       return;
+    }
+
+    if (!formData.joinDate) {
+      setError("Date of join is required");
+      return;
+    }
+
+    const cleanPhone = formData.phone ? formData.phone.trim() : "";
+    if (!cleanPhone) {
+      setError("Phone number is required");
+      return;
+    }
+
+    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+      setError("Phone number must be between 10 and 15 digits");
+      return;
+    }
+
+    if (formData.email && formData.email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        setError("Please enter a valid email address");
+        return;
+      }
+    }
+
+    if (formData.emergencyContactPhone && formData.emergencyContactPhone.trim()) {
+      const cleanEmerPhone = formData.emergencyContactPhone.trim();
+      if (cleanEmerPhone.length < 10 || cleanEmerPhone.length > 15) {
+        setError("Emergency contact phone must be between 10 and 15 digits");
+        return;
+      }
     }
 
     try {
@@ -297,36 +337,45 @@ const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
                   </div>
   
                   <div className="form-group full-width">
-                    <label>Phone</label>
+                    <label>Phone <span>*</span></label>
                     <input
-                      type="text"
+                      type="tel"
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
-                      placeholder="9876543210"
+                      placeholder="9876543210 (10-15 digits)"
+                      maxLength={15}
                     />
                   </div>
                   
                   <div style={{ display: 'flex', gap: '15px' }}>
                     <div className="form-group" style={{ flex: 1 }}>
                       <label>Date of Join <span>*</span></label>
-                      <input
-                        type="date"
-                        name="joinDate"
+                      <DatePicker
                         value={formData.joinDate}
-                        onChange={handleChange}
-                        style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
-                        required
+                        onChange={(val) => setFormData((prev) => ({ ...prev, joinDate: val }))}
+                        allowRange={false}
+                        allowClear={false}
+                        asString={true}
+                        fullWidth={true}
+                        displayFormat="DD-MM-YYYY"
+                        placeholder="dd-mm-yyyy"
                       />
                     </div>
                     <div className="form-group" style={{ flex: 1 }}>
                       <label>Date of Birth</label>
-                      <input
-                        type="date"
-                        name="dateOfBirth"
+                      <DatePicker
                         value={formData.dateOfBirth}
-                        onChange={handleChange}
-                        style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
+                        onChange={(val) => setFormData((prev) => ({ ...prev, dateOfBirth: val }))}
+                        allowRange={false}
+                        allowClear={true}
+                        asString={true}
+                        fullWidth={true}
+                        align="right"
+                        maxDate={new Date().toISOString().split('T')[0]}
+                        displayFormat="DD-MM-YYYY"
+                        placeholder="dd-mm-yyyy"
+                        showPresets={false}
                       />
                     </div>
                   </div>
@@ -372,11 +421,12 @@ const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
                   <div className="form-group full-width">
                     <label>Emergency Contact Phone</label>
                     <input
-                      type="text"
+                      type="tel"
                       name="emergencyContactPhone"
                       value={formData.emergencyContactPhone}
                       onChange={handleChange}
-                      placeholder="Contact Phone"
+                      placeholder="Contact Phone (10-15 digits)"
+                      maxLength={15}
                     />
                   </div>
                   

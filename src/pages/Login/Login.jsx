@@ -28,6 +28,10 @@ const Login = () => {
       setError("Email and password are required");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setError("Please enter a valid email address");
+      return;
+    }
     try {
       setLoading(true);
       setError("");

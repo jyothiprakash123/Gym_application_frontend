@@ -1,9 +1,10 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Gyms/CreateGym.css";
 
-const CreateMember = ({ isOpen, onClose, onSuccess }) => {
+const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 
@@ -48,33 +49,69 @@ const CreateMember = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [isOpen, userRole]);
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        gymId: gyms.length > 0 ? gyms[0].id : "",
-        branchId: branches.length > 0 ? branches[0].id : "",
-        fullName: "",
-        email: "",
-        phone: "",
-        joinDate: new Date().toISOString().split('T')[0],
-        dateOfBirth: "",
-        gender: "",
-        address: "",
-        emergencyContactName: "",
-        emergencyContactPhone: "",
-        healthNotes: "",
-      });
+      if (initialData) {
+        let formattedDob = "";
+        if (initialData.dateOfBirth || initialData.date_of_birth) {
+          const raw = initialData.dateOfBirth || initialData.date_of_birth;
+          formattedDob = raw.includes("T") ? raw.split("T")[0] : raw;
+        }
+
+        let formattedJoin = new Date().toISOString().split('T')[0];
+        if (initialData.joinDate || initialData.join_date) {
+          const rawJ = initialData.joinDate || initialData.join_date;
+          formattedJoin = rawJ.includes("T") ? rawJ.split("T")[0] : rawJ;
+        }
+
+        setFormData({
+          gymId: initialData.gymId || initialData.gym_id || (gyms.length > 0 ? gyms[0].id : ""),
+          branchId: initialData.branchId || initialData.branch_id || (branches.length > 0 ? branches[0].id : ""),
+          fullName: initialData.fullName || initialData.full_name || "",
+          email: initialData.email || "",
+          phone: initialData.phone || "",
+          joinDate: formattedJoin,
+          dateOfBirth: formattedDob,
+          gender: initialData.gender || "",
+          address: initialData.address || "",
+          emergencyContactName: initialData.emergencyContactName || initialData.emergency_contact_name || "",
+          emergencyContactPhone: initialData.emergencyContactPhone || initialData.emergency_contact_phone || "",
+          healthNotes: initialData.healthNotes || initialData.health_notes || "",
+        });
+      } else {
+        setFormData({
+          gymId: gyms.length > 0 ? gyms[0].id : "",
+          branchId: branches.length > 0 ? branches[0].id : "",
+          fullName: "",
+          email: "",
+          phone: "",
+          joinDate: new Date().toISOString().split('T')[0],
+          dateOfBirth: "",
+          gender: "",
+          address: "",
+          emergencyContactName: "",
+          emergencyContactPhone: "",
+          healthNotes: "",
+        });
+      }
       setError("");
     }
-  }, [isOpen, branches]);
+  }, [isOpen, branches, gyms, initialData]);
 
   if (!isOpen) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    let finalValue = value;
+
+    // Restrict mobile / phone to digits only and max 15 digits
+    if (name === "phone" || name === "emergencyContactPhone") {
+      finalValue = value.replace(/\D/g, "").slice(0, 15);
+    }
+
     setFormData((prev) => {
-      const newData = { ...prev, [name]: value };
+      const newData = { ...prev, [name]: finalValue };
       if (name === "gymId") {
         newData.branchId = ""; // Reset branch when gym changes
       }
@@ -99,6 +136,38 @@ const CreateMember = ({ isOpen, onClose, onSuccess }) => {
     if (!formData.fullName.trim()) {
       setError("Full name is required");
       return;
+    }
+
+    if (!formData.joinDate) {
+      setError("Date of join is required");
+      return;
+    }
+
+    const cleanPhone = formData.phone ? formData.phone.trim() : "";
+    if (!cleanPhone) {
+      setError("Phone number is required");
+      return;
+    }
+
+    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+      setError("Phone number must be between 10 and 15 digits");
+      return;
+    }
+
+    if (formData.email && formData.email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        setError("Please enter a valid email address");
+        return;
+      }
+    }
+
+    if (formData.emergencyContactPhone && formData.emergencyContactPhone.trim()) {
+      const cleanEmerPhone = formData.emergencyContactPhone.trim();
+      if (cleanEmerPhone.length < 10 || cleanEmerPhone.length > 15) {
+        setError("Emergency contact phone must be between 10 and 15 digits");
+        return;
+      }
     }
 
     try {
@@ -139,8 +208,8 @@ const CreateMember = ({ isOpen, onClose, onSuccess }) => {
       >
         <div className="side-panel-header">
           <div>
-            <h2>Add Member</h2>
-            <p>Create a new member</p>
+            <h2>{initialData ? "Duplicate Member" : "Add Member"}</h2>
+            <p>{initialData ? "Review prefilled details and create member" : "Create a new member"}</p>
           </div>
           <button className="close-panel-btn" onClick={onClose}>✕</button>
         </div>
@@ -210,35 +279,44 @@ const CreateMember = ({ isOpen, onClose, onSuccess }) => {
               </div>
 
               <div className="form-group full-width">
-                <label>Phone</label>
+                <label>Phone <span>*</span></label>
                 <input
-                  type="text"
+                  type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="9876543210"
+                  placeholder="9876543210 (10-15 digits)"
+                  maxLength={15}
                 />
               </div>
               <div style={{ display: 'flex', gap: '15px' }}>
                 <div className="form-group" style={{ flex: 1 }}>
                   <label>Date of Join <span>*</span></label>
-                  <input
-                    type="date"
-                    name="joinDate"
+                  <DatePicker
                     value={formData.joinDate}
-                    onChange={handleChange}
-                    style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
-                    required
+                    onChange={(val) => setFormData((prev) => ({ ...prev, joinDate: val }))}
+                    allowRange={false}
+                    allowClear={false}
+                    asString={true}
+                    fullWidth={true}
+                    displayFormat="DD-MM-YYYY"
+                    placeholder="dd-mm-yyyy"
                   />
                 </div>
                 <div className="form-group" style={{ flex: 1 }}>
                   <label>Date of Birth</label>
-                  <input
-                    type="date"
-                    name="dateOfBirth"
+                  <DatePicker
                     value={formData.dateOfBirth}
-                    onChange={handleChange}
-                    style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
+                    onChange={(val) => setFormData((prev) => ({ ...prev, dateOfBirth: val }))}
+                    allowRange={false}
+                    allowClear={true}
+                    asString={true}
+                    fullWidth={true}
+                    align="right"
+                    maxDate={new Date().toISOString().split('T')[0]}
+                    displayFormat="DD-MM-YYYY"
+                    placeholder="dd-mm-yyyy"
+                    showPresets={false}
                   />
                 </div>
               </div>
@@ -284,11 +362,12 @@ const CreateMember = ({ isOpen, onClose, onSuccess }) => {
               <div className="form-group full-width">
                 <label>Emergency Contact Phone</label>
                 <input
-                  type="text"
+                  type="tel"
                   name="emergencyContactPhone"
                   value={formData.emergencyContactPhone}
                   onChange={handleChange}
-                  placeholder="Contact Phone"
+                  placeholder="Contact Phone (10-15 digits)"
+                  maxLength={15}
                 />
               </div>
               
@@ -311,7 +390,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess }) => {
             Close
           </button>
           <button type="submit" form="create-member-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save"}
+            {loading ? "Saving..." : (initialData ? "Duplicate Member" : "Save")}
           </button>
         </div>
       </div>
