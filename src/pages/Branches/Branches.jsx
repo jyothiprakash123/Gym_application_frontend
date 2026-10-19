@@ -8,6 +8,7 @@ import EmptyState from "../../components/EmptyState";
 
 import CreateBranch from "./CreateBranch";
 import EditBranch from "./EditBranch";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Branches = () => {
   const { user } = useContext(AuthContext);
@@ -22,6 +23,15 @@ const Branches = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [limit, setLimit] = useState(10);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -104,26 +114,48 @@ const Branches = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to deactivate this branch?")) {
-      try {
-        await api.delete(`/branches/${id}`);
-        fetchBranches(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        alert(error.response?.data?.message || "Failed to deactivate branch");
-      }
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Deactivate Branch",
+      message: "Are you sure you want to deactivate this branch?",
+      confirmText: "Deactivate",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/branches/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchBranches(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to deactivate branch");
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    if (window.confirm("Are you sure you want to PERMANENTLY delete this branch? This action cannot be undone.")) {
-      try {
-        await api.delete(`/branches/${id}/hard`);
-        fetchBranches(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        alert(error.response?.data?.message || "Failed to delete branch");
-      }
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Branch",
+      message: "Are you sure you want to PERMANENTLY delete this branch? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/branches/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchBranches(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to delete branch");
+        }
+      },
+    });
   };
 
   const handlePageChange = (page) => {
@@ -383,6 +415,17 @@ const Branches = () => {
 
       <CreateBranch isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchBranches(currentPage, limit, debouncedSearch)} />
       <EditBranch isOpen={!!editBranchId} branchId={editBranchId} onClose={() => setEditBranchId(null)} onSuccess={() => fetchBranches(currentPage, limit, debouncedSearch)} />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

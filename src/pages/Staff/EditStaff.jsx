@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import DatePicker from "../../components/ui/DatePicker";
 
 const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
@@ -90,9 +91,13 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
+    let finalValue = type === "checkbox" ? checked : value;
+    if (name === "phone") {
+      finalValue = String(value).replace(/\D/g, "").slice(0, 15);
+    }
     setFormData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
+      [name]: finalValue,
       // If gym changes, reset branch
       ...(name === "gymId" ? { branchId: "" } : {})
     }));
@@ -107,9 +112,28 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
       return;
     }
 
-    if (!formData.fullName.trim() || !formData.phone.trim()) {
-      setError("Full name and phone are required");
+    if (!formData.fullName.trim()) {
+      setError("Full name is required");
       return;
+    }
+
+    const cleanPhone = formData.phone ? formData.phone.trim() : "";
+    if (!cleanPhone) {
+      setError("Phone number is required");
+      return;
+    }
+
+    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+      setError("Phone number must be between 10 and 15 digits");
+      return;
+    }
+
+    if (formData.email && formData.email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        setError("Please enter a valid email address");
+        return;
+      }
     }
 
     try {
@@ -217,11 +241,12 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                 <div className="form-group full-width">
                   <label>Phone <span>*</span></label>
                   <input
-                    type="text"
+                    type="tel"
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="9876543210"
+                    placeholder="9876543210 (10-15 digits)"
+                    maxLength={15}
                   />
                 </div>
                 
@@ -250,12 +275,16 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                   </div>
                   <div className="form-group" style={{ flex: 1 }}>
                     <label>Joining Date</label>
-                    <input
-                      type="date"
-                      name="joiningDate"
+                    <DatePicker
                       value={formData.joiningDate}
-                      onChange={handleChange}
-                      style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
+                      onChange={(val) => setFormData((prev) => ({ ...prev, joiningDate: val }))}
+                      allowRange={false}
+                      allowClear={true}
+                      asString={true}
+                      fullWidth={true}
+                      align="right"
+                      displayFormat="DD-MM-YYYY"
+                      placeholder="dd-mm-yyyy"
                     />
                   </div>
                 </div>

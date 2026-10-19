@@ -5,6 +5,7 @@ import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import CreateBillingPlan from "./CreateBillingPlan";
 import EditBillingPlan from "./EditBillingPlan";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const BillingPlans = () => {
   const [plans, setPlans] = useState([]);
@@ -21,6 +22,15 @@ const BillingPlans = () => {
   
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editPlanId, setEditPlanId] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedSearch(search), 500);
@@ -50,26 +60,48 @@ const BillingPlans = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to deactivate this plan?")) {
-      try {
-        await api.delete(`/billing-plans/${id}`);
-        fetchPlans(currentPage, limit, debouncedSearch);
-      } catch (err) {
-        alert("Failed to deactivate");
-      }
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Deactivate Plan",
+      message: "Are you sure you want to deactivate this plan?",
+      confirmText: "Deactivate",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/billing-plans/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchPlans(currentPage, limit, debouncedSearch);
+        } catch (err) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert("Failed to deactivate");
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    if (window.confirm("Are you sure you want to PERMANENTLY delete this plan?")) {
-      try {
-        await api.delete(`/billing-plans/${id}/hard`);
-        fetchPlans(currentPage, limit, debouncedSearch);
-      } catch (err) {
-        alert("Failed to delete");
-      }
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Plan",
+      message: "Are you sure you want to PERMANENTLY delete this plan? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/billing-plans/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchPlans(currentPage, limit, debouncedSearch);
+        } catch (err) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert("Failed to delete");
+        }
+      },
+    });
   };
 
   return (
@@ -136,6 +168,17 @@ const BillingPlans = () => {
 
       <CreateBillingPlan isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)} />
       <EditBillingPlan isOpen={!!editPlanId} planId={editPlanId} onClose={() => setEditPlanId(null)} onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)} />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

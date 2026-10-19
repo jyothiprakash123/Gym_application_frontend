@@ -20,6 +20,9 @@ const Layout = () => {
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
+      if (typeof window !== "undefined" && window.innerWidth <= 768) {
+        return false;
+      }
       const saved = localStorage.getItem("fitzone_sidebar_open");
       return saved !== null ? saved === "true" : true;
     } catch {
@@ -27,12 +30,21 @@ const Layout = () => {
     }
   });
 
+  // Automatically close sidebar on mobile when navigating
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+      setSidebarOpen(false);
+    }
+  }, [location.pathname]);
+
   const toggleSidebar = () => {
     setSidebarOpen(prev => {
       const next = !prev;
       try {
-        localStorage.setItem("fitzone_sidebar_open", String(next));
-      } catch {}
+        if (typeof window !== "undefined" && window.innerWidth > 768) {
+          localStorage.setItem("fitzone_sidebar_open", String(next));
+        }
+      } catch { }
       return next;
     });
   };
@@ -178,7 +190,7 @@ const Layout = () => {
   const currentGym = gyms.find(g => g.id === selectedGym) || gyms[0];
   const currentPlanId = currentGym?.billing_plan_id;
   const currentPlan = billingPlans.find(bp => bp.id === currentPlanId) || (currentGym?.billing_plan_name ? { name: currentGym.billing_plan_name } : null);
-  
+
   // Default to Starter (1) if not found or no gym selected
   const subscription_type = currentPlan ? planLevels[currentPlan.name] || 1 : 1;
 
@@ -206,7 +218,7 @@ const Layout = () => {
       acc.push(item);
     } else {
       const itemLevel = planLevels[item.plan] || 1;
-      
+
       // ONLY system-admin bypasses plan restrictions. All other roles follow gym's subscription level
       if (isSystemAdmin || itemLevel <= subscription_type) {
         acc.push(item);
@@ -260,6 +272,17 @@ const Layout = () => {
             >
               {sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
             </button>
+            <button
+              className="sidebar-mobile-close-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSidebarOpen(false);
+              }}
+              title="Close sidebar"
+              aria-label="Close sidebar"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           <nav className="sidebar-nav">
@@ -278,7 +301,12 @@ const Layout = () => {
                   key={index}
                   className={`nav-item ${location.pathname === item.path || location.pathname.startsWith(item.path + '/') ? "active" : ""
                     }`}
-                  onClick={() => navigate(item.path)}
+                  onClick={() => {
+                    navigate(item.path);
+                    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+                      setSidebarOpen(false);
+                    }
+                  }}
                   title={!sidebarOpen ? item.text : ""}
                 >
                   {item.icon && (() => {
@@ -314,6 +342,15 @@ const Layout = () => {
         </aside>
       </div>
 
+      {/* MOBILE BACKDROP OVERLAY */}
+      {sidebarOpen && (
+        <div
+          className="sidebar-mobile-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* MAIN */}
       <main className="dashboard-main">
         {/* TOPBAR */}
@@ -329,12 +366,15 @@ const Layout = () => {
             </button>
 
             <div className="breadcrumb">
-              FitZone &nbsp;›&nbsp; <span>{location.pathname === "/dashboard" ? "Dashboard" : location.pathname.split('/')[1].charAt(0).toUpperCase() + location.pathname.split('/')[1].slice(1).replace('-', ' ')}</span>
+              <span className="breadcrumb-prefix">FitZone &nbsp;›&nbsp; </span>
+              <span className="breadcrumb-current">{location.pathname === "/dashboard" ? "Dashboard" : location.pathname.split('/')[1].charAt(0).toUpperCase() + location.pathname.split('/')[1].slice(1).replace('-', ' ')}</span>
             </div>
           </div>
 
-          <div className="topbar-filters" style={{ display: 'flex', gap: '10px', marginLeft: '20px' }}>
+          <div className="topbar-filters">
             <Select
+              className="topbar-select-item gym-select"
+              classNamePrefix="react-select"
               options={
                 user?.role?.name === "system-admin"
                   ? [{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]
@@ -352,14 +392,14 @@ const Layout = () => {
               styles={{
                 control: (base, state) => ({
                   ...base,
-                  minHeight: '32px',
-                  height: '32px',
+                  minHeight: '30px',
+                  height: '30px',
                   borderRadius: '4px',
                   borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
                   boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
                   backgroundColor: 'var(--bg-surface)',
-                  fontSize: '13px',
-                  minWidth: '120px',
+                  fontSize: '12px',
+                  width: '100%',
                   cursor: 'pointer',
                   '&:hover': {
                     borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)'
@@ -367,8 +407,8 @@ const Layout = () => {
                 }),
                 valueContainer: (base) => ({
                   ...base,
-                  padding: '0 8px',
-                  height: '30px',
+                  padding: '0 6px',
+                  height: '28px',
                 }),
                 input: (base) => ({
                   ...base,
@@ -381,11 +421,11 @@ const Layout = () => {
                 }),
                 indicatorsContainer: (base) => ({
                   ...base,
-                  height: '30px',
+                  height: '28px',
                 }),
                 dropdownIndicator: (base) => ({
                   ...base,
-                  padding: '4px 8px',
+                  padding: '2px 4px',
                   color: 'var(--text-muted)',
                   '&:hover': {
                     color: 'var(--text-primary)'
@@ -393,7 +433,7 @@ const Layout = () => {
                 }),
                 menu: (base) => ({
                   ...base,
-                  fontSize: '13px',
+                  fontSize: '12.5px',
                   borderRadius: '4px',
                   boxShadow: 'var(--shadow-lg)',
                   zIndex: 100,
@@ -426,6 +466,8 @@ const Layout = () => {
             />
 
             <Select
+              className="topbar-select-item branch-select"
+              classNamePrefix="react-select"
               options={[{ value: "", label: "All Branches" }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]}
               value={{ value: selectedBranch, label: branches.find(b => b.id === selectedBranch)?.name || "All Branches" }}
               onChange={(selectedOption) => setSelectedBranch(selectedOption.value)}
@@ -433,14 +475,14 @@ const Layout = () => {
               styles={{
                 control: (base, state) => ({
                   ...base,
-                  minHeight: '32px',
-                  height: '32px',
+                  minHeight: '30px',
+                  height: '30px',
                   borderRadius: '4px',
                   borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
                   boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
                   backgroundColor: 'var(--bg-surface)',
-                  fontSize: '13px',
-                  minWidth: '140px',
+                  fontSize: '12px',
+                  width: '100%',
                   cursor: state.isDisabled ? 'not-allowed' : 'pointer',
                   '&:hover': {
                     borderColor: state.isDisabled ? 'var(--border-subtle)' : (state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)')
@@ -448,8 +490,8 @@ const Layout = () => {
                 }),
                 valueContainer: (base) => ({
                   ...base,
-                  padding: '0 8px',
-                  height: '30px',
+                  padding: '0 6px',
+                  height: '28px',
                 }),
                 input: (base) => ({
                   ...base,
@@ -462,11 +504,11 @@ const Layout = () => {
                 }),
                 indicatorsContainer: (base) => ({
                   ...base,
-                  height: '30px',
+                  height: '28px',
                 }),
                 dropdownIndicator: (base) => ({
                   ...base,
-                  padding: '4px 8px',
+                  padding: '2px 4px',
                   color: 'var(--text-muted)',
                   '&:hover': {
                     color: 'var(--text-primary)'
@@ -474,7 +516,7 @@ const Layout = () => {
                 }),
                 menu: (base) => ({
                   ...base,
-                  fontSize: '13px',
+                  fontSize: '12.5px',
                   borderRadius: '4px',
                   boxShadow: 'var(--shadow-lg)',
                   zIndex: 100,
@@ -505,8 +547,6 @@ const Layout = () => {
               isSearchable={true}
               placeholder="Select Branch"
             />
-
-
           </div>
 
           <div className="topbar-right">
@@ -515,9 +555,9 @@ const Layout = () => {
             </button>
 
             <div className="profile-dropdown-container" ref={notificationMenuRef}>
-              <button 
+              <button
                 type="button"
-                className="icon-btn" 
+                className="icon-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsNotificationMenuOpen(prev => !prev);
@@ -558,9 +598,9 @@ const Layout = () => {
             </div>
 
             <div className="profile-dropdown-container" ref={profileMenuRef}>
-              <button 
+              <button
                 type="button"
-                className="avatar-btn" 
+                className="avatar-btn"
                 onClick={(e) => {
                   e.stopPropagation();
                   setProfileMenuOpen(prev => !prev);
@@ -600,7 +640,7 @@ const Layout = () => {
                   </button>
 
                   {/* Jira-style Theme Option with flyout */}
-                  <div 
+                  <div
                     className="profile-theme-wrapper"
                     onMouseEnter={() => setIsThemeFlyoutOpen(true)}
                     onMouseLeave={() => setIsThemeFlyoutOpen(false)}
@@ -622,7 +662,7 @@ const Layout = () => {
 
                     {isThemeFlyoutOpen && (
                       <div className="jira-theme-flyout" onClick={(e) => e.stopPropagation()}>
-                        <button 
+                        <button
                           type="button"
                           className={`theme-option ${theme === 'light' ? 'selected' : ''}`}
                           onClick={(e) => {
@@ -645,7 +685,7 @@ const Layout = () => {
                           <span className="theme-label">Light</span>
                         </button>
 
-                        <button 
+                        <button
                           type="button"
                           className={`theme-option ${theme === 'dark' ? 'selected' : ''}`}
                           onClick={(e) => {
@@ -668,7 +708,7 @@ const Layout = () => {
                           <span className="theme-label">Dark</span>
                         </button>
 
-                        <button 
+                        <button
                           type="button"
                           className={`theme-option ${theme === 'system' ? 'selected' : ''}`}
                           onClick={(e) => {
@@ -868,10 +908,10 @@ const Layout = () => {
                 </button>
               </div>
             </div>
-            
+
             <div className="modal-body">
               <p style={{ color: "var(--text-secondary)", marginBottom: "16px", fontSize: "14px" }}>Add a description or type / for actions</p>
-              
+
               <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                 {visibleSidebar
                   .filter(item => {
@@ -880,11 +920,11 @@ const Layout = () => {
                   })
                   .map((item, index) => {
                     return (
-                      <button 
+                      <button
                         key={index}
-                        style={{ 
-                          width: "100%", textAlign: "left", padding: "10px 12px", 
-                          fontSize: "14px", backgroundColor: "transparent", border: "none", 
+                        style={{
+                          width: "100%", textAlign: "left", padding: "10px 12px",
+                          fontSize: "14px", backgroundColor: "transparent", border: "none",
                           borderRadius: "4px", color: "var(--text-primary)", cursor: "pointer",
                           display: "flex", alignItems: "center", gap: "10px"
                         }}
@@ -903,7 +943,7 @@ const Layout = () => {
             </div>
 
             <div className="modal-footer">
-              <button 
+              <button
                 style={{
                   backgroundColor: "#0052CC", color: "white", border: "none",
                   borderRadius: "3px", padding: "8px 16px", fontSize: "14px",

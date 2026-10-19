@@ -1,0 +1,473 @@
+/* ==========================================================
+   Premium Lightweight DatePicker (Compact & Scaled Down)
+   ========================================================== */
+
+.p-datepicker-wrapper {
+  position: relative;
+  display: inline-block;
+  font-family: inherit;
+}
+
+/* --- Trigger Pill Button --- */
+.p-datepicker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e5e5e4);
+  border-radius: var(--radius-md, 7px);
+  color: var(--text-secondary, #6b6b68);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.15s ease-in-out;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.p-datepicker-trigger-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.p-datepicker-trigger-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.p-datepicker-cal-icon.compact-icon {
+  display: inline-block;
+}
+
+.p-datepicker-cal-icon.full-width-icon {
+  display: none;
+}
+
+.p-datepicker-trigger:not(.has-value) .p-datepicker-trigger-text {
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.p-datepicker-trigger:hover {
+  border-color: #94a3b8;
+  color: var(--text-primary, #1c1c1a);
+  background: #ffffff;
+}
+
+.p-datepicker-trigger.active,
+.p-datepicker-trigger:focus-visible {
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  color: var(--text-primary, #1c1c1a);
+}
+
+.p-datepicker-trigger.has-value {
+  color: var(--text-primary, #1c1c1a);
+}
+
+.p-datepicker-cal-icon {
+  color: var(--text-muted, #94a3b8);
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.p-datepicker-trigger:hover .p-datepicker-cal-icon,
+.p-datepicker-trigger.active .p-datepicker-cal-icon,
+.p-datepicker-trigger.has-value .p-datepicker-cal-icon {
+  color: var(--text-secondary, #475569);
+}
+
+.p-datepicker-trigger-text {
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.p-datepicker-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 9px;
+  color: var(--text-muted, #94a3b8);
+  margin-left: 2px;
+  transition: all 0.15s ease;
+  line-height: 1;
+}
+
+.p-datepicker-clear-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* --- Floating Popover Card --- */
+.p-datepicker-popover {
+  position: absolute;
+  top: calc(100% + 5px);
+  width: 256px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.11), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  padding: 12px 12px 10px;
+  z-index: 1050;
+  animation: pDatepickerPop 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  box-sizing: border-box;
+}
+
+.p-datepicker-popover.align-left {
+  left: 0;
+}
+
+.p-datepicker-popover.align-right {
+  right: 0;
+  left: auto;
+}
+
+@keyframes pDatepickerPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --- Header (Month Year & Chevrons) --- */
+.p-datepicker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+
+.p-datepicker-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.p-datepicker-header-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 4px center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 16px 2px 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #111827;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.p-datepicker-header-select:hover {
+  background-color: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.p-datepicker-header-select:focus {
+  outline: none;
+  background-color: #ffffff;
+  border-color: var(--accent-blue, #2563eb);
+}
+
+.p-datepicker-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  padding: 0;
+}
+
+.p-datepicker-nav-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* --- Display Input Boxes (Screenshot 2) --- */
+.p-datepicker-inputs-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.p-datepicker-input-box {
+  flex: 1;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #94a3b8;
+  letter-spacing: 0.1px;
+  user-select: none;
+  transition: border-color 0.15s ease;
+}
+
+.p-datepicker-input-box.filled {
+  color: #111827;
+}
+
+.p-datepicker-input-sep {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 400;
+  user-select: none;
+}
+
+/* --- Quick Presets Row (Screenshot 2) --- */
+.p-datepicker-presets-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 6px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 6px;
+}
+
+.p-datepicker-preset-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #111827;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.12s ease;
+}
+
+.p-datepicker-preset-btn:hover {
+  color: var(--accent-blue, #2563eb);
+  background: #f8fafc;
+}
+
+/* --- Weekday Column Labels --- */
+.p-datepicker-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 2px;
+}
+
+.p-datepicker-weekday {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 1px 0;
+  user-select: none;
+}
+
+/* --- Calendar Matrix Grid --- */
+.p-datepicker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 1px;
+}
+
+.p-datepicker-cell {
+  position: relative;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Range background highlights */
+.p-datepicker-cell.in-range {
+  background: #f3f4f6;
+}
+
+.p-datepicker-cell.range-start::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 50%;
+  background: #f3f4f6;
+  z-index: 1;
+}
+
+.p-datepicker-cell.range-end::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  background: #f3f4f6;
+  z-index: 1;
+}
+
+.p-datepicker-cell.row-start.in-range {
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+}
+
+.p-datepicker-cell.row-end.in-range {
+  border-top-right-radius: 9999px;
+  border-bottom-right-radius: 9999px;
+}
+
+/* Day circular button */
+.p-datepicker-day {
+  position: relative;
+  z-index: 2;
+  width: 23px;
+  height: 23px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: #111827;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  padding: 0;
+}
+
+.p-datepicker-cell.out-month .p-datepicker-day {
+  color: #9ca3af;
+}
+
+.p-datepicker-day:hover:not(.selected) {
+  background: #f1f5f9;
+}
+
+/* Selected Date Circle (Screenshot 2: Solid Black/Dark Circle) */
+.p-datepicker-day.selected {
+  background: #111827 !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.2);
+}
+
+.p-day-num {
+  line-height: 1;
+}
+
+/* Dot Indicator (Screenshot 2) */
+.p-day-dot {
+  display: block;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: #111827;
+  margin-top: 1px;
+  line-height: 0;
+}
+
+.p-datepicker-day.selected .p-day-dot {
+  background: #ffffff;
+}
+
+.p-datepicker-cell.out-month .p-day-dot {
+  background: #cbd5e1;
+}
+
+/* Disabled date (e.g. past maxDate) */
+.p-datepicker-day.disabled {
+  opacity: 0.28 !important;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
+
+.p-datepicker-cell.cell-disabled {
+  cursor: not-allowed;
+}
+
+/* Today indicator */
+.p-datepicker-day.today:not(.selected) {
+  font-weight: 700;
+  color: var(--accent-blue, #2563eb);
+}
+
+.p-datepicker-day.today:not(.selected)::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent-blue, #2563eb);
+}
+
+/* --- Full Width Variant (for forms / modals) --- */
+.p-datepicker-wrapper.p-datepicker-full-width {
+  width: 100%;
+}
+
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger {
+  width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  font-size: 13.5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger:hover {
+  border-color: #9ca3af;
+  background: #ffffff;
+}
+
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger.active,
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger:focus-visible {
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger .compact-icon {
+  display: none;
+}
+
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger .full-width-icon {
+  display: inline-block;
+  color: #94a3b8;
+}
+
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger:hover .full-width-icon,
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger.active .full-width-icon,
+.p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger.has-value .full-width-icon {
+  color: #64748b;
+}
+
+/* Mobile Responsive Safeguards */
+@media (max-width: 480px) {
+  .p-datepicker-popover {
+    width: min(256px, calc(100vw - 32px)) !important;
+  }
+}

@@ -55,9 +55,13 @@ const CreateBranch = ({ isOpen, onClose, onSuccess }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    let finalValue = value;
+    if (name === "phone") {
+      finalValue = value.replace(/\D/g, "").slice(0, 15);
+    }
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: finalValue,
     }));
   };
 
@@ -73,6 +77,22 @@ const CreateBranch = ({ isOpen, onClose, onSuccess }) => {
     if (!formData.name.trim()) {
       setError("Branch name is required");
       return;
+    }
+
+    if (formData.phone && formData.phone.trim()) {
+      const cleanPhone = formData.phone.trim();
+      if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+        setError("Phone number must be between 10 and 15 digits");
+        return;
+      }
+    }
+
+    if (formData.email && formData.email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        setError("Please enter a valid email address");
+        return;
+      }
     }
 
     try {
@@ -160,11 +180,12 @@ const CreateBranch = ({ isOpen, onClose, onSuccess }) => {
               <div className="form-group full-width">
                 <label>Phone</label>
                 <input
-                  type="text"
+                  type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="9876543210"
+                  placeholder="9876543210 (10-15 digits)"
+                  maxLength={15}
                 />
               </div>
 

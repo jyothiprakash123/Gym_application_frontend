@@ -1,11 +1,14 @@
 import { useEffect, useState, useContext } from "react";
-import { getAttendance, checkOut, deleteAttendance } from "../../api/attendance";
+import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
 import { AuthContext } from "../../context/AuthContext";
-import { Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
+import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
 import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Members/Members.css";
+import "./Attendance.css";
 
 import { AppContext } from "../../context/AppContext";
 
@@ -24,9 +27,13 @@ const Attendance = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [selectedBulkRecord, setSelectedBulkRecord] = useState(null);
   const [editRecord, setEditRecord] = useState(null);
+  const [deleteConfirmRecord, setDeleteConfirmRecord] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
@@ -52,10 +59,16 @@ const Attendance = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch]);
+    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate]);
 
-  const fetchAttendance = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig) => {
+  const fetchAttendance = async (
+    page = 1,
+    pageLimit = 10,
+    searchQuery = "",
+    sort = sortConfig,
+    dateFilter = selectedDate
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -63,11 +76,24 @@ const Attendance = () => {
       const params = {
         page,
         limit: pageLimit,
-        search: searchQuery
+        search: searchQuery,
+        view: "bulk"
       };
 
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
+      if (dateFilter) {
+        if (typeof dateFilter === "object") {
+          if (dateFilter.startDate && dateFilter.endDate && dateFilter.startDate !== dateFilter.endDate) {
+            params.startDate = dateFilter.startDate;
+            params.endDate = dateFilter.endDate;
+          } else if (dateFilter.startDate) {
+            params.date = dateFilter.startDate;
+          }
+        } else {
+          params.date = dateFilter;
+        }
+      }
       
       if (sort.key) {
         params.sort_by = sort.key;
@@ -86,30 +112,36 @@ const Attendance = () => {
     }
   };
 
-  const handleCheckOut = async (id) => {
-    try {
-      await checkOut(id);
-      fetchAttendance(currentPage, limit, debouncedSearch);
-    } catch (err) {
-      alert(err.response?.data?.message || "Failed to check out");
-    }
+  const handleViewBulk = (record) => {
+    setSelectedBulkRecord({
+      branchId: record.branch_id,
+      date: record.attendance_date,
+    });
+    setIsCheckInOpen(true);
   };
 
-  const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this attendance record?"
-    );
+  const handleDeleteBulk = (record) => {
+    setDeleteConfirmRecord(record);
+  };
 
-    if (!confirmed) return;
+  const confirmDeleteBulk = async () => {
+    if (!deleteConfirmRecord) return;
 
     try {
-      await deleteAttendance(id);
+      setIsDeleting(true);
+      await deleteBulkAttendance({
+        branchId: deleteConfirmRecord.branch_id,
+        date: deleteConfirmRecord.attendance_date,
+      });
+      setDeleteConfirmRecord(null);
       fetchAttendance(currentPage, limit, debouncedSearch);
     } catch (error) {
-      console.error("Failed to delete record:", error);
+      console.error("Failed to delete bulk record:", error);
       alert(
         error.response?.data?.message || "Failed to delete record"
       );
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -167,8 +199,14 @@ const Attendance = () => {
             Manage member check-ins and check-outs &nbsp;·&nbsp; {totalItems} total entries
           </div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCheckInOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Manual Check In
+        <button
+          className="btn-primary"
+          onClick={() => {
+            setSelectedBulkRecord(null);
+            setIsCheckInOpen(true);
+          }}
+        >
+          <i className="fa-solid fa-clipboard-user"></i> Mark Attendance
         </button>
       </div>
 
@@ -183,6 +221,19 @@ const Attendance = () => {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+
+          <DatePicker
+            value={selectedDate}
+            onChange={(val) => {
+              setSelectedDate(val);
+              setCurrentPage(1);
+            }}
+            placeholder="Filter by date"
+            allowRange={true}
+            dots={attendance.map((a) => a.attendance_date).filter(Boolean)}
+            className="attendance-date-filter-picker"
+          />
+
           <button className="tool-btn"><i className="fa-solid fa-filter"></i> Filter</button>
           <button className="tool-btn"><i className="fa-solid fa-sort"></i> Sort</button>
           <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
@@ -203,91 +254,73 @@ const Attendance = () => {
                 <thead>
                   <tr>
                     <th>S.No</th>
-                    <SortableHeader label="Member" sortKey="member_name" />
                     <th>Gym / Branch</th>
-                    <SortableHeader label="Check In" sortKey="check_in" />
-                    <SortableHeader label="Check Out" sortKey="check_out" />
-                    <SortableHeader label="Method" sortKey="check_in_method" />
+                    <SortableHeader label="Date" sortKey="attendance_date" />
+                    <th>Total</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {attendance.map((record, index) => (
-                    <tr key={record.id}>
+                    <tr key={`${record.branch_id}-${record.attendance_date}`}>
                       <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-blue">
-                            {record.member_name ? record.member_name.charAt(0).toUpperCase() : '?'}
-                          </div>
-                          <div>
-                            <div className="m-name">{record.member_name}</div>
-                            <div className="m-sub">{record.member_email}</div>
-                          </div>
-                        </div>
-                      </td>
                       <td>
                         <span className="gym-cell">
                           {record.gym_name || "-"} {record.branch_name ? `· ${record.branch_name}` : ""}
                         </span>
                       </td>
                       <td>
-                        <div className="c-email">{new Date(record.check_in).toLocaleDateString()}</div>
-                        <div className="c-phone">{new Date(record.check_in).toLocaleTimeString()}</div>
+                        <div className="c-email" style={{ fontWeight: 500 }}>
+                          {record.attendance_date 
+                            ? new Date(record.attendance_date + "T00:00:00").toLocaleDateString()
+                            : "—"}
+                        </div>
                       </td>
                       <td>
-                        {record.check_out ? (
-                          <>
-                            <div className="c-email">{new Date(record.check_out).toLocaleDateString()}</div>
-                            <div className="c-phone">{new Date(record.check_out).toLocaleTimeString()}</div>
-                          </>
-                        ) : (
-                          <span className="expiry-none">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <span className={`badge ${record.check_in_method === 'manual' ? 'b-noplan' : 'b-plan'}`}>
-                          {record.check_in_method}
-                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                          <span className="badge b-plan" style={{ fontWeight: 600 }}>
+                            {record.total_count} Total
+                          </span>
+                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                            ({record.present_count} Present · {record.absent_count} Absent)
+                          </span>
+                        </div>
                       </td>
                       <td>
                         <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditRecord(record)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
                           <button
                             className="ra-btn"
-                            title="More"
-                            onClick={() =>
+                            title="Actions"
+                            onClick={() => {
+                              const rowKey = `${record.branch_id}-${record.attendance_date}`;
                               setActiveDropdownId(
-                                activeDropdownId === record.id ? null : record.id
-                              )
-                            }
+                                activeDropdownId === rowKey ? null : rowKey
+                              );
+                            }}
                           >
                             <i className="fa-solid fa-ellipsis-vertical"></i>
                           </button>
-                          {activeDropdownId === record.id && (
+
+                          {activeDropdownId === `${record.branch_id}-${record.attendance_date}` && (
                             <div className="action-dropdown-menu">
-                              {!record.check_out && (
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    handleCheckOut(record.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <i className="fa-solid fa-circle-check" style={{ fontSize: '13px', width: '16px' }}></i>
-                                  <span>Check Out</span>
-                                </button>
-                              )}
                               <button
-                                className="dropdown-item delete"
+                                className="dropdown-item"
                                 onClick={() => {
-                                  handleDelete(record.id);
+                                  handleViewBulk(record);
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <i className="fa-solid fa-trash" style={{ fontSize: '13px', width: '16px' }}></i>
+                                <Eye size={16} />
+                                <span>View</span>
+                              </button>
+                              <button
+                                className="dropdown-item delete"
+                                onClick={() => {
+                                  handleDeleteBulk(record);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                <Trash2 size={16} />
                                 <span>Delete</span>
                               </button>
                             </div>
@@ -354,7 +387,12 @@ const Attendance = () => {
       {isCheckInOpen && (
         <CheckInModal 
           isOpen={isCheckInOpen}
-          onClose={() => setIsCheckInOpen(false)}
+          initialBranch={selectedBulkRecord?.branchId || ""}
+          initialDate={selectedBulkRecord?.date || ""}
+          onClose={() => {
+            setIsCheckInOpen(false);
+            setSelectedBulkRecord(null);
+          }}
           onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch)}
         />
       )}
@@ -367,6 +405,20 @@ const Attendance = () => {
           onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch)}
         />
       )}
+
+      <ConfirmationPopup
+        isOpen={!!deleteConfirmRecord}
+        title="Delete Attendance Records"
+        message={`Are you sure you want to delete attendance records for ${
+          deleteConfirmRecord?.branch_name || "this branch"
+        } on ${deleteConfirmRecord?.attendance_date}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={confirmDeleteBulk}
+        onClose={() => !isDeleting && setDeleteConfirmRecord(null)}
+      />
     </div>
   );
 };

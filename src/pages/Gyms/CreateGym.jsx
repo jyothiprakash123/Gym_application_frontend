@@ -53,7 +53,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
     const { name, value } = e.target;
     
     if (name === "phone") {
-      const onlyNumbers = value.replace(/\D/g, '').slice(0, 10);
+      const onlyNumbers = value.replace(/\D/g, '').slice(0, 15);
       setFormData((prev) => ({
         ...prev,
         [name]: onlyNumbers,
@@ -81,7 +81,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
     if (!formData.phone.trim()) {
       newErrors.phone = "Phone number is required";
     } else if (!validatePhone(formData.phone)) {
-      newErrors.phone = "Please enter a valid 10-digit phone number";
+      newErrors.phone = "Phone number must be between 10 and 15 digits";
     }
 
     if (formData.email && !validateEmail(formData.email)) {
@@ -173,12 +173,12 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
               <div className="form-group full-width">
                 <label>Phone <span>*</span></label>
                 <input
-                  type="text"
+                  type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="9876543210"
-                  maxLength="10"
+                  placeholder="9876543210 (10-15 digits)"
+                  maxLength="15"
                   className={errors.phone ? 'error' : ''}
                 />
                 {errors.phone && (

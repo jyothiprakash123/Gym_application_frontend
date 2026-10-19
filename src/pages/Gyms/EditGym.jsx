@@ -58,7 +58,7 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
     const { name, value, type, checked } = e.target;
 
     if (name === "phone") {
-      const onlyNumbers = value.replace(/\D/g, '').slice(0, 10);
+      const onlyNumbers = value.replace(/\D/g, '').slice(0, 15);
       setFormData((prev) => ({
         ...prev,
         [name]: onlyNumbers,
@@ -79,6 +79,22 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
     if (!formData.name.trim()) {
       setError("Gym name is required");
       return;
+    }
+
+    if (formData.phone && formData.phone.trim()) {
+      const cleanPhone = formData.phone.trim();
+      if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+        setError("Phone number must be between 10 and 15 digits");
+        return;
+      }
+    }
+
+    if (formData.email && formData.email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        setError("Please enter a valid email address");
+        return;
+      }
     }
 
     try {
@@ -154,12 +170,12 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                 <div className="form-group full-width">
                   <label>Phone</label>
                   <input
-                    type="text"
+                    type="tel"
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="9876543210"
-                    maxLength="10"
+                    placeholder="9876543210 (10-15 digits)"
+                    maxLength="15"
                   />
                 </div>
 

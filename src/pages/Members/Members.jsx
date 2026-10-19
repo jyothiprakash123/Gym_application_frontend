@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { Pencil, Trash2, Ban, CreditCard } from "lucide-react";
+import { Pencil, Trash2, Ban, CreditCard, Copy } from "lucide-react";
 import "./Members.css";
 
 import CreateMember from "./CreateMember";
 import EditMember from "./EditMember";
 import EmptyState from "../../components/EmptyState";
 import SelectPaymentModal from "./SelectPaymentModal";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Members = () => {
   const navigate = useNavigate();
@@ -37,8 +38,18 @@ const Members = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editMemberId, setEditMemberId] = useState(null);
   const [selectPaymentMember, setSelectPaymentMember] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   // Debounce search input
   useEffect(() => {
@@ -110,36 +121,54 @@ const Members = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure you want to deactivate this member?")) {
-      try {
-        await api.delete(`/members/${id}`);
-        fetchMembers(currentPage, limit, debouncedSearch);
-      } catch (error) {
-        console.error("Failed to delete member:", error);
-        alert(
-          error.response?.data?.message || "Failed to deactivate member"
-        );
-      }
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Deactivate Member",
+      message: "Are you sure you want to deactivate this member?",
+      confirmText: "Deactivate",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/members/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchMembers(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to deactivate member:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(
+            error.response?.data?.message || "Failed to deactivate member"
+          );
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to PERMANENTLY delete this member? This action cannot be undone."
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await api.delete(`/members/${id}/hard`);
-      fetchMembers(currentPage, limit, debouncedSearch);
-    } catch (error) {
-      console.error("Failed to delete member:", error);
-      alert(
-        error.response?.data?.message || "Failed to delete member"
-      );
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Member",
+      message: "Are you sure you want to PERMANENTLY delete this member? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/members/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchMembers(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to delete member:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(
+            error.response?.data?.message || "Failed to delete member"
+          );
+        }
+      },
+    });
   };
 
   const handlePageChange = (page) => {
@@ -241,7 +270,7 @@ const Members = () => {
             {totalItems} total members
           </div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+        <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
           <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New
         </button>
       </div>
@@ -267,7 +296,7 @@ const Members = () => {
       </div>
 
       {/* CONTENT LAYOUT */}
-      <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+      <div className="members-content-layout">
         {/* TABLE CARD */}
         <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
         {/* Toolbar */}
@@ -303,7 +332,7 @@ const Members = () => {
             title="No data found" 
             message="Add your first member to get started." 
             buttonText="Add Member" 
-            onButtonClick={() => setIsCreateOpen(true)} 
+            onButtonClick={() => { setDuplicateData(null); setIsCreateOpen(true); }} 
             searchQuery={search} 
           />
         ) : (
@@ -402,6 +431,17 @@ const Members = () => {
                             >
                               <CreditCard size={16} />
                               <span>Select Payment</span>
+                            </button>
+                            <button
+                              className="dropdown-item"
+                              onClick={() => {
+                                setDuplicateData(member);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              <Copy size={16} />
+                              <span>Duplicate</span>
                             </button>
                             {member.is_active && (
                               <button
@@ -535,8 +575,15 @@ const Members = () => {
 
       <CreateMember
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => fetchMembers(currentPage, limit, debouncedSearch)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setDuplicateData(null);
+        }}
+        onSuccess={() => {
+          setDuplicateData(null);
+          fetchMembers(currentPage, limit, debouncedSearch);
+        }}
       />
 
       <EditMember
@@ -557,6 +604,17 @@ const Members = () => {
         onSuccess={() => {
           fetchMembers(currentPage, limit, debouncedSearch);
         }}
+      />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

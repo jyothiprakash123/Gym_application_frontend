@@ -1,10 +1,12 @@
 import { useEffect, useState, useContext } from "react";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
+import { Ban, Trash2 } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import CreatePayment from "./CreatePayment";
 import EditPayment from "./EditPayment";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -22,6 +24,15 @@ const Payments = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editPaymentId, setEditPaymentId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -78,32 +89,50 @@ const Payments = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to cancel this payment?"
-    );
-    if (!confirmed) return;
-    try {
-      await api.delete(`/payments/${id}`);
-      fetchPayments(currentPage, limit, debouncedSearch);
-    } catch (error) {
-      console.error("Failed to cancel payment:", error);
-      alert(error.response?.data?.message || "Failed to cancel payment");
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Cancel Payment",
+      message: "Are you sure you want to cancel this payment?",
+      confirmText: "Cancel Payment",
+      variant: "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/payments/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchPayments(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to cancel payment:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to cancel payment");
+        }
+      },
+    });
   };
 
-  const handleHardDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to PERMANENTLY delete this payment? This action cannot be undone."
-    );
-    if (!confirmed) return;
-    try {
-      await api.delete(`/payments/${id}/hard`);
-      fetchPayments(currentPage, limit, debouncedSearch);
-    } catch (error) {
-      console.error("Failed to delete payment:", error);
-      alert(error.response?.data?.message || "Failed to delete payment");
-    }
+  const handleHardDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Payment",
+      message: "Are you sure you want to PERMANENTLY delete this payment? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/payments/${id}/hard`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchPayments(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to delete payment:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(error.response?.data?.message || "Failed to delete payment");
+        }
+      },
+    });
   };
 
   const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
@@ -241,7 +270,7 @@ const Payments = () => {
                                     setActiveDropdownId(null);
                                   }}
                                 >
-                                  <i className="fa-solid fa-ban" style={{ fontSize: '13px', width: '16px' }}></i>
+                                  <Ban size={16} />
                                   <span>Cancel</span>
                                 </button>
                               )}
@@ -252,7 +281,7 @@ const Payments = () => {
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <i className="fa-solid fa-trash" style={{ fontSize: '13px', width: '16px' }}></i>
+                                <Trash2 size={16} />
                                 <span>Delete</span>
                               </button>
                             </div>
@@ -313,6 +342,17 @@ const Payments = () => {
         paymentId={editPaymentId}
         onClose={() => setEditPaymentId(null)}
         onSuccess={() => fetchPayments(currentPage, limit, debouncedSearch)}
+      />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

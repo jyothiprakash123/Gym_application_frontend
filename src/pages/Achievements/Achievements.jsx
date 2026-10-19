@@ -5,6 +5,7 @@ import { Search, Trophy } from "lucide-react";
 import CreateAchievement from "./CreateAchievement";
 import EditAchievement from "./EditAchievement";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 import "../Members/Members.css";
 
 const Achievements = () => {
@@ -25,6 +26,15 @@ const Achievements = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editAchievementId, setEditAchievementId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -65,15 +75,27 @@ const Achievements = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this achievement?")) return;
-    try {
-      await api.delete(`/achievements/${id}`);
-      fetchAchievements(currentPage, limit, debouncedSearch);
-    } catch (error) {
-      console.error("Failed to delete achievement:", error);
-      alert("Failed to delete achievement");
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete Achievement",
+      message: "Are you sure you want to delete this achievement? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/achievements/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchAchievements(currentPage, limit, debouncedSearch);
+        } catch (error) {
+          console.error("Failed to delete achievement:", error);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert("Failed to delete achievement");
+        }
+      },
+    });
   };
 
   const handlePageChange = (page) => {
@@ -269,6 +291,17 @@ const Achievements = () => {
           }}
         />
       )}
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 };

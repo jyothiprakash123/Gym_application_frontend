@@ -7,6 +7,7 @@ import "./Users.css";
 import EmptyState from "../../components/EmptyState";
 import CreateUser from "./CreateUser";
 import EditUser from "./EditUser";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Users = () => {
   const { user } = useContext(AuthContext);
@@ -41,6 +42,15 @@ const Users = () => {
   // Modal States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    confirmText: "Delete",
+    variant: "danger",
+    isLoading: false,
+    onConfirm: null,
+  });
 
   // Search Debounce
   useEffect(() => {
@@ -116,29 +126,52 @@ const Users = () => {
   };
 
   // Status Toggle
-  const handleToggleStatus = async (targetUser) => {
+  const handleToggleStatus = (targetUser) => {
     const nextStatus = !targetUser.is_active;
     const actionLabel = nextStatus ? "activate" : "deactivate";
-    if (window.confirm(`Are you sure you want to ${actionLabel} ${targetUser.full_name}?`)) {
-      try {
-        await api.put(`/users/manage/${targetUser.id}`, { is_active: nextStatus });
-        fetchUsers();
-      } catch (err) {
-        alert(err.response?.data?.message || `Failed to ${actionLabel} user`);
-      }
-    }
+    setConfirmModal({
+      isOpen: true,
+      title: `${nextStatus ? "Activate" : "Deactivate"} User`,
+      message: `Are you sure you want to ${actionLabel} ${targetUser.full_name}?`,
+      confirmText: nextStatus ? "Activate" : "Deactivate",
+      variant: nextStatus ? "primary" : "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.put(`/users/manage/${targetUser.id}`, { is_active: nextStatus });
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchUsers();
+        } catch (err) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(err.response?.data?.message || `Failed to ${actionLabel} user`);
+        }
+      },
+    });
   };
 
   // Delete User
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this user? This action cannot be undone.")) return;
-    try {
-      await api.delete(`/users/manage/${id}`);
-      fetchUsers();
-    } catch (err) {
-      console.error("Delete failed", err);
-      alert(err.response?.data?.message || "Failed to delete user");
-    }
+  const handleDelete = (id) => {
+    setConfirmModal({
+      isOpen: true,
+      title: "Delete User",
+      message: "Are you sure you want to delete this user? This action cannot be undone.",
+      confirmText: "Delete",
+      variant: "danger",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.delete(`/users/manage/${id}`);
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          fetchUsers();
+        } catch (err) {
+          console.error("Delete failed", err);
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          alert(err.response?.data?.message || "Failed to delete user");
+        }
+      },
+    });
   };
 
   // Sorting
@@ -809,6 +842,17 @@ const Users = () => {
         userToEdit={userToEdit}
         onClose={() => setUserToEdit(null)}
         onSuccess={fetchUsers}
+      />
+
+      <ConfirmationPopup
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        isLoading={confirmModal.isLoading}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

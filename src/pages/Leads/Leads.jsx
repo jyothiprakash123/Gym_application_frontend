@@ -8,6 +8,7 @@ import "../Members/Members.css"; // Reuse members design
 import CreateLead from "./CreateLead";
 import EditLead from "./EditLead";
 import EmptyState from "../../components/EmptyState";
+import ConfirmationPopup from "../../components/ConfirmationPopup";
 
 const Leads = () => {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ const Leads = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, leadId: null });
 
@@ -82,12 +84,15 @@ const Leads = () => {
 
   const confirmDelete = async () => {
     try {
+      setIsDeleting(true);
       await api.delete(`/leads/${deleteModal.leadId}`);
       setDeleteModal({ isOpen: false, leadId: null });
       fetchLeads(currentPage, limit, debouncedSearch, sortConfig);
     } catch (error) {
       console.error("Failed to delete lead", error);
       alert("Failed to delete lead");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -272,22 +277,16 @@ const Leads = () => {
         </div>
       </div>
 
-      {deleteModal.isOpen && (
-        <div className="modal-overlay open">
-          <div className="modal-content confirmation-modal">
-            <div className="modal-header">
-              <h2>Delete Lead</h2>
-            </div>
-            <div className="modal-body">
-              <p>Are you sure you want to delete this lead? This action cannot be undone.</p>
-            </div>
-            <div className="modal-footer">
-              <button className="btn-secondary" onClick={() => setDeleteModal({ isOpen: false, leadId: null })}>Cancel</button>
-              <button className="btn-primary delete" onClick={confirmDelete}>Delete</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmationPopup
+        isOpen={deleteModal.isOpen}
+        title="Delete Lead"
+        message="Are you sure you want to delete this lead? This action cannot be undone."
+        confirmText="Delete"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteModal({ isOpen: false, leadId: null })}
+      />
 
       <CreateLead
         isOpen={isCreateModalOpen}

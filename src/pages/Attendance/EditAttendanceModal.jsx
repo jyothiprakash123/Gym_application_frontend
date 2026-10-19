@@ -12,11 +12,12 @@ const EditAttendanceModal = ({ isOpen, onClose, onSuccess, record }) => {
   const [checkOutTime, setCheckOutTime] = useState("");
   const [checkInMethod, setCheckInMethod] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingMembers, setLoadingMembers] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (isOpen && record) {
-      fetchData();
+      fetchBranches();
       setSelectedMember(record.member_id || "");
       setSelectedBranch(record.branch_id || "");
       setCheckInMethod(record.check_in_method || "manual");
@@ -41,18 +42,47 @@ const EditAttendanceModal = ({ isOpen, onClose, onSuccess, record }) => {
     }
   }, [isOpen, record]);
 
-  const fetchData = async () => {
+  const fetchBranches = async () => {
     try {
-      const [membersRes, branchesRes] = await Promise.all([
-        api.get("/members?limit=1000"),
-        api.get("/branches?limit=100")
-      ]);
-      setMembers(membersRes.data.data.members || []);
-      setBranches(branchesRes.data.data.branches || []);
+      const branchesRes = await api.get("/branches?limit=100");
+      setBranches(branchesRes.data.data?.branches || []);
     } catch (err) {
-      console.error("Failed to fetch initial data", err);
+      console.error("Failed to fetch branches", err);
     }
   };
+
+  useEffect(() => {
+    if (!isOpen || !selectedBranch) {
+      setMembers([]);
+      return;
+    }
+
+    let isMounted = true;
+    const fetchMembers = async () => {
+      setLoadingMembers(true);
+      try {
+        const res = await api.get(`/members?branchId=${selectedBranch}&limit=1000`);
+        if (isMounted) {
+          setMembers(res.data.data?.members || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch members for branch", err);
+        if (isMounted) {
+          setMembers([]);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingMembers(false);
+        }
+      }
+    };
+
+    fetchMembers();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedBranch, isOpen]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -111,7 +141,10 @@ const EditAttendanceModal = ({ isOpen, onClose, onSuccess, record }) => {
                 <label>Branch <span>*</span></label>
                 <select
                   value={selectedBranch}
-                  onChange={(e) => setSelectedBranch(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedBranch(e.target.value);
+                    setSelectedMember("");
+                  }}
                   required
                 >
                   <option value="">Select a branch</option>
@@ -126,12 +159,25 @@ const EditAttendanceModal = ({ isOpen, onClose, onSuccess, record }) => {
                 <select
                   value={selectedMember}
                   onChange={(e) => setSelectedMember(e.target.value)}
+                  disabled={!selectedBranch || loadingMembers}
                   required
                 >
-                  <option value="">Select a member</option>
-                  {members.map(m => (
-                    <option key={m.id} value={m.id}>{m.full_name} ({m.email})</option>
-                  ))}
+                  {!selectedBranch ? (
+                    <option value="">Select a branch first</option>
+                  ) : loadingMembers ? (
+                    <option value="">Loading members...</option>
+                  ) : members.length === 0 ? (
+                    <option value="">No members found in this branch</option>
+                  ) : (
+                    <>
+                      <option value="">Select a member</option>
+                      {members.map(m => (
+                        <option key={m.id} value={m.id}>
+                          {m.full_name} {m.phone ? `(${m.phone})` : m.email ? `(${m.email})` : ""}
+                        </option>
+                      ))}
+                    </>
+                  )}
                 </select>
               </div>
 

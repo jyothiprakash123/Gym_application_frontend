@@ -82,8 +82,12 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    let finalValue = value;
+    if (name === "phone") {
+      finalValue = value.replace(/\D/g, "").slice(0, 15);
+    }
     setFormData((prev) => {
-      const newData = { ...prev, [name]: value };
+      const newData = { ...prev, [name]: finalValue };
       if (name === "role_id") {
         newData.gym_id = "";
         newData.branch_id = "";
@@ -98,6 +102,22 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (formData.email && formData.email.trim()) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email.trim())) {
+        setError("Please enter a valid email address");
+        return;
+      }
+    }
+
+    if (formData.phone && formData.phone.trim()) {
+      const cleanPhone = formData.phone.trim();
+      if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+        setError("Phone number must be between 10 and 15 digits");
+        return;
+      }
+    }
 
     try {
       setLoading(true);
@@ -159,10 +179,12 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
               <div className="form-group full-width">
                 <label>Phone</label>
                 <input
-                  type="text"
+                  type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
+                  placeholder="9876543210 (10-15 digits)"
+                  maxLength={15}
                 />
               </div>
 

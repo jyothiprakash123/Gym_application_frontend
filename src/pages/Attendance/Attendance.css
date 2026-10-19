@@ -1,0 +1,60 @@
+/* Attendance Page Styles */
+
+/* Ensure search-bar doesn't take all margin-right, allowing date-filter to sit next to it */
+.members-page .toolbar .search-bar {
+  margin-right: 0;
+}
+
+/* Ensure table card fits contents cleanly without extra empty vertical space */
+.members-page .table-card {
+  min-height: auto;
+}
+
+/* Toolbar Date Filter */
+.attendance-date-filter,
+.attendance-date-filter-picker {
+  margin-right: auto;
+}
+
+.attendance-date-filter:hover,
+.attendance-date-filter:focus-within {
+  border-color: #2563eb;
+  background: var(--card-bg, #ffffff);
+}
+
+.attendance-date-filter i.calendar-icon {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.attendance-date-filter input[type="date"] {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.attendance-date-filter .clear-date-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 11px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  margin-left: 2px;
+}
+
+.attendance-date-filter .clear-date-btn:hover {
+  background: var(--bg);
+  color: var(--text-primary);
+}

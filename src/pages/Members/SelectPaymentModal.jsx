@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/axios';
+import DatePicker from '../../components/ui/DatePicker';
 import '../Gyms/CreateGym.css';
 
 const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, onClose, onSuccess }) => {
@@ -145,11 +146,15 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
 
               <div className="form-group full-width">
                 <label>Start Date <span>*</span></label>
-                <input 
-                  type="date" 
-                  value={startDate} 
-                  onChange={(e) => setStartDate(e.target.value)} 
-                  required 
+                <DatePicker
+                  value={startDate}
+                  onChange={(val) => setStartDate(val)}
+                  allowRange={false}
+                  allowClear={false}
+                  asString={true}
+                  fullWidth={true}
+                  displayFormat="DD-MM-YYYY"
+                  placeholder="dd-mm-yyyy"
                 />
               </div>
 
