@@ -296,7 +296,7 @@ const Members = () => {
       </div>
 
       {/* CONTENT LAYOUT */}
-      <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
+      <div className="members-content-layout">
         {/* TABLE CARD */}
         <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
         {/* Toolbar */}

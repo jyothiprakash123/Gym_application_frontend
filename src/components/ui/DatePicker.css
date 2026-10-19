@@ -464,3 +464,10 @@
 .p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger.has-value .full-width-icon {
   color: #64748b;
 }
+
+/* Mobile Responsive Safeguards */
+@media (max-width: 480px) {
+  .p-datepicker-popover {
+    width: min(256px, calc(100vw - 32px)) !important;
+  }
+}

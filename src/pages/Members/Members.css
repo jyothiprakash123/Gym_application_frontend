@@ -185,7 +185,9 @@
 
 /* Table */
 .members-page .table-wrapper {
-  overflow: visible;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
 }
 .members-page table {
   width: 100%;
@@ -455,4 +457,120 @@
   margin: 0 0 28px 0;
   max-width: 320px;
   line-height: 1.5;
+}
+
+.members-content-layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* ==========================================================
+   Members Page Mobile Styles (<= 768px)
+   ========================================================== */
+@media (max-width: 768px) {
+  .members-page {
+    padding: 12px 10px !important;
+  }
+
+  .members-page .page-header {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .members-page .page-title {
+    font-size: 18px !important;
+  }
+
+  .members-page .page-sub {
+    font-size: 11px !important;
+  }
+
+  .members-page .btn-primary {
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+  }
+
+  .members-page .stats {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .members-page .stat-card {
+    padding: 8px 10px !important;
+  }
+
+  .members-page .stat-label {
+    font-size: 11px !important;
+  }
+
+  .members-page .stat-val {
+    font-size: 16px !important;
+  }
+
+  /* Stack content and filter panel vertically */
+  .members-content-layout {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .members-page .filter-side-panel {
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Table card and toolbar */
+  .members-page .table-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 8px !important;
+  }
+
+  .members-page .toolbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+  }
+
+  .members-page .toolbar > div:first-child {
+    flex: 1 1 100% !important;
+    display: flex !important;
+    gap: 8px !important;
+  }
+
+  .members-page .search-bar {
+    max-width: 100% !important;
+    flex: 1 !important;
+    min-width: 120px !important;
+    height: 34px !important;
+  }
+
+  .members-page .search-bar:focus-within,
+  .members-page .search-bar:hover {
+    max-width: 100% !important;
+  }
+
+  .members-page .tool-btn {
+    height: 34px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Table horizontal scroll */
+  .members-page .table-wrapper {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .members-page table {
+    min-width: 650px !important;
+  }
 }
