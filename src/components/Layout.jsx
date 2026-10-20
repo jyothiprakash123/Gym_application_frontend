@@ -67,8 +67,10 @@ const Layout = () => {
     };
 
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
     };
   }, []);
   const [notifications, setNotifications] = useState([]);
@@ -894,25 +896,31 @@ const Layout = () => {
       {/* QUICK ADD MODAL */}
       {isQuickAddModalOpen && (
         <div className="modal-overlay" onClick={() => setIsQuickAddModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <div className="modal-header">
+          <div className="modal-content quick-add-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header quick-add-header">
               <div className="modal-header-left">
-                <div className="modal-header-icon">
+                <div className="modal-header-icon quick-add-icon">
                   <i className="fa-solid fa-bolt"></i>
                 </div>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '500', color: 'var(--text-primary)' }}>Quick Add</h3>
+                <h3 className="quick-add-title">Quick Add</h3>
               </div>
               <div className="modal-header-right">
-                <button onClick={() => setIsQuickAddModalOpen(false)}>
+                <button
+                  type="button"
+                  className="quick-add-close"
+                  onClick={() => setIsQuickAddModalOpen(false)}
+                  title="Close"
+                  aria-label="Close"
+                >
                   <i className="fa-solid fa-xmark"></i>
                 </button>
               </div>
             </div>
 
-            <div className="modal-body">
-              <p style={{ color: "var(--text-secondary)", marginBottom: "16px", fontSize: "14px" }}>Add a description or type / for actions</p>
+            <div className="modal-body quick-add-body">
+              <p className="quick-add-desc">Add a description or type / for actions</p>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div className="quick-add-list">
                 {visibleSidebar
                   .filter(item => {
                     const allowedPaths = ['/dashboard', '/gyms', '/branches', '/members', '/staff', '/leads-crm', '/membership-plans', '/payments', '/expenses', '/achievements', '/settings'];
@@ -922,33 +930,24 @@ const Layout = () => {
                     return (
                       <button
                         key={index}
-                        style={{
-                          width: "100%", textAlign: "left", padding: "10px 12px",
-                          fontSize: "14px", backgroundColor: "transparent", border: "none",
-                          borderRadius: "4px", color: "var(--text-primary)", cursor: "pointer",
-                          display: "flex", alignItems: "center", gap: "10px"
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-subtle)'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        type="button"
+                        className="quick-add-item"
                         onClick={() => { setIsQuickAddModalOpen(false); navigate(item.path); }}
                       >
-                        <span style={{ color: "#0052CC", width: "16px", display: "flex", justifyContent: "center" }}>
+                        <span className="quick-add-arrow">
                           <i className="fa-solid fa-arrow-right"></i>
                         </span>
-                        {item.text}
+                        <span className="quick-add-text">{item.text}</span>
                       </button>
                     );
                   })}
               </div>
             </div>
 
-            <div className="modal-footer">
+            <div className="modal-footer quick-add-footer">
               <button
-                style={{
-                  backgroundColor: "#0052CC", color: "white", border: "none",
-                  borderRadius: "3px", padding: "8px 16px", fontSize: "14px",
-                  fontWeight: "500", cursor: "pointer"
-                }}
+                type="button"
+                className="quick-add-close-btn"
                 onClick={() => setIsQuickAddModalOpen(false)}
               >
                 Close
