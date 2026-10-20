@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter } from "lucide-react";
+import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter, Copy } from "lucide-react";
 import "../Members/Members.css";
 
 import CreatePlan from "./CreatePlan";
@@ -38,6 +38,7 @@ const Plans = () => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editPlanId, setEditPlanId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
@@ -231,7 +232,7 @@ const Plans = () => {
             {totalItems} total plans
           </div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+        <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
           <i className="fa-solid fa-plus"></i> Create plan
         </button>
       </div>
@@ -279,6 +280,10 @@ const Plans = () => {
         ) : plans.length === 0 && !loading ? (
           <EmptyState 
             icon="fa-folder-open" 
+            title="No data found"
+            message="Create your first membership plan to get started."
+            buttonText="Create Plan"
+            onButtonClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}
             searchQuery={search} 
           />
         ) : (
@@ -359,6 +364,17 @@ const Plans = () => {
                           </button>
                           {activeDropdownId === plan.id && (
                             <div className="action-dropdown-menu">
+                              <button
+                                className="dropdown-item"
+                                onClick={() => {
+                                  setDuplicateData(plan);
+                                  setIsCreateOpen(true);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                <Copy size={16} />
+                                <span>Duplicate</span>
+                              </button>
                               {plan.is_active && (
                                 <button
                                   className="dropdown-item"
@@ -445,8 +461,15 @@ const Plans = () => {
 
       <CreatePlan
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setDuplicateData(null);
+        }}
+        onSuccess={() => {
+          fetchPlans(currentPage, limit, debouncedSearch);
+          setDuplicateData(null);
+        }}
       />
 
       <EditPlan

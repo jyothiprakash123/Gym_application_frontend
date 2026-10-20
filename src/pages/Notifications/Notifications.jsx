@@ -2,26 +2,42 @@ import { useEffect, useState, useContext } from "react";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import EmptyState from "../../components/EmptyState";
+import { RotateCw } from "lucide-react";
 import "../Members/Members.css";
 
 const Notifications = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const fetchNotifications = async () => {
     try {
       setLoading(true);
       setError("");
-      // Using generic endpoint if not branch/gym specific
-      const response = await api.get("/notifications");
+      const response = await api.get(`/notifications${selectedGym ? `?gymId=${selectedGym}` : ''}`);
       setNotifications(response.data.data.notifications || []);
     } catch (err) {
       console.error("Failed to fetch notifications", err);
       setError("Failed to fetch notifications");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    try {
+      setIsRefreshing(true);
+      setError("");
+      const response = await api.post("/notifications/refresh", { gymId: selectedGym || null });
+      setNotifications(response.data.data.notifications || []);
+    } catch (err) {
+      console.error("Failed to refresh notifications", err);
+      // Fallback
+      fetchNotifications();
+    } finally {
+      setIsRefreshing(false);
     }
   };
 
@@ -47,6 +63,15 @@ const Notifications = () => {
           <h1 className="page-title">Notifications</h1>
           <p className="page-sub">View and manage your alerts</p>
         </div>
+        <button
+          className="btn-secondary"
+          onClick={handleRefresh}
+          disabled={loading || isRefreshing}
+          style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+        >
+          <RotateCw size={15} className={isRefreshing ? "spin" : ""} />
+          Refresh
+        </button>
       </div>
 
       <div className="table-card">

@@ -3,7 +3,7 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import "../Gyms/CreateGym.css";
 
-const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
+const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
   const [formData, setFormData] = useState({
@@ -57,21 +57,40 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [formData.gymId, branches]);
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        gymId: "",
-        branchId: "",
-        name: "",
-        description: "",
-        durationDays: "",
-        price: "",
-        maxFreezeDays: "0",
-      });
+      if (initialData) {
+        let gymId = initialData.gym_id || initialData.gymId || "";
+        const branchId = initialData.branch_id || initialData.branchId || "";
+        if (!gymId && branchId && branches.length > 0) {
+          const b = branches.find(item => item.id === branchId);
+          if (b) gymId = b.gym_id;
+        }
+
+        setFormData({
+          gymId: gymId,
+          branchId: branchId,
+          name: initialData.name || "",
+          description: initialData.description || "",
+          durationDays: initialData.duration_days !== undefined && initialData.duration_days !== null ? String(initialData.duration_days) : (initialData.durationDays !== undefined && initialData.durationDays !== null ? String(initialData.durationDays) : ""),
+          price: initialData.price !== undefined && initialData.price !== null ? String(initialData.price) : "",
+          maxFreezeDays: initialData.max_freeze_days !== undefined && initialData.max_freeze_days !== null ? String(initialData.max_freeze_days) : (initialData.maxFreezeDays !== undefined && initialData.maxFreezeDays !== null ? String(initialData.maxFreezeDays) : "0"),
+        });
+      } else {
+        setFormData({
+          gymId: "",
+          branchId: "",
+          name: "",
+          description: "",
+          durationDays: "",
+          price: "",
+          maxFreezeDays: "0",
+        });
+      }
       setError("");
     }
-  }, [isOpen]);
+  }, [isOpen, initialData, branches]);
 
   if (!isOpen) return null;
 
@@ -138,8 +157,8 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
       >
         <div className="side-panel-header">
           <div>
-            <h2>Add Plan</h2>
-            <p>Create a new membership plan</p>
+            <h2>{initialData ? "Duplicate Plan" : "Add Plan"}</h2>
+            <p>{initialData ? "Duplicate an existing membership plan" : "Create a new membership plan"}</p>
           </div>
           <button className="close-panel-btn" onClick={onClose}>✕</button>
         </div>
@@ -251,7 +270,7 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
             Close
           </button>
           <button type="submit" form="create-plan-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save"}
+            {loading ? "Saving..." : (initialData ? "Duplicate Plan" : "Save")}
           </button>
         </div>
       </div>

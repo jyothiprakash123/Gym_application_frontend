@@ -1382,6 +1382,11 @@
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
   }
 
+  .notification-menu .notification-list {
+    height: 320px !important;
+    max-height: 52vh !important;
+  }
+
   /* Inline Theme Submenu inside Profile Menu on Mobile */
   .jira-theme-flyout {
     position: static !important;
@@ -1428,55 +1433,180 @@
 
 /* NOTIFICATION MENU */
 .notification-menu {
-  width: 320px;
+  width: 340px;
   max-width: calc(100vw - 20px);
   right: -10px;
   padding: 0;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface, #ffffff);
+  overflow: hidden;
 }
+
 .notification-header {
-  padding: 12px 16px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface, #ffffff);
+  min-height: 38px;
+  box-sizing: border-box;
 }
+
+.notification-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .notification-header h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
+  line-height: 1;
 }
+
+.notif-count-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-blue, #2563eb);
+  background: var(--accent-blue-light, #eff6ff);
+  padding: 1px 6px;
+  border-radius: 10px;
+  line-height: 1.2;
+}
+
+.notif-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-secondary, #64748b);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.notif-refresh-btn:hover {
+  background: var(--bg-main, #f1f5f9);
+  color: var(--accent-blue, #2563eb);
+  border-color: var(--border-strong, #cbd5e1);
+}
+
+.notif-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.notif-refresh-btn .spin,
+.spin {
+  animation: notif-spin 0.8s linear infinite;
+}
+
+@keyframes notif-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* FIXED-HEIGHT SCROLLABLE LIST - Displays at least 10 notifications (~40px each = 400px) */
 .notification-list {
-  max-height: 360px;
+  height: 400px;
+  max-height: 400px;
   overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong, #cbd5e1) transparent;
 }
+
+.notification-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.notification-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notification-list::-webkit-scrollbar-thumb {
+  background: var(--border-strong, #cbd5e1);
+  border-radius: 4px;
+}
+
+.notification-list::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted, #94a3b8);
+}
+
 .notification-empty {
+  height: 100%;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
   font-size: 13px;
 }
+
+/* COMPACT NOTIFICATION ITEM (~40px total height) */
 .notification-item {
-  padding: 12px 16px;
+  padding: 5px 12px;
+  height: 40px;
+  min-height: 40px;
+  max-height: 40px;
+  box-sizing: border-box;
   border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
+
 .notification-item:last-child {
   border-bottom: none;
 }
+
 .notification-item:hover {
-  background: var(--bg-main);
+  background: var(--bg-sidebar-hover, #f5f5f4);
 }
+
 .notification-item.unread {
   background: var(--accent-blue-light, #eff6ff);
+  border-left: 3px solid var(--accent-blue, #2563eb);
+  padding-left: 9px;
 }
-.notification-item.unread .notif-title {
-  font-weight: 600;
-}
+
 .notif-title {
-  font-size: 13px;
-  color: var(--text-primary);
-  margin-bottom: 4px;
-}
-.notif-body {
   font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin: 0 0 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notif-body {
+  font-size: 11px;
   color: var(--text-secondary);
+  line-height: 1.25;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

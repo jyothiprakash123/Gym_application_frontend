@@ -2,7 +2,7 @@ import { useState, useEffect, useContext, useRef } from "react";
 import api from "../api/axios";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check } from "lucide-react";
+import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check, RotateCw } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
@@ -74,6 +74,25 @@ const Layout = () => {
     };
   }, []);
   const [notifications, setNotifications] = useState([]);
+  const [isRefreshingNotifs, setIsRefreshingNotifs] = useState(false);
+
+  const handleRefreshNotifications = async () => {
+    try {
+      setIsRefreshingNotifs(true);
+      const res = await api.post('/notifications/refresh', { gymId: selectedGym || null, limit: 100 });
+      setNotifications(res.data.data.notifications || []);
+    } catch (err) {
+      console.error("Failed to refresh notifications", err);
+      try {
+        const fallbackRes = await api.get(`/notifications?limit=100${selectedGym ? `&gymId=${selectedGym}` : ''}`);
+        setNotifications(fallbackRes.data.data.notifications || []);
+      } catch (fallbackErr) {
+        console.error("Fallback notification fetch failed", fallbackErr);
+      }
+    } finally {
+      setIsRefreshingNotifs(false);
+    }
+  };
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isQuickAddModalOpen, setIsQuickAddModalOpen] = useState(false);
@@ -107,7 +126,7 @@ const Layout = () => {
       .catch(err => console.error("Failed to fetch sidebar", err));
 
     // Fetch notifications
-    api.get('/notifications')
+    api.get('/notifications?limit=100')
       .then(res => setNotifications(res.data.data.notifications || []))
       .catch(err => console.error("Failed to fetch notifications", err));
 
@@ -562,9 +581,15 @@ const Layout = () => {
                 className="icon-btn"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setIsNotificationMenuOpen(prev => !prev);
+                  const willOpen = !isNotificationMenuOpen;
+                  setIsNotificationMenuOpen(willOpen);
                   setProfileMenuOpen(false);
                   setIsThemeFlyoutOpen(false);
+                  if (willOpen) {
+                    api.get(`/notifications?limit=100${selectedGym ? `&gymId=${selectedGym}` : ''}`)
+                      .then(res => setNotifications(res.data.data.notifications || []))
+                      .catch(err => console.error("Failed to fetch notifications", err));
+                  }
                 }}
               >
                 <i className="fa-solid fa-bell"></i>
@@ -575,7 +600,25 @@ const Layout = () => {
               {isNotificationMenuOpen && (
                 <div className="profile-dropdown-menu notification-menu">
                   <div className="notification-header">
-                    <h4>Notifications</h4>
+                    <div className="notification-title-wrap">
+                      <h4>Notifications</h4>
+                      {notifications.length > 0 && (
+                        <span className="notif-count-badge">{notifications.length}</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="notif-refresh-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRefreshNotifications();
+                      }}
+                      title="Refresh expiring memberships (next 5 days)"
+                      disabled={isRefreshingNotifs}
+                      aria-label="Refresh expiring memberships"
+                    >
+                      <RotateCw size={13} className={isRefreshingNotifs ? "spin" : ""} />
+                    </button>
                   </div>
                   <div className="notification-list">
                     {notifications.length === 0 ? (
@@ -585,8 +628,13 @@ const Layout = () => {
                         <div
                           key={n.id}
                           className={`notification-item ${n.status === 'unread' ? 'unread' : ''}`}
+                          title={n.body}
                           onClick={() => {
                             if (n.status === 'unread') handleMarkAsRead(n.id);
+                            if (n.type === 'expiring_membership' || n.member_id) {
+                              navigate('/members');
+                              setIsNotificationMenuOpen(false);
+                            }
                           }}
                         >
                           <div className="notif-title">{n.title}</div>
