@@ -1011,6 +1011,11 @@
   background: transparent;
 }
 
+/* Mobile backdrop hidden by default on desktop screens */
+.sidebar-mobile-backdrop {
+  display: none;
+}
+
 /* ==========================================================
    MOBILE & TABLET RESPONSIVE SYSTEM (<= 768px)
    ========================================================== */
@@ -1027,7 +1032,8 @@
   .sidebar-wrapper {
     width: 0 !important;
     min-width: 0 !important;
-    position: static !important;
+    position: relative !important;
+    z-index: 1200 !important;
     flex-shrink: 0 !important;
   }
 
@@ -1045,7 +1051,7 @@
     max-width: 85vw !important;
     height: 100vh !important;
     height: 100dvh !important;
-    z-index: 1200 !important;
+    z-index: 1250 !important;
     background: var(--bg-sidebar, #ffffff) !important;
     box-shadow: none !important;
     transform: translateX(-100%) !important;
@@ -1053,6 +1059,10 @@
     overflow-y: auto !important;
     overflow-x: hidden !important;
     border-right: 1px solid var(--border-subtle, #e2e8f0) !important;
+    contain: none !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+    pointer-events: auto !important;
   }
 
   /* Disable desktop hover-expand on touch screens */
@@ -1102,7 +1112,7 @@
     border-color: #fca5a5;
   }
 
-  /* Backdrop overlay */
+  /* Backdrop overlay - clean dim, NO blur */
   .sidebar-mobile-backdrop {
     display: block !important;
     position: fixed !important;
@@ -1112,9 +1122,14 @@
     bottom: 0 !important;
     width: 100vw !important;
     height: 100vh !important;
-    background: rgba(15, 23, 42, 0.5) !important;
-    backdrop-filter: blur(2px) !important;
+    height: 100dvh !important;
+    background: rgba(15, 23, 42, 0.45) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
     z-index: 1100 !important;
+    cursor: pointer;
+    touch-action: none;
     animation: fadeIn 0.2s ease-out !important;
   }
 
@@ -1124,6 +1139,8 @@
     min-width: 0 !important;
     flex: 1 1 100% !important;
     overflow-x: hidden !important;
+    filter: none !important;
+    -webkit-filter: none !important;
   }
 
   .layout-content {

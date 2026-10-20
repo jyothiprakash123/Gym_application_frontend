@@ -250,6 +250,15 @@ const Layout = () => {
 
   return (
     <div className="dashboard-layout">
+      {/* MOBILE BACKDROP OVERLAY */}
+      {sidebarOpen && (
+        <div
+          className="sidebar-mobile-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* SIDEBAR */}
       <div className={`sidebar-wrapper ${sidebarOpen ? "open" : "collapsed"}`}>
         <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`}>
@@ -341,15 +350,6 @@ const Layout = () => {
           </div>
         </aside>
       </div>
-
-      {/* MOBILE BACKDROP OVERLAY */}
-      {sidebarOpen && (
-        <div
-          className="sidebar-mobile-backdrop"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
 
       {/* MAIN */}
       <main className="dashboard-main">
