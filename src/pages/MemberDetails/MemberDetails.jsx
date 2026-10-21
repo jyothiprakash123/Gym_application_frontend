@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import { ArrowLeft, User, Phone, Mail, Calendar, MapPin, Activity, Star } from "lucide-react";
+import { ArrowLeft, User, Phone, Mail, Calendar, MapPin, Activity, Star, CreditCard } from "lucide-react";
 import "./MemberDetails.css";
 
 const MemberDetails = () => {
@@ -55,6 +55,9 @@ const MemberDetails = () => {
       day: 'numeric', month: 'short', year: 'numeric'
     });
   };
+
+  const payments = member.payments || [];
+  const totalPaid = payments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
   return (
     <div className="md-container">
@@ -217,6 +220,99 @@ const MemberDetails = () => {
           </div>
 
         </div>
+
+        {/* Payment History Section */}
+        <div className="md-payments-section">
+          <div className="md-payments-header">
+            <div>
+              <h2 className="md-section-title" style={{ borderBottom: 'none', marginBottom: '4px', paddingBottom: 0 }}>
+                Payment History
+              </h2>
+              <p className="md-payments-subtitle">
+                All membership fees and payment transactions recorded for this member ({payments.length} {payments.length === 1 ? 'record' : 'records'})
+              </p>
+            </div>
+            {payments.length > 0 && (
+              <div className="md-total-paid-card">
+                <span className="md-total-label">Total Paid:</span>
+                <span className="md-total-val">₹{totalPaid.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+              </div>
+            )}
+          </div>
+
+          {payments.length === 0 ? (
+            <div className="md-no-payments">
+              <CreditCard size={32} className="md-empty-icon" />
+              <p>No payments recorded yet for this member.</p>
+            </div>
+          ) : (
+            <div className="md-payments-table-wrap">
+              <table className="md-payments-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Plan</th>
+                    <th>Validity Period</th>
+                    <th>Amount</th>
+                    <th>Payment Mode</th>
+                    <th>Reference</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((pmt) => (
+                    <tr key={pmt.id}>
+                      <td>
+                        <div className="md-pmt-date">{formatDate(pmt.payment_date || pmt.created_at)}</div>
+                      </td>
+                      <td>
+                        {pmt.plan_name ? (
+                          <span className="badge b-plan" style={{ fontSize: '11px' }}>
+                            <i className="fa-regular fa-calendar" style={{ fontSize: '10px', marginRight: '4px' }}></i>
+                            {pmt.plan_name}
+                          </span>
+                        ) : (
+                          <span className="md-text-muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {pmt.start_date && pmt.end_date ? (
+                          <span className="md-pmt-validity">
+                            {formatDate(pmt.start_date)} – {formatDate(pmt.end_date)}
+                          </span>
+                        ) : (
+                          <span className="md-text-muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <strong className="md-pmt-amount">
+                          ₹{parseFloat(pmt.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </strong>
+                      </td>
+                      <td>
+                        <span className="md-pmt-mode">
+                          {pmt.payment_mode ? pmt.payment_mode.toUpperCase() : 'CASH'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="md-pmt-ref">
+                          {pmt.payment_ref || '—'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge ${pmt.status === 'completed' || !pmt.status ? 'b-active' : 'b-inactive'}`} style={{ fontSize: '11px' }}>
+                          <i className="fa-solid fa-circle-check" style={{ fontSize: '9px', marginRight: '4px' }}></i>
+                          {pmt.status ? (pmt.status.charAt(0).toUpperCase() + pmt.status.slice(1)) : 'Completed'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );
