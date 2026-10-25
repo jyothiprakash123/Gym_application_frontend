@@ -6,6 +6,7 @@ import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, S
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
+import { usePermissions } from "../context/PermissionContext";
 import "./Layout.css";
 
 const Layout = () => {
@@ -13,6 +14,7 @@ const Layout = () => {
   const location = useLocation();
 
   const { user, logout, setUser } = useContext(AuthContext);
+  const { isModuleEnabled } = usePermissions();
   const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch, theme, setTheme } = useContext(AppContext);
 
   const [gyms, setGyms] = useState([]);
@@ -154,13 +156,25 @@ const Layout = () => {
         .then(res => {
           const activeBranches = (res.data.data.branches || []).filter(b => b.is_active);
           setBranches(activeBranches);
+
+          // Non-system-admin users cannot access "All Branches"
+          // Strictly enforce selecting a valid branch of their gym
+          if (user && user.role?.name !== "system-admin" && activeBranches.length > 0) {
+            const hasValidBranch = activeBranches.some(b => b.id === selectedBranch);
+            if (!hasValidBranch) {
+              const defaultBranch = (user.branch_id && activeBranches.find(b => b.id === user.branch_id))
+                ? user.branch_id
+                : activeBranches[0].id;
+              setSelectedBranch(defaultBranch);
+            }
+          }
         })
         .catch(err => console.error("Failed to fetch branches", err));
     } else {
       setBranches([]);
       setSelectedBranch("");
     }
-  }, [selectedGym]);
+  }, [selectedGym, user, selectedBranch]);
 
   const handleMarkAsRead = async (id) => {
     try {
@@ -238,6 +252,11 @@ const Layout = () => {
     if (item.type === "heading") {
       acc.push(item);
     } else {
+      // Check if module is disabled by admin settings
+      if (item.path && !isModuleEnabled(item.path)) {
+        return acc;
+      }
+
       const itemLevel = planLevels[item.plan] || 1;
 
       // ONLY system-admin bypasses plan restrictions. All other roles follow gym's subscription level
@@ -489,10 +508,21 @@ const Layout = () => {
             <Select
               className="topbar-select-item branch-select"
               classNamePrefix="react-select"
-              options={[{ value: "", label: "All Branches" }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]}
-              value={{ value: selectedBranch, label: branches.find(b => b.id === selectedBranch)?.name || "All Branches" }}
-              onChange={(selectedOption) => setSelectedBranch(selectedOption.value)}
-              isDisabled={!selectedGym}
+              options={
+                user?.role?.name === "system-admin"
+                  ? [{ value: "", label: "All Branches" }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]
+                  : branches.map(branch => ({ value: branch.id, label: branch.name }))
+              }
+              value={
+                user?.role?.name === "system-admin" && !selectedBranch
+                  ? { value: "", label: "All Branches" }
+                  : {
+                      value: selectedBranch,
+                      label: branches.find(b => b.id === selectedBranch)?.name || (branches[0]?.name || "Select Branch")
+                    }
+              }
+              onChange={(selectedOption) => setSelectedBranch(selectedOption?.value || "")}
+              isDisabled={!selectedGym || (user?.role?.name !== "system-admin" && branches.length <= 1)}
               styles={{
                 control: (base, state) => ({
                   ...base,

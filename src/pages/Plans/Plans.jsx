@@ -9,6 +9,7 @@ import CreatePlan from "./CreatePlan";
 import EditPlan from "./EditPlan";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const Plans = () => {
   const { user } = useContext(AuthContext);
@@ -306,103 +307,101 @@ const Plans = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {plans.map((plan, index) => (
-                    <tr key={plan.id}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-amber">
-                            <CreditCard size={16} />
+                  {plans.map((plan, index) => {
+                    const isNearBottom = index >= Math.max(1, plans.length - 3);
+                    return (
+                      <tr key={plan.id}>
+                        <td>{(currentPage - 1) * limit + index + 1}</td>
+                        <td>
+                          <div className="member-cell">
+                            <div className="av av-amber">
+                              <CreditCard size={15} />
+                            </div>
+                            <button
+                              className="m-name"
+                              onClick={() => setEditPlanId(plan.id)}
+                            >
+                              {plan.name}
+                            </button>
                           </div>
-                          <button
-                            className="m-name"
-                            onClick={() => setEditPlanId(plan.id)}
-                          >
-                            {plan.name}
-                          </button>
-                        </div>
-                      </td>
-                      {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
-                      {(userRole === "system-admin" || userRole === "super-admin") && (
-                        <td>{plan.branch_name || "-"}</td>
-                      )}
-                      <td>
-                        <div className="plan-duration">
-                          <span className="duration-val">{plan.duration_days}</span>
-                          <span className="duration-unit">Days</span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="plan-price">
-                          <span className="price-currency">₹</span>
-                          <span className="price-val">{plan.price}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="freeze-days">{plan.max_freeze_days} days</span>
-                      </td>
-                      <td>
-                        <span className={`badge ${plan.is_active ? "b-active" : "b-inactive"}`}>
-                          {plan.is_active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditPlanId(plan.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button
-                            className="ra-btn"
-                            title="More"
-                            onClick={() =>
+                        </td>
+                        {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
+                        {(userRole === "system-admin" || userRole === "super-admin") && (
+                          <td>{plan.branch_name || "-"}</td>
+                        )}
+                        <td>
+                          <div className="plan-duration">
+                            <span className="duration-val">{plan.duration_days}</span>
+                            <span className="duration-unit">Days</span>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="plan-price">
+                            <span className="price-currency">₹</span>
+                            <span className="price-val">{plan.price}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className="freeze-days">{plan.max_freeze_days} days</span>
+                        </td>
+                        <td>
+                          <span className={`badge ${plan.is_active ? "b-active" : "b-inactive"}`}>
+                            {plan.is_active ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === plan.id}
+                            onToggle={() =>
                               setActiveDropdownId(
                                 activeDropdownId === plan.id ? null : plan.id
                               )
                             }
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={plans.length}
+                            onEdit={() => setEditPlanId(plan.id)}
                           >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-                          {activeDropdownId === plan.id && (
-                            <div className="action-dropdown-menu">
-                              <button
-                                className="dropdown-item"
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(plan);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
+
+                            {plan.is_active && (
+                              <ActionMenuItem
+                                icon={Ban}
                                 onClick={() => {
-                                  setDuplicateData(plan);
-                                  setIsCreateOpen(true);
+                                  handleDelete(plan.id);
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <Copy size={16} />
-                                <span>Duplicate</span>
-                              </button>
-                              {plan.is_active && (
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    handleDelete(plan.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Ban size={16} />
-                                  <span>Deactivate</span>
-                                </button>
-                              )}
-                              <button
-                                className="dropdown-item delete"
-                                onClick={() => {
-                                  handleHardDelete(plan.id);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                                Deactivate
+                              </ActionMenuItem>
+                            )}
+
+                            <ActionMenuDivider />
+
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleHardDelete(plan.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

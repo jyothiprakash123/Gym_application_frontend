@@ -9,6 +9,7 @@ import EmptyState from "../../components/EmptyState";
 import CreateBranch from "./CreateBranch";
 import EditBranch from "./EditBranch";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const Branches = () => {
   const { user } = useContext(AuthContext);
@@ -278,71 +279,78 @@ const Branches = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {branches.map((branch, index) => (
-                    <tr key={branch.id}>
-                      <td><input type="checkbox" className="cb" aria-label={`Select ${branch.name}`} /></td>
-                      <td>
-                        <div className="member-cell">
-                          <div className={`av ${getAvatarColorClass(index)}`}>
-                            {branch.name ? branch.name.charAt(0).toUpperCase() : 'B'}
-                          </div>
-                          <div>
-                            <div className="m-name">{branch.name}</div>
-                            {(userRole === "system-admin" || userRole === "super-admin") && <div className="m-sub">{branch.gym_name || "—"}</div>}
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        {branch.email ? (
-                          <div className="c-email">{branch.email}</div>
-                        ) : (
-                          <div className="c-email muted">No email</div>
-                        )}
-                        <div className="c-phone">{branch.phone || "-"}</div>
-                      </td>
-                      <td>
-                        <span className="gym-cell">
-                          {branch.city || "-"}
-                        </span>
-                      </td>
-                      <td>
-                        {branch.is_active ? (
-                          <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{ fontSize: "10px" }}></i> Active</span>
-                        ) : (
-                          <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{ fontSize: "10px" }}></i> Inactive</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditBranchId(branch.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button
-                            className="ra-btn"
-                            title="More"
-                            onClick={() => setActiveDropdownId(activeDropdownId === branch.id ? null : branch.id)}
-                          >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-
-                          {activeDropdownId === branch.id && (
-                            <div className="action-dropdown-menu">
-                              {branch.is_active && (
-                                <button className="dropdown-item" onClick={() => { handleDelete(branch.id); setActiveDropdownId(null); }}>
-                                  <Ban size={16} />
-                                  <span>Deactivate</span>
-                                </button>
-                              )}
-                              <button className="dropdown-item delete" onClick={() => { handleHardDelete(branch.id); setActiveDropdownId(null); }}>
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
+                  {branches.map((branch, index) => {
+                    const isNearBottom = index >= Math.max(1, branches.length - 3);
+                    return (
+                      <tr key={branch.id}>
+                        <td><input type="checkbox" className="cb" aria-label={`Select ${branch.name}`} /></td>
+                        <td>
+                          <div className="member-cell">
+                            <div className={`av ${getAvatarColorClass(index)}`}>
+                              {branch.name ? branch.name.charAt(0).toUpperCase() : 'B'}
                             </div>
+                            <div>
+                              <div className="m-name">{branch.name}</div>
+                              {(userRole === "system-admin" || userRole === "super-admin") && <div className="m-sub">{branch.gym_name || "—"}</div>}
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          {branch.email ? (
+                            <div className="c-email">{branch.email}</div>
+                          ) : (
+                            <div className="c-email muted">No email</div>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                          <div className="c-phone">{branch.phone || "-"}</div>
+                        </td>
+                        <td>
+                          <span className="gym-cell">
+                            {branch.city || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          {branch.is_active ? (
+                            <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{ fontSize: "10px" }}></i> Active</span>
+                          ) : (
+                            <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{ fontSize: "10px" }}></i> Inactive</span>
+                          )}
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === branch.id}
+                            onToggle={() => setActiveDropdownId(activeDropdownId === branch.id ? null : branch.id)}
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={branches.length}
+                            onEdit={() => setEditBranchId(branch.id)}
+                          >
+                            {branch.is_active && (
+                              <ActionMenuItem
+                                icon={Ban}
+                                onClick={() => {
+                                  handleDelete(branch.id);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Deactivate
+                              </ActionMenuItem>
+                            )}
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleHardDelete(branch.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

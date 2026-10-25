@@ -59,9 +59,9 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
         setFormData(prev => ({ ...prev, branch_id: filtered.length > 0 ? filtered[0].id : "" }));
       }
     } else {
-      setFilteredBranches(branches);
+      setFilteredBranches(userRole === "system-admin" ? [] : branches);
     }
-  }, [formData.gym_id, branches]);
+  }, [formData.gym_id, branches, userRole]);
 
   useEffect(() => {
     if (isOpen && userToEdit) {

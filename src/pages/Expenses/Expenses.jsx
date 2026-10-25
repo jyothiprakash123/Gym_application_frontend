@@ -7,6 +7,7 @@ import CreateExpense from "./CreateExpense";
 import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import "../Members/Members.css"; // Reuse existing UI styles
 
 const Expenses = () => {
@@ -219,72 +220,68 @@ const Expenses = () => {
               </thead>
               <tbody>
                   {expenses.map((expense, i) => (
-                    <tr key={expense.id}>
-                      <td>
-                        <input type="checkbox" className="cb" />
-                      </td>
-                      <td>
-                        <div className="member-cell">
-                          <div className={`av ${getAvatarColorClass(i)}`}>{expense.category ? expense.category.charAt(0).toUpperCase() : "E"}</div>
-                          <div>
-                            <button className="m-name">{expense.description || expense.category}</button>
-                            <div className="m-sub">{expense.category}</div>
+                      <tr key={expense.id}>
+                        <td>
+                          <input type="checkbox" className="cb" />
+                        </td>
+                        <td>
+                          <div className="member-cell">
+                            <div className={`av ${getAvatarColorClass(i)}`}>{expense.category ? expense.category.charAt(0).toUpperCase() : "E"}</div>
+                            <div>
+                              <button className="m-name">{expense.description || expense.category}</button>
+                              <div className="m-sub">{expense.category}</div>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="c-default" style={{fontWeight: '600'}}>{formatCurrency(expense.amount)}</div>
-                      </td>
-                      <td>
-                        <div className="c-default">
-                          {new Date(expense.expense_date).toLocaleDateString('en-GB')}
-                        </div>
-                      </td>
-                      <td>
-                        <span className="gym-cell">
-                          {expense.gym_name || "-"} {expense.branch_name ? `· ${expense.branch_name}` : ""}
-                        </span>
-                      </td>
-                      <td>
-                         <div className="c-email muted">{expense.added_by_name || "—"}</div>
-                      </td>
-                      <td>
-                        <div className="row-actions">
-                          <div className="action-menu-container">
-                            <button 
-                              className="ra-btn"
-                              onClick={() => toggleDropdown(expense.id)}
+                        </td>
+                        <td>
+                          <div className="c-default" style={{fontWeight: '600'}}>{formatCurrency(expense.amount)}</div>
+                        </td>
+                        <td>
+                          <div className="c-default">
+                            {new Date(expense.expense_date).toLocaleDateString('en-GB')}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="gym-cell">
+                            {expense.gym_name || "-"} {expense.branch_name ? `· ${expense.branch_name}` : ""}
+                          </span>
+                        </td>
+                        <td>
+                           <div className="c-email muted">{expense.added_by_name || "—"}</div>
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === expense.id}
+                            onToggle={() => toggleDropdown(expense.id)}
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={i}
+                            rowCount={expenses.length}
+                          >
+                            <ActionMenuItem
+                              icon={Pencil}
+                              onClick={() => {
+                                setSelectedExpense(expense);
+                                setIsEditModalOpen(true);
+                                setActiveDropdownId(null);
+                              }}
                             >
-                              ⋮
-                            </button>
-                            {activeDropdownId === expense.id && (
-                              <div className="action-dropdown-menu">
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    setSelectedExpense(expense);
-                                    setIsEditModalOpen(true);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Pencil size={14} /> Edit
-                                </button>
-                                <button
-                                  className="dropdown-item delete"
-                                  onClick={() => {
-                                    handleDeleteClick(expense.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Trash2 size={14} /> Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                              Edit
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleDeleteClick(expense.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    ))}
               </tbody>
             </table>
           </div>

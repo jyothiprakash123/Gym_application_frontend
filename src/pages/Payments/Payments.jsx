@@ -7,6 +7,7 @@ import EmptyState from "../../components/EmptyState";
 import CreatePayment from "./CreatePayment";
 import EditPayment from "./EditPayment";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -212,84 +213,80 @@ const Payments = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {payments.map((payment, index) => (
-                    <tr key={payment.id}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="c-email">{new Date(payment.payment_date).toLocaleDateString()}</div>
-                      </td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-green">
-                            {payment.member_name ? payment.member_name.charAt(0).toUpperCase() : '?'}
+                  {payments.map((payment, index) => {
+                    const isNearBottom = index >= Math.max(1, payments.length - 3);
+                    return (
+                      <tr key={payment.id}>
+                        <td>{(currentPage - 1) * limit + index + 1}</td>
+                        <td>
+                          <div className="c-email">{new Date(payment.payment_date).toLocaleDateString()}</div>
+                        </td>
+                        <td>
+                          <div className="member-cell">
+                            <div className="av av-green">
+                              {payment.member_name ? payment.member_name.charAt(0).toUpperCase() : '?'}
+                            </div>
+                            <button
+                              className="m-name"
+                              onClick={() => setEditPaymentId(payment.id)}
+                            >
+                              {payment.member_name}
+                            </button>
                           </div>
-                          <button
-                            className="m-name"
-                            onClick={() => setEditPaymentId(payment.id)}
-                          >
-                            {payment.member_name}
-                          </button>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="gym-cell">
-                          {payment.gym_name || "-"} {payment.branch_name ? `· ${payment.branch_name}` : ""}
-                        </span>
-                      </td>
-                      <td><div style={{fontWeight: 600}}>₹{payment.amount}</div></td>
-                      <td><span className="badge b-plan">{payment.payment_mode || "-"}</span></td>
-                      <td>{payment.payment_ref || "-"}</td>
-                      <td>
-                        <span className={`badge ${payment.status === 'completed' ? "b-active" : "b-expired"}`}>
-                          {payment.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditPaymentId(payment.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button
-                            className="ra-btn"
-                            title="More"
-                            onClick={() =>
+                        </td>
+                        <td>
+                          <span className="gym-cell">
+                            {payment.gym_name || "-"} {payment.branch_name ? `· ${payment.branch_name}` : ""}
+                          </span>
+                        </td>
+                        <td><div style={{fontWeight: 600}}>₹{payment.amount}</div></td>
+                        <td><span className="badge b-plan">{payment.payment_mode || "-"}</span></td>
+                        <td>{payment.payment_ref || "-"}</td>
+                        <td>
+                          <span className={`badge ${payment.status === 'completed' ? "b-active" : "b-expired"}`}>
+                            {payment.status}
+                          </span>
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === payment.id}
+                            onToggle={() =>
                               setActiveDropdownId(
                                 activeDropdownId === payment.id ? null : payment.id
                               )
                             }
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={payments.length}
+                            onEdit={() => setEditPaymentId(payment.id)}
                           >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-                          {activeDropdownId === payment.id && (
-                            <div className="action-dropdown-menu">
-                              {payment.status === 'completed' && (
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    handleDelete(payment.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Ban size={16} />
-                                  <span>Cancel</span>
-                                </button>
-                              )}
-                              <button
-                                className="dropdown-item delete"
+                            {payment.status === 'completed' && (
+                              <ActionMenuItem
+                                icon={Ban}
                                 onClick={() => {
-                                  handleHardDelete(payment.id);
+                                  handleDelete(payment.id);
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                                Cancel
+                              </ActionMenuItem>
+                            )}
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleHardDelete(payment.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

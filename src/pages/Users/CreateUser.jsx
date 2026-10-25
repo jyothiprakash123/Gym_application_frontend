@@ -59,9 +59,9 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
         setFormData(prev => ({ ...prev, branch_id: filtered.length > 0 ? filtered[0].id : "" }));
       }
     } else {
-      setFilteredBranches(branches); // If no gym selected, show all available (for super-admin) or none
+      setFilteredBranches(userRole === "system-admin" ? [] : branches);
     }
-  }, [formData.gym_id, branches]);
+  }, [formData.gym_id, branches, userRole]);
 
   useEffect(() => {
     if (isOpen) {

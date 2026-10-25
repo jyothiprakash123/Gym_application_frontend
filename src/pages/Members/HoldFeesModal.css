@@ -1,0 +1,407 @@
+/* HoldFeesModal.css */
+
+.hold-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100000;
+  padding: 16px;
+  animation: holdFadeIn 0.2s ease-out;
+}
+
+@keyframes holdFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.hold-modal-container {
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1e293b);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--border, #e2e8f0);
+  border: 1px solid var(--border, #e2e8f0);
+  overflow: hidden;
+  animation: holdScaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+[data-theme="dark"] .hold-modal-container {
+  background: #1e222d;
+  border-color: #2e3545;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px #2e3545;
+}
+
+@keyframes holdScaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Header */
+.hold-modal-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-surface, #ffffff);
+}
+
+[data-theme="dark"] .hold-modal-header {
+  background: #1a1e29;
+  border-color: #2e3545;
+}
+
+.hold-modal-header-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hold-modal-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.hold-modal-icon-badge.resume {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
+}
+
+.hold-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b);
+  letter-spacing: -0.01em;
+}
+
+[data-theme="dark"] .hold-modal-title {
+  color: #f1f5f9;
+}
+
+.hold-modal-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary, #64748b);
+}
+
+[data-theme="dark"] .hold-modal-sub {
+  color: #94a3b8;
+}
+
+.hold-modal-close {
+  background: transparent;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-secondary, #64748b);
+  font-size: 16px;
+  transition: all 0.15s ease;
+}
+
+.hold-modal-close:hover {
+  background: var(--bg-hover, #f1f5f9);
+  color: var(--text-primary, #0f172a);
+}
+
+[data-theme="dark"] .hold-modal-close:hover {
+  background: #2e3545;
+  color: #f8fafc;
+}
+
+/* Body */
+.hold-modal-body {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+/* Member Summary Banner */
+.hold-member-card {
+  padding: 12px 16px;
+  background: var(--bg, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+[data-theme="dark"] .hold-member-card {
+  background: #141720;
+  border-color: #2e3545;
+}
+
+.hold-member-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b);
+}
+
+[data-theme="dark"] .hold-member-name {
+  color: #f1f5f9;
+}
+
+.hold-member-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--primary, #2563eb);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hold-member-expiry {
+  font-size: 12px;
+  color: var(--text-secondary, #64748b);
+  margin-top: 3px;
+}
+
+/* Presets */
+.hold-presets-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary, #64748b);
+  margin-bottom: 6px;
+}
+
+.hold-presets-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hold-preset-btn {
+  flex: 1;
+  min-width: 75px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1e293b);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+}
+
+[data-theme="dark"] .hold-preset-btn {
+  background: #141720;
+  border-color: #3b4252;
+  color: #cbd5e1;
+}
+
+.hold-preset-btn:hover {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.05);
+}
+
+.hold-preset-btn.active {
+  border-color: #d97706;
+  background: #d97706;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+}
+
+/* Date Pickers Grid */
+.hold-dates-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.hold-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hold-form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+}
+
+.hold-input,
+.hold-select,
+.hold-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1e293b);
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+[data-theme="dark"] .hold-input,
+[data-theme="dark"] .hold-select,
+[data-theme="dark"] .hold-textarea {
+  background: #141720;
+  border-color: #3b4252;
+  color: #f1f5f9;
+}
+
+.hold-input:focus,
+.hold-select:focus,
+.hold-textarea:focus {
+  border-color: #d97706;
+}
+
+/* Impact Calculation Box */
+.hold-impact-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: #92400e;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-theme="dark"] .hold-impact-box {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #fcd34d;
+}
+
+.hold-impact-title {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hold-impact-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.hold-impact-extension {
+  font-size: 12px;
+  opacity: 0.95;
+}
+
+.hold-error-message {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Footer */
+.hold-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border, #e2e8f0);
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  background: var(--bg-surface, #ffffff);
+}
+
+[data-theme="dark"] .hold-modal-footer {
+  background: #1a1e29;
+  border-color: #2e3545;
+}
+
+.hold-btn-cancel {
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: transparent;
+  color: var(--text-primary, #475569);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hold-btn-cancel:hover {
+  background: var(--bg-hover, #f1f5f9);
+}
+
+[data-theme="dark"] .hold-btn-cancel {
+  border-color: #3b4252;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .hold-btn-cancel:hover {
+  background: #2e3545;
+}
+
+.hold-btn-submit {
+  padding: 9px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.hold-btn-submit.resume {
+  background: #10b981;
+}
+
+.hold-btn-submit.resume:hover:not(:disabled) {
+  background: #059669;
+}
+
+.hold-btn-submit:hover:not(:disabled) {
+  background: #b45309;
+}
+
+.hold-btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

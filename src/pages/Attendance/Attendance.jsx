@@ -6,6 +6,7 @@ import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
 import "../Members/Members.css";
 import "./Attendance.css";
@@ -261,74 +262,72 @@ const Attendance = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {attendance.map((record, index) => (
-                    <tr key={`${record.branch_id}-${record.attendance_date}`}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <span className="gym-cell">
-                          {record.gym_name || "-"} {record.branch_name ? `· ${record.branch_name}` : ""}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="c-email" style={{ fontWeight: 500 }}>
-                          {record.attendance_date 
-                            ? new Date(record.attendance_date + "T00:00:00").toLocaleDateString()
-                            : "—"}
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                          <span className="badge b-plan" style={{ fontWeight: 600 }}>
-                            {record.total_count} Total
+                  {attendance.map((record, index) => {
+                    const isNearBottom = index >= Math.max(1, attendance.length - 3);
+                    return (
+                      <tr key={`${record.branch_id}-${record.attendance_date}`}>
+                        <td>{(currentPage - 1) * limit + index + 1}</td>
+                        <td>
+                          <span className="gym-cell">
+                            {record.gym_name || "-"} {record.branch_name ? `· ${record.branch_name}` : ""}
                           </span>
-                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                            ({record.present_count} Present · {record.absent_count} Absent)
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button
-                            className="ra-btn"
-                            title="Actions"
-                            onClick={() => {
+                        </td>
+                        <td>
+                          <div className="c-email" style={{ fontWeight: 500 }}>
+                            {record.attendance_date 
+                              ? new Date(record.attendance_date + "T00:00:00").toLocaleDateString()
+                              : "—"}
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                            <span className="badge b-plan" style={{ fontWeight: 600 }}>
+                              {record.total_count} Total
+                            </span>
+                            <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                              ({record.present_count} Present · {record.absent_count} Absent)
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === `${record.branch_id}-${record.attendance_date}`}
+                            onToggle={() => {
                               const rowKey = `${record.branch_id}-${record.attendance_date}`;
                               setActiveDropdownId(
                                 activeDropdownId === rowKey ? null : rowKey
                               );
                             }}
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={attendance.length}
+                            moreTitle="Actions"
                           >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-
-                          {activeDropdownId === `${record.branch_id}-${record.attendance_date}` && (
-                            <div className="action-dropdown-menu">
-                              <button
-                                className="dropdown-item"
-                                onClick={() => {
-                                  handleViewBulk(record);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                <Eye size={16} />
-                                <span>View</span>
-                              </button>
-                              <button
-                                className="dropdown-item delete"
-                                onClick={() => {
-                                  handleDeleteBulk(record);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                            <ActionMenuItem
+                              icon={Eye}
+                              onClick={() => {
+                                handleViewBulk(record);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              View
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleDeleteBulk(record);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

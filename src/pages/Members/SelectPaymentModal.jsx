@@ -40,7 +40,7 @@ const getExpiryDiffDays = (dateInput) => {
   return Math.round(diffTime / (1000 * 60 * 60 * 24));
 };
 
-const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, onClose, onSuccess }) => {
+const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, activeMembershipStatus, onClose, onSuccess }) => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -188,6 +188,16 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
           <form id="select-payment-form" onSubmit={handleSubmit}>
             {error && <div className="form-error">{error}</div>}
 
+            {activeMembershipStatus === 'on_hold' && (
+              <div className="renewal-alert-banner warning">
+                <div className="alert-icon">⏸️</div>
+                <div className="alert-text">
+                  <strong>Membership Currently on Hold</strong>
+                  <span>This member's fees are currently paused. Processing a payment or renewal will assign the selected plan and update their membership.</span>
+                </div>
+              </div>
+            )}
+
             {activeExpiryDate && (
               <div className={`renewal-alert-banner ${isExpired ? 'warning' : 'info'}`}>
                 <div className="alert-icon">{isExpired ? '⚠️' : 'ℹ️'}</div>
@@ -303,6 +313,7 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
                   <option value="card">Card</option>
                   <option value="upi">UPI</option>
                   <option value="bank_transfer">Bank Transfer</option>
+                  <option value="on_hold">Hold Fees / Pay Later</option>
                 </select>
               </div>
 

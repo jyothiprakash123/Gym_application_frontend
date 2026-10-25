@@ -117,6 +117,14 @@ p {
   z-index: 9999 !important;
 }
 
+.action-dropdown-menu.dropdown-up {
+  top: auto !important;
+  bottom: 100% !important;
+  margin-top: 0 !important;
+  margin-bottom: 4px !important;
+  transform-origin: bottom right !important;
+}
+
 /* Jira Dark Theme Palette */
 [data-theme="dark"] {
   /* Jira Dark Backgrounds */

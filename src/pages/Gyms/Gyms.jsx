@@ -8,6 +8,7 @@ import EmptyState from "../../components/EmptyState";
 import CreateGym from "./CreateGym";
 import EditGym from "./EditGym";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 import { AppContext } from "../../context/AppContext";
 
@@ -276,71 +277,78 @@ const Gyms = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {gyms.map((gym, index) => (
-                    <tr key={gym.id}>
-                      <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} /></td>
-                      <td>
-                        <div className="member-cell">
-                          <div className={`av ${getAvatarColorClass(index)}`}>
-                            {gym.name ? gym.name.charAt(0).toUpperCase() : 'G'}
-                          </div>
-                          <div>
-                            <div className="m-name">{gym.name}</div>
-                            <div className="m-sub">{gym.email || "—"}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="c-phone">{gym.phone || "-"}</div>
-                      </td>
-                      <td>
-                        <span className="gym-cell">
-                          {[gym.city, gym.state, gym.country].filter(Boolean).join(", ") || "-"}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="plan-badge">
-                          {gym.billing_plan_name || "-"}
-                        </span>
-                      </td>
-                      <td>
-                        {gym.is_active ? (
-                          <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
-                        ) : (
-                          <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditGymId(gym.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button 
-                            className="ra-btn" 
-                            title="More"
-                            onClick={() => setActiveDropdownId(activeDropdownId === gym.id ? null : gym.id)}
-                          >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-
-                          {activeDropdownId === gym.id && (
-                            <div className="action-dropdown-menu">
-                              {gym.is_active && (
-                                <button className="dropdown-item" onClick={() => { handleDelete(gym.id); setActiveDropdownId(null); }}>
-                                  <Ban size={16} />
-                                  <span>Deactivate</span>
-                                </button>
-                              )}
-                              <button className="dropdown-item delete" onClick={() => { handleHardDelete(gym.id); setActiveDropdownId(null); }}>
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
+                  {gyms.map((gym, index) => {
+                    const isNearBottom = index >= Math.max(1, gyms.length - 3);
+                    return (
+                      <tr key={gym.id}>
+                        <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} /></td>
+                        <td>
+                          <div className="member-cell">
+                            <div className={`av ${getAvatarColorClass(index)}`}>
+                              {gym.name ? gym.name.charAt(0).toUpperCase() : 'G'}
                             </div>
+                            <div>
+                              <div className="m-name">{gym.name}</div>
+                              <div className="m-sub">{gym.email || "—"}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="c-phone">{gym.phone || "-"}</div>
+                        </td>
+                        <td>
+                          <span className="gym-cell">
+                            {[gym.city, gym.state, gym.country].filter(Boolean).join(", ") || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="plan-badge">
+                            {gym.billing_plan_name || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          {gym.is_active ? (
+                            <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
+                          ) : (
+                            <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === gym.id}
+                            onToggle={() => setActiveDropdownId(activeDropdownId === gym.id ? null : gym.id)}
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={gyms.length}
+                            onEdit={() => setEditGymId(gym.id)}
+                          >
+                            {gym.is_active && (
+                              <ActionMenuItem
+                                icon={Ban}
+                                onClick={() => {
+                                  handleDelete(gym.id);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Deactivate
+                              </ActionMenuItem>
+                            )}
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleHardDelete(gym.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

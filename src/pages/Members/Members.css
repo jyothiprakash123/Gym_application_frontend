@@ -188,6 +188,7 @@
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   width: 100%;
+  min-height: 280px;
 }
 .members-page table {
   width: 100%;
@@ -334,46 +335,7 @@
   color: var(--text-primary);
 }
 
-.members-page .action-menu-container {
-  position: relative;
-}
-.members-page .action-dropdown-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 4px;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  min-width: 160px;
-  z-index: 50;
-  padding: 4px;
-}
-.members-page .dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  text-align: left;
-}
-.members-page .dropdown-item:hover {
-  background: var(--bg);
-  color: var(--text-primary);
-}
-.members-page .dropdown-item.delete {
-  color: #dc2626;
-}
-.members-page .dropdown-item.delete:hover {
-  background: #fef2f2;
-}
+/* Reusable action menu styles are consolidated in components/ActionMenu.css */
 
 /* Footer */
 .members-page .table-footer {

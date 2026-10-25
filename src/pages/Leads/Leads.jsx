@@ -9,6 +9,7 @@ import CreateLead from "./CreateLead";
 import EditLead from "./EditLead";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const Leads = () => {
   const navigate = useNavigate();
@@ -178,73 +179,69 @@ const Leads = () => {
                 </tr>
               </thead>
               <tbody>
-                  {leads.map((lead) => (
-                    <tr key={lead.id}>
-                      <td>
-                        <input type="checkbox" className="cb" />
-                      </td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-blue">{lead.full_name ? lead.full_name.charAt(0).toUpperCase() : "?"}</div>
+                  {leads.map((lead, index) => (
+                      <tr key={lead.id}>
+                        <td>
+                          <input type="checkbox" className="cb" />
+                        </td>
+                        <td>
+                          <div className="member-cell">
+                            <div className="av av-blue">{lead.full_name ? lead.full_name.charAt(0).toUpperCase() : "?"}</div>
+                            <div>
+                              <button className="m-name">{lead.full_name}</button>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
                           <div>
-                            <button className="m-name">{lead.full_name}</button>
+                            <div className="c-email">{lead.email || "—"}</div>
+                            <div className="c-phone">{lead.phone || "—"}</div>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div>
-                          <div className="c-email">{lead.email || "—"}</div>
-                          <div className="c-phone">{lead.phone || "—"}</div>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="gym-cell">
-                          {lead.gym_name || "-"} {lead.branch_name ? `· ${lead.branch_name}` : ""}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="badge b-active">{lead.status}</span>
-                      </td>
-                      <td>
-                         <div className="c-email muted">{lead.source || "—"}</div>
-                      </td>
-                      <td>
-                        <div className="row-actions">
-                          <div className="action-menu-container">
-                            <button 
-                              className="ra-btn"
-                              onClick={() => toggleDropdown(lead.id)}
+                        </td>
+                        <td>
+                          <span className="gym-cell">
+                            {lead.gym_name || "-"} {lead.branch_name ? `· ${lead.branch_name}` : ""}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="badge b-active">{lead.status}</span>
+                        </td>
+                        <td>
+                           <div className="c-email muted">{lead.source || "—"}</div>
+                        </td>
+                        <td>
+                          <ActionMenu
+                            isOpen={activeDropdownId === lead.id}
+                            onToggle={() => toggleDropdown(lead.id)}
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={leads.length}
+                          >
+                            <ActionMenuItem
+                              icon={Pencil}
+                              onClick={() => {
+                                setSelectedLead(lead);
+                                setIsEditModalOpen(true);
+                                setActiveDropdownId(null);
+                              }}
                             >
-                              ⋮
-                            </button>
-                            {activeDropdownId === lead.id && (
-                              <div className="action-dropdown-menu">
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    setSelectedLead(lead);
-                                    setIsEditModalOpen(true);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Pencil size={14} /> Edit
-                                </button>
-                                <button
-                                  className="dropdown-item delete"
-                                  onClick={() => {
-                                    handleDeleteClick(lead.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Trash2 size={14} /> Delete
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                              Edit
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleDeleteClick(lead.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    ))}
               </tbody>
             </table>
           </div>
