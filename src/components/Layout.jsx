@@ -2,7 +2,7 @@ import { useState, useEffect, useContext, useRef } from "react";
 import api from "../api/axios";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check, RotateCw } from "lucide-react";
+import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check, RotateCw, Lock, Sliders, Building, Building2, CreditCard, UserCog } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
@@ -15,7 +15,7 @@ const Layout = () => {
 
   const { user, logout, setUser } = useContext(AuthContext);
   const { isModuleEnabled } = usePermissions();
-  const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch, theme, setTheme } = useContext(AppContext);
+  const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch, theme, setTheme, masterConfigs } = useContext(AppContext);
 
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -240,12 +240,29 @@ const Layout = () => {
     logout();
   };
 
-  // Filter sidebar items based on subscription level and required role
-  const filteredSidebar = sidebarConfig.reduce((acc, item) => {
-    const isSystemAdmin = user?.role?.name === "system-admin";
+  // Filter sidebar items based on subscription level, required role, and master settings
+  const isSystemAdmin = user?.role?.name === "system-admin" || user?.role_name === "system-admin";
+  const filteredSidebar = sidebarConfig.reduce((acc, rawItem) => {
+    let item = { ...rawItem };
 
     // If item requires a specific role (e.g. system-admin), enforce it unless user has that role
     if (item.required_role && item.required_role !== user?.role?.name && !isSystemAdmin) {
+      return acc;
+    }
+
+    // Rename "System Administration" heading to "Masters" for System Admin
+    if (item.type === "heading" && (item.text === "System Administration" || item.text === "Masters")) {
+      if (!isSystemAdmin) return acc;
+      acc.push({ ...item, text: "Masters" });
+      acc.push({
+        id: "master-settings-link",
+        type: "link",
+        path: "/settings?tab=masters",
+        icon: "Sliders",
+        text: "Master Settings",
+        plan: "Starter",
+        required_role: "system-admin"
+      });
       return acc;
     }
 
@@ -258,14 +275,29 @@ const Layout = () => {
       }
 
       const itemLevel = planLevels[item.plan] || 1;
+      const isPlanFilterActive = masterConfigs?.plan_sidebar_visibility !== false;
 
-      // ONLY system-admin bypasses plan restrictions. All other roles follow gym's subscription level
-      if (isSystemAdmin || itemLevel <= subscription_type) {
+      // 1. Plan-Based Sidebar Visibility:
+      // When enabled: only modules with itemLevel <= subscription_type (or system-admin) are shown.
+      // When disabled: plan restrictions are bypassed and all modules are shown!
+      if (!isPlanFilterActive || isSystemAdmin || itemLevel <= subscription_type) {
         acc.push(item);
       }
     }
     return acc;
   }, []);
+
+  // Ensure Masters section is present for System Admin even if not in backend sidebarConfig
+  if (isSystemAdmin && !filteredSidebar.some(i => i.text === "Masters")) {
+    filteredSidebar.push(
+      { type: "heading", text: "Masters" },
+      { id: "master-settings-link", type: "link", path: "/settings?tab=masters", icon: "Sliders", text: "Master Settings", required_role: "system-admin" },
+      { id: "master-gyms-link", type: "link", path: "/gyms", icon: "Building", text: "Gyms", required_role: "system-admin" },
+      { id: "master-branches-link", type: "link", path: "/branches", icon: "Building2", text: "Branches", required_role: "system-admin" },
+      { id: "master-users-link", type: "link", path: "/users", icon: "UserCog", text: "Manage Users", required_role: "system-admin" },
+      { id: "master-billing-link", type: "link", path: "/billing-plans", icon: "CreditCard", text: "Billing Plans", required_role: "system-admin" }
+    );
+  }
 
   // Prune headings with no visible links under them
   const visibleSidebar = [];
@@ -345,11 +377,17 @@ const Layout = () => {
                 );
               }
 
+              const isTabMasters = location.pathname === "/settings" && (location.search.includes("tab=masters") || location.search.includes("section=masters"));
+              const isItemActive = item.path === "/settings?tab=masters"
+                ? isTabMasters
+                : item.path === "/settings"
+                  ? (location.pathname === "/settings" && !isTabMasters)
+                  : (location.pathname === item.path || (location.pathname.startsWith(item.path + '/') && item.path !== '/'));
+
               return (
                 <button
                   key={index}
-                  className={`nav-item ${location.pathname === item.path || location.pathname.startsWith(item.path + '/') ? "active" : ""
-                    }`}
+                  className={`nav-item ${isItemActive ? "active" : ""}`}
                   onClick={() => {
                     navigate(item.path);
                     if (typeof window !== "undefined" && window.innerWidth <= 768) {
@@ -601,9 +639,11 @@ const Layout = () => {
           </div>
 
           <div className="topbar-right">
-            <button className="icon-btn" title="Quick Add" onClick={() => setIsQuickAddModalOpen(true)}>
-              <i className="fa-solid fa-plus"></i>
-            </button>
+            {masterConfigs?.quick_navigation !== false && (
+              <button className="icon-btn" title="Quick Navigation" onClick={() => setIsQuickAddModalOpen(true)}>
+                <i className="fa-solid fa-plus"></i>
+              </button>
+            )}
 
             <div className="profile-dropdown-container" ref={notificationMenuRef}>
               <button
@@ -765,48 +805,57 @@ const Layout = () => {
                           <span className="theme-label">Light</span>
                         </button>
 
-                        <button
-                          type="button"
-                          className={`theme-option ${theme === 'dark' ? 'selected' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTheme('dark');
-                            setIsThemeFlyoutOpen(false);
-                            setProfileMenuOpen(false);
-                          }}
-                        >
-                          <div className="theme-radio">
-                            <span className={`radio-dot ${theme === 'dark' ? 'checked' : ''}`}></span>
-                          </div>
-                          <div className="theme-preview dark-preview">
-                            <div className="preview-header"></div>
-                            <div className="preview-lines">
-                              <span></span>
-                              <span></span>
-                            </div>
-                          </div>
-                          <span className="theme-label">Dark</span>
-                        </button>
+                        {masterConfigs?.dark_theme !== false ? (
+                          <>
+                            <button
+                              type="button"
+                              className={`theme-option ${theme === 'dark' ? 'selected' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTheme('dark');
+                                setIsThemeFlyoutOpen(false);
+                                setProfileMenuOpen(false);
+                              }}
+                            >
+                              <div className="theme-radio">
+                                <span className={`radio-dot ${theme === 'dark' ? 'checked' : ''}`}></span>
+                              </div>
+                              <div className="theme-preview dark-preview">
+                                <div className="preview-header"></div>
+                                <div className="preview-lines">
+                                  <span></span>
+                                  <span></span>
+                                </div>
+                              </div>
+                              <span className="theme-label">Dark</span>
+                            </button>
 
-                        <button
-                          type="button"
-                          className={`theme-option ${theme === 'system' ? 'selected' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTheme('system');
-                            setIsThemeFlyoutOpen(false);
-                            setProfileMenuOpen(false);
-                          }}
-                        >
-                          <div className="theme-radio">
-                            <span className={`radio-dot ${theme === 'system' ? 'checked' : ''}`}></span>
+                            <button
+                              type="button"
+                              className={`theme-option ${theme === 'system' ? 'selected' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTheme('system');
+                                setIsThemeFlyoutOpen(false);
+                                setProfileMenuOpen(false);
+                              }}
+                            >
+                              <div className="theme-radio">
+                                <span className={`radio-dot ${theme === 'system' ? 'checked' : ''}`}></span>
+                              </div>
+                              <div className="theme-preview match-browser-preview">
+                                <div className="split-left"></div>
+                                <div className="split-right"></div>
+                              </div>
+                              <span className="theme-label">Match browser</span>
+                            </button>
+                          </>
+                        ) : (
+                          <div style={{ padding: "8px 12px", fontSize: "11px", color: "#64748b", borderTop: "1px solid var(--border-subtle, #e2e8f0)", marginTop: "4px" }}>
+                            <Lock size={11} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} />
+                            <span>Dark theme disabled by System Admin</span>
                           </div>
-                          <div className="theme-preview match-browser-preview">
-                            <div className="split-left"></div>
-                            <div className="split-right"></div>
-                          </div>
-                          <span className="theme-label">Match browser</span>
-                        </button>
+                        )}
                       </div>
                     )}
                   </div>

@@ -23,6 +23,7 @@ import Leads from "../pages/Leads/Leads";
 import DummyPage from "../pages/DummyPage/DummyPage";
 import Expenses from "../pages/Expenses/Expenses";
 import BillingPlans from "../pages/BillingPlans/BillingPlans";
+import Messages from "../pages/Messages/Messages";
 
 const ProtectedRoute = ({ children }) => {
   const { user, isLoading } = useContext(AuthContext);
@@ -78,6 +79,7 @@ const AppRoutes = () => {
               <Route path="/face-fingerprint" element={<DummyPage title="Face & Fingerprint" />} />
               <Route path="/equipment" element={<DummyPage title="Equipment" />} />
               <Route path="/achievements" element={<Achievements />} />
+              <Route path="/messages" element={<Messages />} />
               <Route path="/reviews" element={<DummyPage title="Reviews" />} />
               <Route path="/billing-invoices" element={<DummyPage title="Billing & invoices" />} />
               <Route path="/coupons-referrals" element={<DummyPage title="Coupons & referrals" />} />

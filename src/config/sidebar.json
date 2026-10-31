@@ -16,6 +16,7 @@
   { "type": "link", "path": "/equipment", "icon": "🏋️", "text": "Equipment", "plan": "Pro" },
   { "type": "heading", "text": "Engagement" },
   { "type": "link", "path": "/achievements", "icon": "🏆", "text": "Achievements", "plan": "Starter" },
+  { "type": "link", "path": "/messages", "icon": "📢", "text": "Messages", "plan": "Starter" },
   { "type": "link", "path": "/reviews", "icon": "⭐", "text": "Reviews", "plan": "Pro" },
   { "type": "heading", "text": "Finance & Admin" },
   { "type": "link", "path": "/billing-invoices", "icon": "🧾", "text": "Billing & invoices", "plan": "Pro" },

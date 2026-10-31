@@ -10,6 +10,14 @@ export const ActionMenuItem = ({
   disabled = false,
   ...props
 }) => {
+  const renderIcon = () => {
+    if (!Icon) return null;
+    if (React.isValidElement(Icon)) return Icon;
+    if (typeof Icon === "string") return <i className={Icon}></i>;
+    const IconComponent = Icon;
+    return <IconComponent size={15} />;
+  };
+
   return (
     <button
       type="button"
@@ -18,7 +26,7 @@ export const ActionMenuItem = ({
       disabled={disabled}
       {...props}
     >
-      {Icon && (typeof Icon === "function" ? <Icon size={15} /> : Icon)}
+      {renderIcon()}
       <span>{children}</span>
     </button>
   );
@@ -91,7 +99,17 @@ export const ActionMenu = ({
             onToggle(e);
           }}
         >
-          {triggerIcon || <i className="fa-solid fa-ellipsis-vertical"></i>}
+          {triggerIcon ? (
+            React.isValidElement(triggerIcon) ? (
+              triggerIcon
+            ) : typeof triggerIcon === "string" ? (
+              <i className={triggerIcon}></i>
+            ) : (
+              React.createElement(triggerIcon, { size: 16 })
+            )
+          ) : (
+            <i className="fa-solid fa-ellipsis-vertical"></i>
+          )}
         </button>
       )}
 

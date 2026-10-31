@@ -1,575 +1,291 @@
-import React, { useState, useEffect, useMemo, useRef, useContext, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import api from "../../api/axios";
-import { AuthContext } from "../../context/AuthContext";
-import { AppContext } from "../../context/AppContext";
-import { usePermissions } from "../../context/PermissionContext";
+import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import api from '../../api/axios';
+import { AuthContext } from '../../context/AuthContext';
+import { AppContext } from '../../context/AppContext';
+import { usePermissions } from '../../context/PermissionContext';
 import {
-  Building2,
-  Users,
-  CreditCard,
-  Calendar,
-  Sparkles,
-  Dumbbell,
-  Receipt,
+  ChevronRight,
+  ChevronDown,
   Search,
-  Check,
   X,
   Plus,
+  ArrowLeft,
+  Check,
+  AlertCircle,
+  CheckCircle2,
   Edit2,
   Trash2,
-  ChevronDown,
-  ChevronRight,
-  CheckCircle2,
-  AlertCircle,
-  Save,
-  ShieldCheck,
-  Bell,
-  ArrowLeft,
-  Globe,
-  RotateCcw,
-  Clock,
-  Database,
-  Layers,
+  Shield,
+  Users,
   Settings as SettingsIcon,
+  HelpCircle,
+  Building,
+  CreditCard,
   Sliders,
-  DollarSign
+  Database,
+  Lock,
+  UserPlus,
+  Moon,
+  ShieldAlert,
+  Layers
 } from 'lucide-react';
 import './Settings.css';
 
-// Master Modules definition with Plan Tiers
-const MODULE_CONFIGS = [
+// Matrix Permissions Schema exactly as Screenshot 2
+const PERMISSION_SECTIONS = [
   {
-    id: 'members',
-    name: 'Members',
-    plan: 'Starter',
-    icon: Users,
-    desc: 'Member registration, profile details, memberships & status',
-    actions: [
-      { key: 'members:view', label: 'Allow View Members Directory' },
-      { key: 'members:add', label: 'Allow Add / Register New Members' },
-      { key: 'members:edit', label: 'Allow Edit Member Profiles' },
-      { key: 'members:delete', label: 'Allow Delete / Deactivate Members' },
-      { key: 'members:duplicate', label: 'Allow Duplicate Members' }
+    id: 'contacts',
+    title: 'Contacts',
+    rows: [
+      {
+        id: 'customers',
+        label: 'Customers',
+        hasAssignOwner: true,
+        subOptions: [
+          {
+            id: 'assigned_customers_only',
+            label: 'Allow users to handle the data and transactions for assigned customers only.'
+          }
+        ]
+      },
+      {
+        id: 'vendors',
+        label: 'Vendors',
+        hasAssignOwner: false,
+        subOptions: [
+          {
+            id: 'view_vendor_bank',
+            label: 'View Vendor Bank Account'
+          },
+          {
+            id: 'manage_vendor_bank',
+            label: 'Manage Vendor Bank Account'
+          }
+        ]
+      }
     ]
   },
   {
-    id: 'staff',
-    name: 'Staff & Trainers',
-    plan: 'Growth',
-    icon: Building2,
-    desc: 'Employee directory, trainers, designations & roles',
-    actions: [
-      { key: 'staff:view', label: 'Allow View Staff Directory' },
-      { key: 'staff:add', label: 'Allow Add / Hire New Staff' },
-      { key: 'staff:edit', label: 'Allow Edit Staff Records' },
-      { key: 'staff:delete', label: 'Allow Delete Staff Accounts' }
+    id: 'items',
+    title: 'Items',
+    rows: [
+      {
+        id: 'items_plans',
+        label: 'Items / Plans',
+        hasAssignOwner: true,
+        subOptions: [
+          {
+            id: 'adjust_inventory_prices',
+            label: 'Allow price override and custom discounting on membership plans'
+          }
+        ]
+      }
     ]
   },
   {
-    id: 'attendance',
-    name: 'Attendance & Access',
-    plan: 'Starter',
-    icon: Calendar,
-    desc: 'Check-in logs, biometric turnstiles, QR scans & bulk attendance',
-    actions: [
-      { key: 'attendance:view', label: 'Allow View Attendance Logs' },
-      { key: 'attendance:checkin', label: 'Allow Manual Check-in / Out' },
-      { key: 'attendance:biometric', label: 'Allow Biometric Device Control' }
+    id: 'operations',
+    title: 'Operations & Attendance',
+    rows: [
+      {
+        id: 'attendance_checkin',
+        label: 'Attendance & Access',
+        hasAssignOwner: false,
+        subOptions: [
+          {
+            id: 'override_biometric',
+            label: 'Biometric Turnstile & Check-in Override'
+          }
+        ]
+      }
     ]
   },
   {
-    id: 'payments',
-    name: 'Payments & Billing',
-    plan: 'Starter',
-    icon: CreditCard,
-    desc: 'Fee collections, receipts, invoice generation & refunds',
-    actions: [
-      { key: 'payments:view', label: 'Allow View Financial Ledgers' },
-      { key: 'payments:collect', label: 'Allow Collect Payments' },
-      { key: 'payments:refund', label: 'Allow Refund Transactions' }
+    id: 'sales_invoices',
+    title: 'Sales & Invoices',
+    rows: [
+      {
+        id: 'invoices_payments',
+        label: 'Invoices & Payments',
+        hasAssignOwner: true,
+        subOptions: [
+          {
+            id: 'process_refunds',
+            label: 'Process refunds and fee adjustments'
+          },
+          {
+            id: 'apply_staff_discounts',
+            label: 'Apply custom discounts to membership invoices'
+          }
+        ]
+      }
     ]
   },
   {
-    id: 'leads',
-    name: 'Leads & CRM',
-    plan: 'Growth',
-    icon: Clock,
-    desc: 'Prospect management, inquiries, trials & conversion pipeline',
-    actions: [
-      { key: 'leads:view', label: 'Allow View Leads Pipeline' },
-      { key: 'leads:add', label: 'Allow Add New Inquiries' },
-      { key: 'leads:convert', label: 'Allow Convert Lead to Member' }
-    ]
-  },
-  {
-    id: 'plans',
-    name: 'Membership Plans',
-    plan: 'Starter',
-    icon: CreditCard,
-    desc: 'Package durations, pricing tiers, admission fees & renewals',
-    actions: [
-      { key: 'plans:view', label: 'Allow View Membership Packages' },
-      { key: 'plans:add', label: 'Allow Create New Plan' },
-      { key: 'plans:edit', label: 'Allow Edit Plans & Pricing' }
-    ]
-  },
-  {
-    id: 'lockers',
-    name: 'Locker Management',
-    plan: 'Pro',
-    icon: Layers,
-    desc: 'Cabinet assignment, keys, deposits & locker renewals',
-    actions: [
-      { key: 'lockers:view', label: 'Allow View Lockers Grid' },
-      { key: 'lockers:assign', label: 'Allow Assign Locker to Member' }
-    ]
-  },
-  {
-    id: 'store',
-    name: 'POS & Pro Shop',
-    plan: 'Pro',
-    icon: Receipt,
-    desc: 'Supplements, beverages, gym merchandise & checkout billing',
-    actions: [
-      { key: 'store:view', label: 'Allow View Store Items' },
-      { key: 'store:sell', label: 'Allow Process Store Sales' }
-    ]
-  },
-  {
-    id: 'workout',
-    name: 'Workout & Diet',
-    plan: 'Enterprise',
-    icon: Dumbbell,
-    desc: 'Exercise schedules, nutrition macros, BMI & AI recommendations',
-    actions: [
-      { key: 'workout:view', label: 'Allow View Workout Templates' },
-      { key: 'workout:create', label: 'Allow Generate Fitness Plans' }
+    id: 'reports',
+    title: 'Reports & Analytics',
+    rows: [
+      {
+        id: 'reports_dashboards',
+        label: 'Reports',
+        hasAssignOwner: false,
+        subOptions: [
+          {
+            id: 'export_financial_reports',
+            label: 'Export financial ledgers and tax reports to CSV / Excel'
+          }
+        ]
+      }
     ]
   }
 ];
 
-const INITIAL_ROLES = [
-  { id: 'admin', name: 'Admin', desc: 'Full gym management & administrator access', userCount: 2, isSystem: true },
-  { id: 'front-desk', name: 'Staff / Front Desk', desc: 'Front desk reception, member registration & operations', userCount: 4, isSystem: false },
-  { id: 'trainer', name: 'Trainer', desc: 'Fitness trainer with workout & diet generation access', userCount: 5, isSystem: false },
-  { id: 'accountant', name: 'Accountant', desc: 'Finance officer with billing, dues & reports access', userCount: 1, isSystem: false },
-  { id: 'super-admin', name: 'Super Admin', desc: 'System Super Administrator', userCount: 1, isSystem: true }
-];
+// Helper to construct initial matrix state for a role
+const buildRolePermissions = (roleName) => {
+  const isAllAccess = ['admin', 'Admin', 'super-admin', 'system-admin'].includes(roleName);
+  const matrix = {};
 
-// Screenshot 1: Platform Settings Hub Cards (Applies to all gyms)
-const PLATFORM_SETTINGS_CARDS = [
-  {
-    id: 'organization',
-    title: 'Organization',
-    subtitle: 'Company identity and look.',
-    icon: Building2,
-    colorClass: 'icon-blue',
-    section: 'gym_profile',
-    links: [
-      { id: 'profile', label: 'Company profile', section: 'gym_profile', subItem: 'details' },
-      { id: 'branding', label: 'Branding / white-label', section: 'gym_profile', subItem: 'branding' },
-      { id: 'custom_domain', label: 'Custom domain', section: 'gym_profile', subItem: 'domain' },
-      { id: 'languages', label: 'Languages & time zones', section: 'gym_profile', subItem: 'timezone' }
-    ]
-  },
-  {
-    id: 'gyms_branches',
-    title: 'Gyms & Branches',
-    subtitle: 'Every gym on the platform.',
-    icon: Layers,
-    colorClass: 'icon-orange',
-    section: 'modules',
-    links: [
-      { id: 'all_gyms', label: 'All gyms', action: 'navigate_gyms' },
-      { id: 'gym_templates', label: 'Gym templates', section: 'gym_profile', subItem: 'details' },
-      { id: 'feature_toggles', label: 'Feature toggles per gym', section: 'modules', subItem: 'all_modules' },
-      { id: 'data_migration', label: 'Data migration', section: 'data', subItem: 'import_export' }
-    ]
-  },
-  {
-    id: 'subscription_billing',
-    title: 'Subscription & Billing',
-    subtitle: 'SaaS plans and usage.',
-    icon: CreditCard,
-    colorClass: 'icon-green',
-    section: 'billing',
-    links: [
-      { id: 'plans_limits', label: 'Plans & limits', section: 'memberships', subItem: 'plans' },
-      { id: 'invoices', label: 'Invoices', section: 'billing', subItem: 'invoicing' },
-      { id: 'usage', label: 'Usage', section: 'billing', subItem: 'reminders' }
-    ]
-  },
-  {
-    id: 'users_access',
-    title: 'Users & Access',
-    subtitle: 'Who can sign in.',
-    icon: Users,
-    colorClass: 'icon-amber',
-    section: 'users_roles',
-    links: [
-      { id: 'platform_admins', label: 'Platform admins', section: 'users_roles', subItem: 'staff' },
-      { id: 'gym_owners', label: 'Gym owners', section: 'users_roles', subItem: 'staff' },
-      { id: 'role_templates', label: 'Role templates', section: 'users_roles', subItem: 'roles' },
-      { id: 'login_policy', label: 'Login policy (2FA, SSO)', section: 'users_roles', subItem: 'roles' }
-    ]
-  },
-  {
-    id: 'global_config',
-    title: 'Global Configuration',
-    subtitle: 'Defaults gyms inherit.',
-    icon: CheckCircle2,
-    colorClass: 'icon-purple',
-    section: 'gym_profile',
-    links: [
-      { id: 'currencies', label: 'Currencies', section: 'gym_profile', subItem: 'details' },
-      { id: 'taxes', label: 'Taxes (GST)', section: 'gym_profile', subItem: 'details' },
-      { id: 'payment_gateways', label: 'Payment gateways', section: 'billing', subItem: 'gateways' },
-      { id: 'default_templates', label: 'Default templates', section: 'communication', subItem: 'templates' }
-    ]
-  },
-  {
-    id: 'integrations_api',
-    title: 'Integrations & API',
-    subtitle: 'Connect outside services.',
-    icon: Plus,
-    colorClass: 'icon-cyan',
-    section: 'communication',
-    links: [
-      { id: 'sms_email', label: 'SMS / Email / WhatsApp', section: 'communication', subItem: 'templates' },
-      { id: 'api_keys', label: 'API keys', section: 'communication', subItem: 'preferences' },
-      { id: 'webhooks', label: 'Webhooks', section: 'communication', subItem: 'preferences' },
-      { id: 'biometrics', label: 'Biometric vendors', section: 'attendance', subItem: 'turnstiles' }
-    ]
-  },
-  {
-    id: 'security_compliance',
-    title: 'Security & Compliance',
-    subtitle: 'Protect and audit.',
-    icon: ShieldCheck,
-    colorClass: 'icon-blue',
-    section: 'users_roles',
-    links: [
-      { id: 'audit_logs', label: 'Audit logs', section: 'users_roles', subItem: 'roles' },
-      { id: 'data_retention', label: 'Data retention', section: 'data', subItem: 'backup' },
-      { id: 'backups', label: 'Backups', section: 'data', subItem: 'backup' },
-      { id: 'privacy', label: 'Privacy & consent', section: 'data', subItem: 'danger' }
-    ]
-  },
-  {
-    id: 'system',
-    title: 'System',
-    subtitle: 'Platform health.',
-    icon: Clock,
-    colorClass: 'icon-red',
-    section: 'modules',
-    links: [
-      { id: 'notifications', label: 'Notifications', action: 'navigate_notifications' },
-      { id: 'maintenance', label: 'Maintenance mode', section: 'modules', subItem: 'all_modules' },
-      { id: 'activity_logs', label: 'Activity logs', section: 'users_roles', subItem: 'roles' }
-    ]
+  PERMISSION_SECTIONS.forEach((section) => {
+    section.rows.forEach((row) => {
+      matrix[row.id] = {
+        full: isAllAccess,
+        view: isAllAccess,
+        create: isAllAccess,
+        edit: isAllAccess,
+        delete: isAllAccess,
+        assign_owner: row.hasAssignOwner ? isAllAccess : false,
+        subOptions: {}
+      };
+
+      if (row.subOptions) {
+        row.subOptions.forEach((sub) => {
+          // For vendors bank accounts in screenshot 2, Admin has them checked
+          if (row.id === 'vendors' && (sub.id === 'view_vendor_bank' || sub.id === 'manage_vendor_bank')) {
+            matrix[row.id].subOptions[sub.id] = isAllAccess;
+          } else {
+            matrix[row.id].subOptions[sub.id] = false;
+          }
+        });
+      }
+    });
+  });
+
+  // Customize for staff or accountant defaults
+  if (roleName === 'Staff') {
+    if (matrix['customers']) {
+      matrix['customers'] = { full: true, view: true, create: true, edit: true, delete: false, assign_owner: true, subOptions: { assigned_customers_only: false } };
+    }
+    if (matrix['reports_dashboards']) {
+      matrix['reports_dashboards'] = { full: false, view: false, create: false, edit: false, delete: false, assign_owner: false, subOptions: {} };
+    }
+  } else if (roleName === 'Staff (Assigned Customers Only)') {
+    if (matrix['customers']) {
+      matrix['customers'] = { full: false, view: true, create: true, edit: true, delete: false, assign_owner: false, subOptions: { assigned_customers_only: true } };
+    }
   }
-];
 
-// Screenshot 2: Gym Settings Hub Cards (Manage specific gym)
-const GYM_SETTINGS_CARDS = [
-  {
-    id: 'gym_profile',
-    title: 'Gym Profile',
-    subtitle: 'Details, hours, branches.',
-    icon: Building2,
-    colorClass: 'icon-blue',
-    section: 'gym_profile',
-    links: [
-      { id: 'details', label: 'Details', section: 'gym_profile', subItem: 'details' },
-      { id: 'hours', label: 'Working hours & holidays', section: 'gym_profile', subItem: 'hours' },
-      { id: 'branches', label: 'Branches', action: 'navigate_branches' }
-    ]
-  },
-  {
-    id: 'users_roles',
-    title: 'Users & Roles',
-    subtitle: 'Staff and permissions.',
-    icon: Users,
-    colorClass: 'icon-orange',
-    section: 'users_roles',
-    links: [
-      { id: 'staff', label: 'Staff', section: 'users_roles', subItem: 'staff' },
-      { id: 'trainers', label: 'Trainers', section: 'users_roles', subItem: 'trainers' },
-      { id: 'roles_permissions', label: 'Roles & permissions', section: 'users_roles', subItem: 'roles' }
-    ]
-  },
-  {
-    id: 'memberships',
-    title: 'Memberships',
-    subtitle: 'Plans, fees and rules.',
-    icon: CreditCard,
-    colorClass: 'icon-green',
-    section: 'memberships',
-    links: [
-      { id: 'plans_packages', label: 'Plans & packages', section: 'memberships', subItem: 'plans' },
-      { id: 'freeze_rules', label: 'Freeze / transfer rules', section: 'memberships', subItem: 'freeze' },
-      { id: 'discounts', label: 'Discounts & coupons', section: 'memberships', subItem: 'discounts' }
-    ]
-  },
-  {
-    id: 'classes_scheduling',
-    title: 'Classes & Scheduling',
-    subtitle: 'Timetable and booking.',
-    icon: Calendar,
-    colorClass: 'icon-amber',
-    section: 'classes',
-    links: [
-      { id: 'class_types', label: 'Class types', section: 'classes', subItem: 'class_types' },
-      { id: 'rooms', label: 'Rooms & equipment', section: 'classes', subItem: 'rooms' },
-      { id: 'booking_rules', label: 'Booking rules', section: 'classes', subItem: 'booking_rules' }
-    ]
-  },
-  {
-    id: 'attendance_access',
-    title: 'Attendance & Access',
-    subtitle: 'Check-in and entry.',
-    icon: CheckCircle2,
-    colorClass: 'icon-purple',
-    section: 'attendance',
-    links: [
-      { id: 'checkin_methods', label: 'Check-in methods', section: 'attendance', subItem: 'methods' },
-      { id: 'turnstile_rules', label: 'Turnstile rules', section: 'attendance', subItem: 'turnstiles' },
-      { id: 'noshow_rules', label: 'No-show rules', section: 'attendance', subItem: 'noshow' }
-    ]
-  },
-  {
-    id: 'billing_payments',
-    title: 'Billing & Payments',
-    subtitle: 'Collect and remind.',
-    icon: Plus,
-    colorClass: 'icon-cyan',
-    section: 'billing',
-    links: [
-      { id: 'gateways', label: 'Gateways', section: 'billing', subItem: 'gateways' },
-      { id: 'invoice_numbering', label: 'Invoice numbering', section: 'billing', subItem: 'invoicing' },
-      { id: 'payment_reminders', label: 'Payment reminders', section: 'billing', subItem: 'reminders' }
-    ]
-  },
-  {
-    id: 'communication',
-    title: 'Communication',
-    subtitle: 'Templates and alerts.',
-    icon: Bell,
-    colorClass: 'icon-blue',
-    section: 'communication',
-    links: [
-      { id: 'email_sms', label: 'Email / SMS / WhatsApp', section: 'communication', subItem: 'templates' },
-      { id: 'renewal_reminders', label: 'Renewal reminders', section: 'communication', subItem: 'renewals' },
-      { id: 'preferences', label: 'Preferences', section: 'communication', subItem: 'preferences' }
-    ]
-  },
-  {
-    id: 'leads_crm',
-    title: 'Leads & CRM',
-    subtitle: 'Enquiries to members.',
-    icon: Clock,
-    colorClass: 'icon-red',
-    section: 'leads',
-    links: [
-      { id: 'lead_sources', label: 'Lead sources', section: 'leads', subItem: 'sources' },
-      { id: 'pipeline_stages', label: 'Pipeline stages', section: 'leads', subItem: 'stages' },
-      { id: 'trial_passes', label: 'Trial passes', section: 'leads', subItem: 'trials' }
-    ]
-  },
-  {
-    id: 'member_app',
-    title: 'Member App',
-    badge: 'Upgrade',
-    subtitle: 'What members see.',
-    icon: Dumbbell,
-    colorClass: 'icon-green',
-    section: 'member_app',
-    links: [
-      { id: 'app_branding', label: 'App branding', section: 'member_app', subItem: 'branding' },
-      { id: 'online_joining', label: 'Online joining form', section: 'member_app', subItem: 'joining' }
-    ]
-  },
-  {
-    id: 'store_lockers',
-    title: 'Store & Lockers',
-    badge: 'Upgrade',
-    subtitle: 'POS and rentals.',
-    icon: Receipt,
-    colorClass: 'icon-orange',
-    section: 'store',
-    links: [
-      { id: 'products', label: 'Products', section: 'store', subItem: 'products' },
-      { id: 'locker_rules', label: 'Locker rules', section: 'store', subItem: 'lockers' }
-    ]
-  },
-  {
-    id: 'automation',
-    title: 'Automation',
-    subtitle: 'Workflows and fields.',
-    icon: Sparkles,
-    colorClass: 'icon-purple',
-    section: 'automation',
-    links: [
-      { id: 'workflows', label: 'Workflows', section: 'automation', subItem: 'workflows' },
-      { id: 'custom_fields', label: 'Custom fields', section: 'automation', subItem: 'fields' },
-      { id: 'webhooks', label: 'Webhooks', section: 'automation', subItem: 'webhooks' }
-    ]
-  },
-  {
-    id: 'data',
-    title: 'Data',
-    subtitle: 'Import, export, backup.',
-    icon: Database,
-    colorClass: 'icon-cyan',
-    section: 'data',
-    links: [
-      { id: 'import_export', label: 'Import / export', section: 'data', subItem: 'import_export' },
-      { id: 'backup', label: 'Backup', section: 'data', subItem: 'backup' },
-      { id: 'danger_zone', label: 'Danger zone', section: 'data', subItem: 'danger' }
-    ]
-  }
-];
-
-// Screenshot 3 Sidebar Categories & Sub-items
-const DETAIL_SIDEBAR_NAV = [
-  {
-    id: 'gym_profile',
-    title: 'Gym Profile',
-    subItems: [
-      { id: 'details', label: 'Details' },
-      { id: 'hours', label: 'Working hours & holidays' },
-      { id: 'branches', label: 'Branches' }
-    ]
-  },
-  {
-    id: 'users_roles',
-    title: 'Users & Roles',
-    subItems: [
-      { id: 'staff', label: 'Staff' },
-      { id: 'trainers', label: 'Trainers' },
-      { id: 'roles', label: 'Roles & permissions' }
-    ]
-  },
-  {
-    id: 'memberships',
-    title: 'Memberships',
-    subItems: [
-      { id: 'plans', label: 'Plans & packages' },
-      { id: 'freeze', label: 'Freeze / transfer rules' },
-      { id: 'discounts', label: 'Discounts & coupons' }
-    ]
-  },
-  {
-    id: 'classes',
-    title: 'Classes & Scheduling',
-    subItems: [
-      { id: 'class_types', label: 'Class types' },
-      { id: 'rooms', label: 'Rooms & equipment' },
-      { id: 'booking_rules', label: 'Booking rules' }
-    ]
-  },
-  {
-    id: 'attendance',
-    title: 'Attendance & Access',
-    subItems: [
-      { id: 'methods', label: 'Check-in methods' },
-      { id: 'turnstiles', label: 'Turnstile rules' },
-      { id: 'noshow', label: 'No-show rules' }
-    ]
-  },
-  {
-    id: 'billing',
-    title: 'Billing & Payments',
-    subItems: [
-      { id: 'gateways', label: 'Gateways' },
-      { id: 'invoicing', label: 'Invoice numbering' },
-      { id: 'reminders', label: 'Payment reminders' }
-    ]
-  },
-  {
-    id: 'communication',
-    title: 'Communication',
-    subItems: [
-      { id: 'templates', label: 'Email / SMS / WhatsApp' },
-      { id: 'renewals', label: 'Renewal reminders' },
-      { id: 'preferences', label: 'Preferences' }
-    ]
-  },
-  {
-    id: 'modules',
-    title: 'Feature Toggles',
-    subItems: [
-      { id: 'all_modules', label: 'Modules Switchboard' }
-    ]
-  }
-];
-
-// Screenshot 3 Initial Sample Plans (enriched with backend data)
-const SAMPLE_PLANS = [
-  { id: 'plan-1', name: 'Monthly', duration: '1 month', price: '₹1,500', taxBadge: 'Inherited tax', taxType: 'inherited', members: 312, isActive: true },
-  { id: 'plan-2', name: 'Quarterly', duration: '3 months', price: '₹4,000', taxBadge: 'Inherited tax', taxType: 'inherited', members: 204, isActive: true },
-  { id: 'plan-3', name: 'Annual', duration: '12 months', price: '₹12,000', taxBadge: 'Inherited tax', taxType: 'inherited', members: 148, isActive: true },
-  { id: 'plan-4', name: 'PT Pack – 12 sessions', duration: '60 days', price: '₹9,000', taxBadge: 'Override: 12% GST', taxType: 'override', members: 37, isActive: false }
-];
+  return matrix;
+};
 
 const Settings = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef(null);
 
-  // Auth & Gym Scope Context
   const { user } = useContext(AuthContext);
-  const { selectedGym, setSelectedGym } = useContext(AppContext) || {};
-  const isSystemAdmin = user?.role?.name === 'system-admin';
+  const { 
+    selectedGym, 
+    masterConfigs, 
+    updateMasterConfigs, 
+    refreshMasterConfigs,
+    theme,
+    setTheme
+  } = useContext(AppContext) || {};
 
-  // Scope: 'platform' (Screenshot 1) vs 'gym' (Screenshot 2)
-  const [settingScope, setSettingScope] = useState(() => {
-    return isSystemAdmin ? 'platform' : 'gym';
+  // Check if current user is System Admin
+  const isSystemAdmin = 
+    user?.role?.name === 'system-admin' || 
+    user?.role_name === 'system-admin' || 
+    user?.role === 'system-admin';
+
+  // Sidebar navigation state
+  // Groups: MASTERS (system-admin only), ORGANIZATION SETTINGS, MODULE SETTINGS
+  const [activeSection, setActiveSection] = useState('roles'); // 'roles' | 'users' | 'preferences' | 'masters' | other ids
+  const [expandedGroups, setExpandedGroups] = useState({
+    masters: true,
+    users_roles: true,
+    organization: false,
+    taxes: false,
+    setup: false,
+    customization: false,
+    automation: false,
+    general: false,
+    online_payments: false,
+    sales: false,
+    purchases: false,
+    custom_modules: false,
+    integrations: false
   });
 
-  // View Mode: 'hub' (Cards Grid) vs 'detail' (Screenshot 3 Sidebar + Table)
-  const [viewMode, setViewMode] = useState('hub');
+  // Current view in the main panel:
+  // 'roles-list' | 'role-edit' | 'users-list' | 'preferences' | 'masters-config' | generic
+  const [viewMode, setViewMode] = useState('roles-list');
 
-  // Currently active section & subItem in Detail View
-  const [activeSection, setActiveSection] = useState('memberships');
-  const [activeSubItem, setActiveSubItem] = useState('plans');
-
-  // Search input
+  // Search filter
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Target Gym scope (for multi-tenant)
-  const [activeGymId, setActiveGymId] = useState(() => {
-    if (isSystemAdmin) return selectedGym || '';
-    return user?.gym_id || selectedGym || '';
+  // Masters System Configurations State (Controlled strictly by System Admin)
+  const [localMastersForm, setLocalMastersForm] = useState({
+    plan_sidebar_visibility: true,
+    quick_navigation: true,
+    dark_theme: true
   });
-  const [gymList, setGymList] = useState([]);
-  const [currentGymDetails, setCurrentGymDetails] = useState(null);
-  const [isGymOverridden, setIsGymOverridden] = useState(false);
-  const [isSwitchGymModalOpen, setIsSwitchGymModalOpen] = useState(false);
+  const [isSavingMasters, setIsSavingMasters] = useState(false);
 
-  // Unsaved changes tracking (Screenshot 3 docked bar)
-  const [unsavedChangesCount, setUnsavedChangesCount] = useState(0);
+  useEffect(() => {
+    if (masterConfigs) {
+      setLocalMastersForm({
+        plan_sidebar_visibility: masterConfigs.plan_sidebar_visibility !== false,
+        quick_navigation: masterConfigs.quick_navigation !== false,
+        dark_theme: masterConfigs.dark_theme !== false
+      });
+    }
+  }, [masterConfigs]);
 
-  // Plans table state (Screenshot 3)
-  const [plansList, setPlansList] = useState(SAMPLE_PLANS);
-  const [isNewPlanModalOpen, setIsNewPlanModalOpen] = useState(false);
-  const [newPlanForm, setNewPlanForm] = useState({ name: '', duration: '1 month', price: '₹2,000', taxType: 'inherited' });
+  // Roles State (Loaded exclusively from DB table 'roles')
+  const [rolesList, setRolesList] = useState([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const [selectedRole, setSelectedRole] = useState(null);
+  const [isNewRole, setIsNewRole] = useState(false);
+  const [roleForm, setRoleForm] = useState({
+    name: '',
+    description: '',
+    is_accountant: false
+  });
+  const [matrixPermissions, setMatrixPermissions] = useState(() => buildRolePermissions('admin'));
+  const [expandedMorePermissions, setExpandedMorePermissions] = useState({});
 
-  // Permissions & Modules Context
-  const { refreshPermissions } = usePermissions();
-  const [localPermissions, setLocalPermissions] = useState({});
-  const [localModulesMap, setLocalModulesMap] = useState({});
-  const [isSaving, setIsSaving] = useState(false);
+  // Toast feedback
   const [toastMessage, setToastMessage] = useState({ type: '', text: '' });
 
-  // General Settings state
-  const [generalSettings, setGeneralSettings] = useState({
-    gymName: 'FitZone – Anna Nagar',
-    currency: 'INR',
-    taxRate: '18',
-    invoicePrefix: 'FZ-',
-    gymEmail: 'annanagar@fitzonegyms.com',
-    gymPhone: '+91 98401 23456'
+  // Users Management State (when 'users' tab is clicked)
+  const [usersList, setUsersList] = useState([]);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [userModalForm, setUserModalForm] = useState({
+    full_name: '',
+    email: '',
+    phone: '',
+    role_id: '',
+    password: ''
+  });
+
+  // User Preferences State
+  const [userPreferences, setUserPreferences] = useState({
+    landing_page: '/dashboard',
+    date_format: 'DD/MM/YYYY',
+    timezone: 'Asia/Kolkata (IST)',
+    email_notifications: true
   });
 
   // Keyboard shortcut listener for '/'
@@ -584,263 +300,358 @@ const Settings = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Load gym list for System Admin
+  // Show Toast Helper
+  const showToast = (type, text) => {
+    setToastMessage({ type, text });
+    setTimeout(() => {
+      setToastMessage({ type: '', text: '' });
+    }, 4000);
+  };
+
+  // Synchronize URL search params with active section (?tab=masters, ?tab=roles, etc.)
   useEffect(() => {
-    const loadGyms = async () => {
-      try {
-        const res = await api.get('/gyms');
-        const list = res.data?.data?.gyms || [];
-        setGymList(list);
-        if (list.length > 0 && !activeGymId && settingScope === 'gym') {
-          setActiveGymId(list[0].id);
-          setCurrentGymDetails(list[0]);
-        }
-      } catch (err) {
-        console.error('Failed to load gyms list', err);
+    const tab = searchParams.get('tab');
+    if (tab === 'masters') {
+      if (isSystemAdmin) {
+        setActiveSection('masters');
+        setViewMode('masters-config');
+      } else {
+        showToast('error', 'Access restricted: Only System Admin can view Masters configurations.');
+        setActiveSection('roles');
+        setViewMode('roles-list');
       }
-    };
-    if (isSystemAdmin) {
-      loadGyms();
+    } else if (tab === 'users') {
+      setActiveSection('users');
+      setViewMode('users-list');
+    } else if (tab === 'roles') {
+      setActiveSection('roles');
+      setViewMode('roles-list');
+    } else if (tab === 'preferences') {
+      setActiveSection('preferences');
+      setViewMode('preferences');
     }
-  }, [isSystemAdmin, settingScope]);
+  }, [searchParams, isSystemAdmin]);
 
-  // Load settings and plans for active scope
-  const loadSettingsForScope = useCallback(async (scopeGymId) => {
+  // Handle Save Master Configurations (System Admin)
+  const handleSaveMasterConfigs = async () => {
+    if (!isSystemAdmin) {
+      showToast('error', 'Access restricted: Only System Admin can manage Masters configurations.');
+      return;
+    }
     try {
-      const targetGym = isSystemAdmin
-        ? (settingScope === 'gym' ? (scopeGymId || (gymList[0]?.id || '')) : '')
-        : (user?.gym_id || selectedGym || '');
-      const params = targetGym ? { gymId: targetGym } : {};
-
-      const [modRes, permRes] = await Promise.all([
-        api.get('/settings/modules', { params }).catch(() => ({ data: null })),
-        api.get('/settings/granular-permissions', { params }).catch(() => ({ data: null }))
-      ]);
-
-      if (modRes?.data?.data) {
-        const fetchedMods = modRes.data.data.modules || [];
-        const map = {};
-        fetchedMods.forEach(m => {
-          map[m.id] = m.is_enabled !== false;
-        });
-        setLocalModulesMap(map);
-        setCurrentGymDetails(modRes.data.data.gym || null);
-        setIsGymOverridden(Boolean(modRes.data.data.is_overridden));
-      }
-
-      if (permRes?.data?.data?.permissions) {
-        setLocalPermissions(permRes.data.data.permissions);
-      }
-
-      // Try fetching live plans from backend
-      try {
-        const planRes = await api.get('/plans', { params });
-        const fetchedPlans = planRes.data?.data?.plans;
-        if (Array.isArray(fetchedPlans) && fetchedPlans.length > 0) {
-          const mapped = fetchedPlans.map((p, idx) => ({
-            id: p.id,
-            name: p.name,
-            duration: p.duration_months ? `${p.duration_months} month${p.duration_months > 1 ? 's' : ''}` : `${p.duration_days || 30} days`,
-            price: `₹${Number(p.price || 0).toLocaleString('en-IN')}`,
-            taxBadge: idx === 3 ? 'Override: 12% GST' : 'Inherited tax',
-            taxType: idx === 3 ? 'override' : 'inherited',
-            members: p.members_count || p.active_subscribers || Math.floor(Math.random() * 200 + 40),
-            isActive: p.is_active !== false
-          }));
-          setPlansList(mapped);
+      setIsSavingMasters(true);
+      if (updateMasterConfigs) {
+        await updateMasterConfigs(localMastersForm);
+      } else {
+        await api.put('/settings/masters', localMastersForm);
+        if (refreshMasterConfigs) {
+          refreshMasterConfigs();
         }
-      } catch (err) {
-        // Fall back to sample plans
       }
-
+      showToast('success', 'Masters configurations updated and enforced across the system.');
     } catch (err) {
-      console.error('Failed to load settings for scope', err);
-    }
-  }, [isSystemAdmin, settingScope, user, gymList]);
-
-  useEffect(() => {
-    loadSettingsForScope(activeGymId);
-  }, [activeGymId, settingScope, loadSettingsForScope]);
-
-  // Handle scope switcher (Platform Settings vs Gym Settings)
-  const handleScopeChange = (scope) => {
-    setSettingScope(scope);
-    if (scope === 'platform') {
-      setActiveGymId('');
-    } else {
-      const fallbackGym = selectedGym || gymList[0]?.id || user?.gym_id || '';
-      setActiveGymId(fallbackGym);
-    }
-    setUnsavedChangesCount(0);
-  };
-
-  // Toggle Module status
-  const toggleModuleStatus = (moduleId) => {
-    setLocalModulesMap(prev => {
-      const nextVal = prev[moduleId] === false ? true : false;
-      return { ...prev, [moduleId]: nextVal };
-    });
-    setUnsavedChangesCount(prev => prev + 1);
-  };
-
-  // Toggle Plan active status
-  const togglePlanActive = (planId) => {
-    setPlansList(prev => prev.map(p => {
-      if (p.id === planId) {
-        return { ...p, isActive: !p.isActive };
-      }
-      return p;
-    }));
-    setUnsavedChangesCount(prev => prev + 1);
-  };
-
-  // Discard changes
-  const handleDiscardChanges = () => {
-    loadSettingsForScope(activeGymId);
-    setUnsavedChangesCount(0);
-    setToastMessage({ type: 'success', text: 'Unsaved changes discarded.' });
-    setTimeout(() => setToastMessage({ type: '', text: '' }), 3000);
-  };
-
-  // Save changes
-  const handleSaveChanges = async () => {
-    try {
-      setIsSaving(true);
-      const targetGymId = isSystemAdmin && settingScope === 'gym' ? activeGymId : '';
-      const modulesPayload = Object.keys(localModulesMap).map(id => ({
-        id,
-        is_enabled: localModulesMap[id]
-      }));
-
-      await Promise.all([
-        api.put('/settings/modules', { gymId: targetGymId, modules: modulesPayload }).catch(() => {}),
-        api.put('/settings/granular-permissions', { gymId: targetGymId, permissions: localPermissions }).catch(() => {})
-      ]);
-
-      setUnsavedChangesCount(0);
-      setToastMessage({ type: 'success', text: 'All changes saved successfully!' });
-      setTimeout(() => setToastMessage({ type: '', text: '' }), 4000);
-      refreshPermissions();
-    } catch (err) {
-      console.error('Failed to save settings:', err);
-      setToastMessage({ type: 'error', text: 'Failed to save changes.' });
+      showToast('error', err.response?.data?.message || 'Failed to update Masters configurations.');
     } finally {
-      setIsSaving(false);
+      setIsSavingMasters(false);
     }
   };
 
-  // Handle clicking a link on the Hub
-  const handleNavigateLink = (link) => {
-    if (link.action === 'navigate_branches') {
-      navigate('/branches');
-      return;
+  // Fetch Roles directly from DB table 'roles'
+  const loadRoles = async () => {
+    try {
+      setIsLoadingRoles(true);
+      const res = await api.get('/settings/roles');
+      if (res.data?.data?.roles) {
+        setRolesList(res.data.data.roles);
+      }
+    } catch (err) {
+      console.error('Could not fetch roles from backend DB', err);
+    } finally {
+      setIsLoadingRoles(false);
     }
-    if (link.action === 'navigate_gyms') {
-      navigate('/gyms');
-      return;
-    }
-    if (link.action === 'navigate_notifications') {
-      navigate('/notifications');
-      return;
-    }
-
-    if (link.section) {
-      setActiveSection(link.section);
-    }
-    if (link.subItem) {
-      setActiveSubItem(link.subItem);
-    }
-    setViewMode('detail');
   };
 
-  // Handle clicking "+ New plan"
-  const handleCreateNewPlan = (e) => {
-    e.preventDefault();
-    if (!newPlanForm.name.trim()) return;
+  useEffect(() => {
+    loadRoles();
+  }, []);
 
-    const newPlan = {
-      id: `plan-${Date.now()}`,
-      name: newPlanForm.name,
-      duration: newPlanForm.duration,
-      price: newPlanForm.price.startsWith('₹') ? newPlanForm.price : `₹${newPlanForm.price}`,
-      taxBadge: newPlanForm.taxType === 'override' ? 'Override: 12% GST' : 'Inherited tax',
-      taxType: newPlanForm.taxType,
-      members: 0,
-      isActive: true
-    };
-
-    setPlansList(prev => [newPlan, ...prev]);
-    setIsNewPlanModalOpen(false);
-    setNewPlanForm({ name: '', duration: '1 month', price: '₹2,000', taxType: 'inherited' });
-    setUnsavedChangesCount(prev => prev + 1);
+  // Fetch Users when Users tab is clicked
+  const loadUsers = async () => {
+    try {
+      setIsLoadingUsers(true);
+      const res = await api.get('/users/manage');
+      if (res.data?.data?.users) {
+        setUsersList(res.data.data.users);
+      }
+    } catch (err) {
+      console.warn('Could not fetch users list', err);
+    } finally {
+      setIsLoadingUsers(false);
+    }
   };
 
-  // Filter cards on hub based on search query
-  const cardsToRender = settingScope === 'platform' ? PLATFORM_SETTINGS_CARDS : GYM_SETTINGS_CARDS;
-  const filteredCards = useMemo(() => {
-    if (!searchQuery.trim()) return cardsToRender;
-    const q = searchQuery.toLowerCase();
-    return cardsToRender.filter(card => {
-      const matchTitle = card.title.toLowerCase().includes(q);
-      const matchSubtitle = card.subtitle.toLowerCase().includes(q);
-      const matchLinks = card.links.some(l => l.label.toLowerCase().includes(q));
-      return matchTitle || matchSubtitle || matchLinks;
+  useEffect(() => {
+    if (activeSection === 'users') {
+      loadUsers();
+    }
+  }, [activeSection]);
+
+  // Handle open Role Edit (Screenshot 2)
+  const handleOpenRoleEdit = (role) => {
+    setSelectedRole(role);
+    setIsNewRole(false);
+    setRoleForm({
+      name: role.name,
+      description: role.description || '',
+      is_accountant: Boolean(role.is_accountant)
     });
-  }, [cardsToRender, searchQuery]);
+    setMatrixPermissions(buildRolePermissions(role.name));
+    setViewMode('role-edit');
+  };
+
+  // Handle create New Role (Screenshot 2)
+  const handleOpenNewRole = () => {
+    const newEmptyRole = {
+      id: '',
+      name: '',
+      description: '',
+      is_default: false,
+      is_accountant: false
+    };
+    setSelectedRole(newEmptyRole);
+    setIsNewRole(true);
+    setRoleForm({
+      name: '',
+      description: '',
+      is_accountant: false
+    });
+    setMatrixPermissions(buildRolePermissions(''));
+    setViewMode('role-edit');
+  };
+
+  // Toggle master "Full" checkbox for a row
+  const handleToggleFullRow = (rowId, hasAssignOwner) => {
+    setMatrixPermissions((prev) => {
+      const current = prev[rowId] || { full: false, view: false, create: false, edit: false, delete: false, assign_owner: false, subOptions: {} };
+      const nextFull = !current.full;
+      return {
+        ...prev,
+        [rowId]: {
+          ...current,
+          full: nextFull,
+          view: nextFull,
+          create: nextFull,
+          edit: nextFull,
+          delete: nextFull,
+          assign_owner: hasAssignOwner ? nextFull : false
+        }
+      };
+    });
+  };
+
+  // Toggle individual permission checkbox (view, create, edit, delete, assign_owner)
+  const handleTogglePermission = (rowId, field, hasAssignOwner) => {
+    setMatrixPermissions((prev) => {
+      const current = prev[rowId] || { full: false, view: false, create: false, edit: false, delete: false, assign_owner: false, subOptions: {} };
+      const nextValue = !current[field];
+      const updatedRow = {
+        ...current,
+        [field]: nextValue
+      };
+
+      // Recalculate full
+      const allChecked =
+        updatedRow.view &&
+        updatedRow.create &&
+        updatedRow.edit &&
+        updatedRow.delete &&
+        (!hasAssignOwner || updatedRow.assign_owner);
+
+      updatedRow.full = Boolean(allChecked);
+
+      return {
+        ...prev,
+        [rowId]: updatedRow
+      };
+    });
+  };
+
+  // Toggle sub-option checkbox (e.g. assigned customers only, vendor bank account)
+  const handleToggleSubOption = (rowId, subOptionId) => {
+    setMatrixPermissions((prev) => {
+      const current = prev[rowId] || { subOptions: {} };
+      const currentSub = current.subOptions || {};
+      return {
+        ...prev,
+        [rowId]: {
+          ...current,
+          subOptions: {
+            ...currentSub,
+            [subOptionId]: !currentSub[subOptionId]
+          }
+        }
+      };
+    });
+  };
+
+  // Toggle "More Permissions" sub-rows
+  const handleToggleMorePermissions = (rowId) => {
+    setExpandedMorePermissions((prev) => ({
+      ...prev,
+      [rowId]: !prev[rowId]
+    }));
+  };
+
+  // Save Role (Proceed Button)
+  const handleSaveRole = async (e) => {
+    e?.preventDefault();
+    if (!roleForm.name.trim()) {
+      showToast('error', 'Role Name is required.');
+      return;
+    }
+
+    try {
+      if (isNewRole) {
+        await api.post('/settings/roles', {
+          name: roleForm.name.trim(),
+          description: roleForm.description,
+          is_accountant: roleForm.is_accountant
+        });
+        showToast('success', `Role "${roleForm.name}" created successfully.`);
+      } else {
+        if (selectedRole?.id) {
+          await api.put(`/settings/roles/${selectedRole.id}`, {
+            name: roleForm.name.trim(),
+            description: roleForm.description,
+            is_accountant: roleForm.is_accountant
+          });
+        }
+        showToast('success', `Role "${roleForm.name}" updated successfully.`);
+      }
+
+      await loadRoles();
+      // Return to Roles List (Screenshot 1)
+      setViewMode('roles-list');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to save role.');
+    }
+  };
+
+  // Cancel Role Edit
+  const handleCancelRoleEdit = () => {
+    setViewMode('roles-list');
+  };
+
+  // Delete Role
+  const handleDeleteRole = async (role, e) => {
+    e.stopPropagation();
+    if (role.is_default) {
+      showToast('error', 'This is a default system role and cannot be deleted.');
+      return;
+    }
+
+    if (!window.confirm(`Are you sure you want to delete role "${role.name}"?`)) {
+      return;
+    }
+
+    try {
+      if (role.id) {
+        await api.delete(`/settings/roles/${role.id}`);
+      }
+      await loadRoles();
+      showToast('success', `Role "${role.name}" deleted.`);
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to delete role.');
+    }
+  };
+
+  // Save new user from modal
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    if (!userModalForm.full_name || !userModalForm.email || !userModalForm.role_id) {
+      showToast('error', 'Please fill all required user fields.');
+      return;
+    }
+
+    try {
+      const payload = {
+        fullName: userModalForm.full_name,
+        email: userModalForm.email,
+        phone: userModalForm.phone || '9999999999',
+        role_id: userModalForm.role_id,
+        password: userModalForm.password || 'FitZone@123',
+        gym_id: selectedGym || user?.gym_id
+      };
+      await api.post('/users/manage', payload);
+      showToast('success', `User "${userModalForm.full_name}" added successfully.`);
+      setIsUserModalOpen(false);
+      setUserModalForm({ full_name: '', email: '', phone: '', role_id: '', password: '' });
+      loadUsers();
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to create user.');
+    }
+  };
+
+  // Toggle sidebar category accordion
+  const toggleGroup = (key) => {
+    setExpandedGroups((prev) => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
+
+  // Filtered Roles List based on search
+  const filteredRoles = useMemo(() => {
+    if (!searchQuery.trim()) return rolesList;
+    const query = searchQuery.toLowerCase();
+    return rolesList.filter(
+      (r) =>
+        r.name.toLowerCase().includes(query) ||
+        (r.description && r.description.toLowerCase().includes(query))
+    );
+  }, [rolesList, searchQuery]);
 
   return (
-    <div className="gymos-settings-page">
-
+    <div className="zoho-settings-container">
       {/* ======================================================
-          1. TOPBAR (SCREENSHOTS 1, 2, 3)
+          1. TOPBAR (SCREENSHOT 1 & 2 EXACT)
           ====================================================== */}
-      <header className="gymos-topbar">
-        <div className="topbar-left">
-          {/* Brand Logo */}
-          <div className="brand-logo" onClick={() => setViewMode('hub')} title="Return to Settings Overview">
-            <div className="brand-icon-box">
-              <Building2 size={16} />
-            </div>
-            <span className="brand-name">GymOS</span>
+      <header className="zoho-topbar">
+        <div className="zoho-topbar-left">
+          {/* App / Settings Icon */}
+          <div className="zoho-app-icon-box" title="Settings Hub">
+            <SettingsIcon size={18} />
           </div>
 
-          {/* Segmented Switcher (Platform Settings / Gym Settings) - System Admin */}
-          {isSystemAdmin && (
-            <div className="scope-segmented-pill">
-              <button
-                type="button"
-                className={`scope-pill-btn ${settingScope === 'platform' ? 'active' : ''}`}
-                onClick={() => handleScopeChange('platform')}
-              >
-                Platform Settings
-              </button>
-              <button
-                type="button"
-                className={`scope-pill-btn ${settingScope === 'gym' ? 'active' : ''}`}
-                onClick={() => handleScopeChange('gym')}
-              >
-                Gym Settings
-              </button>
-            </div>
-          )}
+          {/* Back Button */}
+          <button
+            type="button"
+            className="zoho-btn-back"
+            onClick={() => {
+              if (viewMode === 'role-edit') {
+                setViewMode('roles-list');
+              } else {
+                navigate('/dashboard');
+              }
+            }}
+            title={viewMode === 'role-edit' ? 'Back to Roles' : 'Back to Dashboard'}
+          >
+            <ArrowLeft size={14} />
+          </button>
 
-          {/* Gym Badge / Pill (Screenshot 2 & 3) */}
-          {(settingScope === 'gym' || !isSystemAdmin) && (
-            <div
-              className="gym-badge-pill"
-              onClick={() => isSystemAdmin && setIsSwitchGymModalOpen(true)}
-              title={isSystemAdmin ? "Click to switch gym" : ""}
-            >
-              <span>{currentGymDetails?.name || 'FitZone – Anna Nagar'}</span>
-              {isSystemAdmin && <ChevronDown size={13} />}
-            </div>
-          )}
+          {/* Title and Subtitle */}
+          <div className="zoho-topbar-title-block">
+            <span className="zoho-topbar-title">All Settings</span>
+            <span className="zoho-topbar-subtitle">
+              {user?.gym_name || 'FitZone Gyms'}
+            </span>
+          </div>
         </div>
 
-        {/* Center Search Input */}
-        <div className="topbar-center">
-          <div className="topbar-search-box">
-            <Search size={14} className="s-icon" />
+        {/* Center Search Input with '/' shortcut */}
+        <div className="zoho-topbar-center">
+          <div className="zoho-search-box">
+            <Search size={14} className="search-icon" />
             <input
               ref={searchInputRef}
               type="text"
@@ -849,685 +660,1354 @@ const Settings = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             {searchQuery ? (
-              <X size={13} style={{ cursor: 'pointer', color: '#94a3b8' }} onClick={() => setSearchQuery('')} />
+              <X
+                size={13}
+                style={{ cursor: 'pointer', color: '#94a3b8' }}
+                onClick={() => setSearchQuery('')}
+              />
             ) : (
-              <span className="search-shortcut-hint">/</span>
+              <span className="zoho-shortcut-badge">/</span>
             )}
           </div>
         </div>
 
-        {/* Right Actions */}
-        <div className="topbar-right">
-          {viewMode === 'detail' && isSystemAdmin && (
-            <span className="topbar-scope-tag">System Admin view</span>
-          )}
+        {/* Right Action: Close Settings */}
+        <div className="zoho-topbar-right">
           <button
             type="button"
-            className="btn-close-settings"
+            className="zoho-btn-close"
             onClick={() => navigate('/dashboard')}
           >
-            Close Settings
+            <span>Close Settings</span>
+            <span className="close-x">✕</span>
           </button>
         </div>
       </header>
 
-      {/* Toast Alert */}
+      {/* Toast Banner Feedback */}
       {toastMessage.text && (
-        <div style={{ padding: '0 24px', marginTop: '12px' }}>
-          <div className={`erp-toast-banner ${toastMessage.type === 'success' ? 'toast-success' : 'toast-error'}`}>
-            {toastMessage.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-            <span>{toastMessage.text}</span>
-          </div>
+        <div
+          className={`zoho-toast-banner ${
+            toastMessage.type === 'success' ? 'toast-success' : 'toast-error'
+          }`}
+        >
+          {toastMessage.type === 'success' ? (
+            <CheckCircle2 size={16} />
+          ) : (
+            <AlertCircle size={16} />
+          )}
+          <span>{toastMessage.text}</span>
         </div>
       )}
 
       {/* ======================================================
-          2. HUB CANVAS (SCREENSHOT 1 & SCREENSHOT 2)
+          2. TWO-COLUMN LAYOUT (SIDEBAR + MAIN CONTENT)
           ====================================================== */}
-      {viewMode === 'hub' && (
-        <main className="hub-canvas">
-          <div className="hub-header">
-            <h1 className="hub-title">
-              {settingScope === 'platform' ? 'Platform Settings' : 'Gym Settings'}
-            </h1>
-            <p className="hub-subtitle">
-              {settingScope === 'platform'
-                ? 'Applies to all gyms. Signed in as System Admin.'
-                : `Manage ${currentGymDetails?.name || 'FitZone – Anna Nagar'}. Signed in as ${user?.role?.name === 'system-admin' ? 'Super Admin' : (user?.role?.name || 'Super Admin')}.`}
-            </p>
-          </div>
+      <div className="zoho-layout">
+        {/* ======================================================
+            LEFT SIDEBAR (SCREENSHOT 1 & 2 EXACT)
+            ====================================================== */}
+        <aside className="zoho-sidebar">
+          {/* ======================================================
+              GROUP 0: MASTERS (SYSTEM ADMIN ONLY)
+              ====================================================== */}
+          {isSystemAdmin && (
+            <div className="zoho-sidebar-group">
+              <h4 
+                className="zoho-sidebar-header" 
+                style={{ 
+                  color: '#2563eb', 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: 6,
+                  fontWeight: 700 
+                }}
+              >
+                <Shield size={12} />
+                MASTERS
+              </h4>
 
-          <div className="hub-cards-grid">
-            {filteredCards.map(card => {
-              const IconComp = card.icon;
-
-              return (
-                <div key={card.id} className="hub-card">
-                  <div className="card-icon-title-row">
-                    <div className={`card-icon-sq ${card.colorClass}`}>
-                      <IconComp size={18} />
-                    </div>
-                    <span className="card-title-text">{card.title}</span>
-                    {card.badge && (
-                      <span className="card-upgrade-chip">{card.badge}</span>
-                    )}
-                  </div>
-
-                  <p className="card-subtext">{card.subtitle}</p>
-
-                  <div className="card-links-list">
-                    {card.links.map(link => (
-                      <button
-                        key={link.id}
-                        type="button"
-                        className="card-link-btn"
-                        onClick={() => handleNavigateLink(link)}
-                      >
-                        {link.label}
-                      </button>
-                    ))}
-                  </div>
+              <div
+                className={`zoho-sidebar-category ${
+                  activeSection === 'masters' ? 'active-category' : ''
+                }`}
+                onClick={() => toggleGroup('masters')}
+              >
+                <div className="category-left">
+                  <span className="zoho-category-caret">
+                    {expandedGroups.masters ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  </span>
+                  <span style={{ fontWeight: 600, color: '#1d4ed8' }}>System Governance</span>
                 </div>
-              );
-            })}
-          </div>
-        </main>
-      )}
+              </div>
 
-      {/* ======================================================
-          3. DETAIL VIEW (SCREENSHOT 3: 2-COLUMN SIDEBAR + TABLE)
-          ====================================================== */}
-      {viewMode === 'detail' && (
-        <div className="detail-layout">
-
-          {/* Left Sidebar (Screenshot 3) */}
-          <aside className="detail-sidebar">
-            <button
-              type="button"
-              className="sidebar-back-hub"
-              onClick={() => setViewMode('hub')}
-            >
-              <ArrowLeft size={14} />
-              <span>All Settings</span>
-            </button>
-
-            {DETAIL_SIDEBAR_NAV.map(group => {
-              const isGroupActive = activeSection === group.id;
-
-              return (
-                <div key={group.id} className="sidebar-group">
-                  <div
-                    className={`sidebar-group-title ${isGroupActive ? 'active' : ''}`}
+              {expandedGroups.masters && (
+                <div className="zoho-sidebar-subitems">
+                  {/* Master System Configurations */}
+                  <button
+                    type="button"
+                    className={`zoho-sidebar-subitem ${
+                      activeSection === 'masters' ? 'active-pill' : ''
+                    }`}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                     onClick={() => {
-                      setActiveSection(group.id);
-                      if (group.subItems?.[0]) {
-                        setActiveSubItem(group.subItems[0].id);
-                      }
+                      setActiveSection('masters');
+                      setViewMode('masters-config');
+                      setSearchParams({ tab: 'masters' });
                     }}
                   >
-                    <span>{group.title}</span>
-                  </div>
-
-                  {/* Render Sub-items */}
-                  {group.subItems && (
-                    <div className="sidebar-sub-items">
-                      {group.subItems.map(item => {
-                        const isSubActive = isGroupActive && activeSubItem === item.id;
-
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            className={`sidebar-sub-item ${isSubActive ? 'active' : ''}`}
-                            onClick={() => {
-                              setActiveSection(group.id);
-                              setActiveSubItem(item.id);
-                            }}
-                          >
-                            <span>{item.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                    <Sliders size={13} />
+                    <span>Master Settings</span>
+                  </button>
                 </div>
-              );
-            })}
-          </aside>
-
-          {/* Right Main Content (Screenshot 3) */}
-          <main className="detail-content">
-
-            {/* Scope Banner (Screenshot 3: Soft Blue Box) */}
-            <div className="managing-scope-banner">
-              <span className="banner-left-text">
-                Managing: {currentGymDetails?.name || 'FitZone – Anna Nagar'} &nbsp; You are acting as System Admin.
-              </span>
-              {isSystemAdmin && (
-                <button
-                  type="button"
-                  className="banner-switch-btn"
-                  onClick={() => setIsSwitchGymModalOpen(true)}
-                >
-                  Switch gym
-                </button>
               )}
             </div>
+          )}
 
-            {/* VIEW A: MEMBERSHIPS > PLANS & PACKAGES (SCREENSHOT 3 EXACT) */}
-            {activeSection === 'memberships' && activeSubItem === 'plans' && (
-              <div>
-                <div className="section-top-header">
-                  <div>
-                    <h2 className="header-title">Plans &amp; packages</h2>
-                    <p className="header-desc">
-                      Sold at this gym. Taxes inherit from Platform settings unless overridden.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-header-primary"
-                    onClick={() => setIsNewPlanModalOpen(true)}
-                  >
-                    <Plus size={14} />
-                    <span>New plan</span>
-                  </button>
-                </div>
+          {/* GROUP 1: ORGANIZATION SETTINGS */}
+          <div className="zoho-sidebar-group">
+            <h4 className="zoho-sidebar-header">ORGANIZATION SETTINGS</h4>
 
-                <div className="gymos-table-wrapper">
-                  <table className="gymos-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: '220px' }}>PLAN</th>
-                        <th style={{ width: '130px' }}>DURATION</th>
-                        <th style={{ width: '130px' }}>PRICE</th>
-                        <th style={{ width: '160px' }}>TAX</th>
-                        <th style={{ width: '110px' }}>MEMBERS</th>
-                        <th style={{ width: '100px', textAlign: 'center' }}>ACTIVE</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {plansList.map(plan => (
-                        <tr key={plan.id}>
-                          <td>
-                            <strong style={{ fontWeight: 600, color: '#0f172a' }}>{plan.name}</strong>
-                          </td>
-                          <td style={{ color: '#475569' }}>{plan.duration}</td>
-                          <td style={{ fontWeight: 600, color: '#0f172a' }}>{plan.price}</td>
-                          <td>
-                            <span className={plan.taxType === 'override' ? 'badge-override' : 'badge-inherited'}>
-                              {plan.taxBadge}
-                            </span>
-                          </td>
-                          <td style={{ color: '#475569', fontWeight: 500 }}>{plan.members}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <label className="toggle-switch-ios" title={`Turn ${plan.name} plan ${plan.isActive ? 'off' : 'on'}`}>
-                              <input
-                                type="checkbox"
-                                checked={plan.isActive}
-                                onChange={() => togglePlanActive(plan.id)}
-                              />
-                              <span className="slider-ios round"></span>
-                            </label>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+            {/* > Organization */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'organization' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('organization');
+                setActiveSection('organization');
+                setSearchParams({});
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.organization ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Organization</span>
+              </div>
+            </div>
 
-                {/* Audit trail footer (Screenshot 3) */}
-                <div className="audit-trail-footer">
-                  <span>Last changed by Anna R. on 24 Oct 2026, 18:42.</span>
-                  <span className="audit-link" onClick={() => alert("Audit Trail: Plan prices and tax inheritance synchronized.")}>
-                    View audit trail
-                  </span>
-                </div>
+            {/* v Users & Roles (EXPANDED BY DEFAULT) */}
+            <div
+              className="zoho-sidebar-category active-category"
+              onClick={() => toggleGroup('users_roles')}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.users_roles ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Users &amp; Roles</span>
+              </div>
+            </div>
+
+            {expandedGroups.users_roles && (
+              <div className="zoho-sidebar-subitems">
+                {/* Users */}
+                <button
+                  type="button"
+                  className={`zoho-sidebar-subitem ${
+                    activeSection === 'users' ? 'active-pill' : ''
+                  }`}
+                  onClick={() => {
+                    setActiveSection('users');
+                    setViewMode('users-list');
+                    setSearchParams({ tab: 'users' });
+                  }}
+                >
+                  Users
+                </button>
+
+                {/* Roles (Signature active pill in Screenshot 1 & 2) */}
+                <button
+                  type="button"
+                  className={`zoho-sidebar-subitem ${
+                    activeSection === 'roles' ? 'active-pill' : ''
+                  }`}
+                  onClick={() => {
+                    setActiveSection('roles');
+                    setViewMode('roles-list');
+                    setSearchParams({ tab: 'roles' });
+                  }}
+                >
+                  Roles
+                </button>
+
+                {/* User Preferences */}
+                <button
+                  type="button"
+                  className={`zoho-sidebar-subitem ${
+                    activeSection === 'preferences' ? 'active-pill' : ''
+                  }`}
+                  onClick={() => {
+                    setActiveSection('preferences');
+                    setViewMode('preferences');
+                    setSearchParams({ tab: 'preferences' });
+                  }}
+                >
+                  User Preferences
+                </button>
               </div>
             )}
 
-            {/* VIEW B: FEATURE TOGGLES / MODULES SWITCHBOARD */}
-            {(activeSection === 'modules' || activeSubItem === 'all_modules') && (
-              <div>
-                <div className="section-top-header">
-                  <div>
-                    <h2 className="header-title">Feature toggles per gym</h2>
-                    <p className="header-desc">
-                      Modules enabled or disabled for this gym. Taxes and core features inherit platform defaults.
-                    </p>
-                  </div>
+            {/* > Taxes & Compliance */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'taxes' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('taxes');
+                setActiveSection('taxes');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.taxes ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Taxes &amp; Compliance</span>
+              </div>
+            </div>
+
+            {/* > Setup & Configurations */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'setup' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('setup');
+                setActiveSection('setup');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.setup ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Setup &amp; Configurations</span>
+              </div>
+            </div>
+
+            {/* > Customization */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'customization' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('customization');
+                setActiveSection('customization');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.customization ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Customization</span>
+              </div>
+            </div>
+
+            {/* > Automation */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'automation' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('automation');
+                setActiveSection('automation');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.automation ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Automation</span>
+              </div>
+            </div>
+          </div>
+
+          {/* GROUP 2: MODULE SETTINGS */}
+          <div className="zoho-sidebar-group">
+            <h4 className="zoho-sidebar-header">MODULE SETTINGS</h4>
+
+            {/* > General */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'general' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('general');
+                setActiveSection('general');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.general ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>General</span>
+              </div>
+            </div>
+
+            {/* > Online Payments */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'online_payments' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('online_payments');
+                setActiveSection('online_payments');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.online_payments ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Online Payments</span>
+              </div>
+            </div>
+
+            {/* > Sales */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'sales' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('sales');
+                setActiveSection('sales');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.sales ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Sales</span>
+              </div>
+            </div>
+
+            {/* > Purchases */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'purchases' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('purchases');
+                setActiveSection('purchases');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.purchases ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Purchases</span>
+              </div>
+            </div>
+
+            {/* > Custom Modules */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'custom_modules' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('custom_modules');
+                setActiveSection('custom_modules');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.custom_modules ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Custom Modules</span>
+              </div>
+            </div>
+
+            {/* > Integrations & Marketplace */}
+            <div
+              className={`zoho-sidebar-category ${
+                activeSection === 'integrations' ? 'active-category' : ''
+              }`}
+              onClick={() => {
+                toggleGroup('integrations');
+                setActiveSection('integrations');
+              }}
+            >
+              <div className="category-left">
+                <span className="zoho-category-caret">
+                  {expandedGroups.integrations ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </span>
+                <span>Integrations &amp; Marketplace</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* ======================================================
+            MAIN CONTENT AREA
+            ====================================================== */}
+        <main className="zoho-main-content">
+          {/* ======================================================
+              VIEW 0: MASTERS SYSTEM CONFIGURATIONS (SYSTEM ADMIN ONLY)
+              ====================================================== */}
+          {activeSection === 'masters' && (
+            <>
+              {!isSystemAdmin ? (
+                <div className="settings-section-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
+                  <ShieldAlert size={48} style={{ color: '#ef4444', margin: '0 auto 16px' }} />
+                  <h2 className="settings-card-title" style={{ color: '#dc2626', marginBottom: 8 }}>Access Restricted</h2>
+                  <p className="settings-card-desc" style={{ maxWidth: 480, margin: '0 auto 20px' }}>
+                    Only users with the <strong>System Admin</strong> role have authorization to view and manage Masters configurations.
+                  </p>
                   <button
                     type="button"
-                    className="btn-header-primary"
+                    className="btn-proceed"
                     onClick={() => {
-                      const allOn = {};
-                      MODULE_CONFIGS.forEach(m => { allOn[m.id] = true; });
-                      setLocalModulesMap(allOn);
-                      setUnsavedChangesCount(prev => prev + 1);
+                      setActiveSection('roles');
+                      setViewMode('roles-list');
+                      setSearchParams({ tab: 'roles' });
                     }}
                   >
-                    Enable All Modules
+                    Return to Roles
                   </button>
                 </div>
+              ) : (
+                <div className="masters-config-panel">
+                  {/* Masters Header */}
+                  <div className="masters-config-header">
+                    <div>
+                      <h1 className="masters-title">
+                        <Shield size={22} style={{ color: '#2563eb' }} />
+                        Masters System Configurations
+                      </h1>
+                      <p className="masters-subtitle">
+                        Maintain global configurations controlled strictly by the System Admin. Configurations take immediate effect across all tenants and users.
+                      </p>
+                    </div>
+                    <div className="masters-security-badge">
+                      <Lock size={13} />
+                      <span>System Admin Restricted</span>
+                    </div>
+                  </div>
 
-                <div className="gymos-table-wrapper">
-                  <table className="gymos-table">
-                    <thead>
+                  {/* 3 Configurations Cards Grid */}
+                  <div className="masters-cards-grid">
+                    {/* 1. Plan-Based Sidebar Visibility */}
+                    <div className="masters-config-card">
+                      <div className="masters-card-left">
+                        <div className="masters-card-icon-box">
+                          <Sliders size={20} />
+                        </div>
+                        <div className="masters-card-text">
+                          <div className="masters-card-title">
+                            1. Plan-Based Sidebar Visibility
+                            <span
+                              className={`masters-status-label ${
+                                localMastersForm.plan_sidebar_visibility
+                                  ? 'status-active-badge'
+                                  : 'status-inactive-badge'
+                              }`}
+                            >
+                              {localMastersForm.plan_sidebar_visibility ? 'Enforced' : 'Disabled (All Visible)'}
+                            </span>
+                          </div>
+                          <p className="masters-card-desc">
+                            Enable or disable sidebar modules based on the gym's active subscription plan (Starter, Growth, Pro, Enterprise). When disabled, plan restrictions are bypassed and all sidebar modules are visible regardless of subscription level.
+                          </p>
+                          <div className="masters-card-pills">
+                            <span className="masters-pill">Scope: Global Navigation</span>
+                            <span className="masters-pill">Rules: Starter / Growth / Pro / Enterprise</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="masters-card-right">
+                        <label className="masters-toggle-switch" title="Toggle Plan-Based Sidebar Visibility">
+                          <input
+                            type="checkbox"
+                            checked={localMastersForm.plan_sidebar_visibility}
+                            onChange={(e) =>
+                              setLocalMastersForm((prev) => ({
+                                ...prev,
+                                plan_sidebar_visibility: e.target.checked
+                              }))
+                            }
+                          />
+                          <span className="masters-slider" />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* 2. Quick Navigation */}
+                    <div className="masters-config-card">
+                      <div className="masters-card-left">
+                        <div className="masters-card-icon-box">
+                          <Plus size={20} />
+                        </div>
+                        <div className="masters-card-text">
+                          <div className="masters-card-title">
+                            2. Quick Navigation (Quick Add Menu)
+                            <span
+                              className={`masters-status-label ${
+                                localMastersForm.quick_navigation
+                                  ? 'status-active-badge'
+                                  : 'status-inactive-badge'
+                              }`}
+                            >
+                              {localMastersForm.quick_navigation ? 'Enabled' : 'Disabled (Hidden)'}
+                            </span>
+                          </div>
+                          <p className="masters-card-desc">
+                            Enable or disable the Quick Navigation shortcut feature. When enabled, users can click the '+' button in the top navigation bar to quickly open shortcut actions (new member, plan, payment, expense). When disabled, the quick add button is hidden globally.
+                          </p>
+                          <div className="masters-card-pills">
+                            <span className="masters-pill">Scope: Global Topbar</span>
+                            <span className="masters-pill">Action: '+' Quick Add Launcher</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="masters-card-right">
+                        <label className="masters-toggle-switch" title="Toggle Quick Navigation">
+                          <input
+                            type="checkbox"
+                            checked={localMastersForm.quick_navigation}
+                            onChange={(e) =>
+                              setLocalMastersForm((prev) => ({
+                                ...prev,
+                                quick_navigation: e.target.checked
+                              }))
+                            }
+                          />
+                          <span className="masters-slider" />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* 3. Dark Theme */}
+                    <div className="masters-config-card">
+                      <div className="masters-card-left">
+                        <div className="masters-card-icon-box">
+                          <Moon size={20} />
+                        </div>
+                        <div className="masters-card-text">
+                          <div className="masters-card-title">
+                            3. Dark Theme Option
+                            <span
+                              className={`masters-status-label ${
+                                localMastersForm.dark_theme
+                                  ? 'status-active-badge'
+                                  : 'status-inactive-badge'
+                              }`}
+                            >
+                              {localMastersForm.dark_theme ? 'Enabled' : 'Disabled (Locked to Light)'}
+                            </span>
+                          </div>
+                          <p className="masters-card-desc">
+                            Enable or disable the Dark Theme option throughout the application. When disabled, the dark theme toggle is locked to light mode across all users, and any active dark theme is instantly removed.
+                          </p>
+                          <div className="masters-card-pills">
+                            <span className="masters-pill">Scope: Global UI Engine</span>
+                            <span className="masters-pill">Enforcement: Light Theme Only</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="masters-card-right">
+                        <label className="masters-toggle-switch" title="Toggle Dark Theme">
+                          <input
+                            type="checkbox"
+                            checked={localMastersForm.dark_theme}
+                            onChange={(e) =>
+                              setLocalMastersForm((prev) => ({
+                                ...prev,
+                                dark_theme: e.target.checked
+                              }))
+                            }
+                          />
+                          <span className="masters-slider" />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="masters-save-actions">
+                    <button
+                      type="button"
+                      className="btn-cancel"
+                      onClick={() => {
+                        if (masterConfigs) {
+                          setLocalMastersForm({
+                            plan_sidebar_visibility: masterConfigs.plan_sidebar_visibility !== false,
+                            quick_navigation: masterConfigs.quick_navigation !== false,
+                            dark_theme: masterConfigs.dark_theme !== false
+                          });
+                        }
+                      }}
+                      disabled={isSavingMasters}
+                    >
+                      Reset Changes
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-proceed"
+                      onClick={handleSaveMasterConfigs}
+                      disabled={isSavingMasters}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                    >
+                      {isSavingMasters ? (
+                        <>
+                          <div className="spinner" style={{ width: 14, height: 14 }} />
+                          <span>Saving Changes...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check size={14} />
+                          <span>Save Master Configurations</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ======================================================
+              VIEW 1: ROLES LIST (SCREENSHOT 1 EXACT)
+              ====================================================== */}
+          {activeSection === 'roles' && viewMode === 'roles-list' && (
+            <div className="roles-list-view">
+              <div className="roles-header-row">
+                <h1 className="roles-title">Roles</h1>
+                <button
+                  type="button"
+                  className="btn-new-role"
+                  onClick={handleOpenNewRole}
+                >
+                  <Plus size={14} />
+                  <span>New Role</span>
+                </button>
+              </div>
+
+              <div className="zoho-table-wrapper">
+                <table className="zoho-roles-table">
+                  <thead>
+                    <tr>
+                      <th className="sortable-th" style={{ width: '35%' }}>
+                        ROLE NAME ⇅
+                      </th>
+                      <th style={{ width: '55%' }}>DESCRIPTION</th>
+                      <th style={{ width: '10%', textAlign: 'right' }}>ACTIONS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {isLoadingRoles ? (
                       <tr>
-                        <th style={{ width: '50px', textAlign: 'center' }}>#</th>
-                        <th style={{ width: '250px' }}>MODULE</th>
-                        <th style={{ width: '130px', textAlign: 'center' }}>PLAN TIER</th>
-                        <th style={{ width: '160px', textAlign: 'center' }}>INHERITANCE</th>
-                        <th style={{ width: '110px', textAlign: 'center' }}>ACTIVE</th>
+                        <td colSpan={3} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
+                          Loading roles from database...
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {MODULE_CONFIGS.map((mod, idx) => {
-                        const IconComp = mod.icon;
-                        const isEnabled = localModulesMap[mod.id] !== false;
+                    ) : filteredRoles.length > 0 ? (
+                      filteredRoles.map((role) => (
+                        <tr
+                          key={role.id || role.name}
+                          className="zoho-role-row"
+                          onClick={() => handleOpenRoleEdit(role)}
+                        >
+                          <td>
+                            <span className="role-name-link">
+                              {role.name}
+                            </span>
+                            {role.is_default && (
+                              <span className="role-badge-tag" style={{ marginLeft: 8 }}>
+                                Default
+                              </span>
+                            )}
+                          </td>
+                          <td className="role-desc-cell">
+                            {role.description}
+                          </td>
+                          <td className="role-actions-cell" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              className="role-action-icon-btn"
+                              title="Edit Role"
+                              onClick={() => handleOpenRoleEdit(role)}
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            {!role.is_default && (
+                              <button
+                                type="button"
+                                className="role-action-icon-btn delete-btn"
+                                title="Delete Role"
+                                onClick={(e) => handleDeleteRole(role, e)}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={3} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
+                          No roles found matching "{searchQuery}"
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-                        return (
-                          <tr key={mod.id}>
-                            <td style={{ textAlign: 'center', color: '#64748b' }}>{idx + 1}</td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <div style={{ color: isEnabled ? '#2563eb' : '#94a3b8' }}>
-                                  <IconComp size={16} />
-                                </div>
-                                <strong style={{ color: '#0f172a' }}>{mod.name}</strong>
-                              </div>
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <span className={`plan-badge-pill plan-${mod.plan.toLowerCase()}`}>
-                                {mod.plan}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <span className={isGymOverridden ? 'badge-override' : 'badge-inherited'}>
-                                {isGymOverridden ? 'Override' : 'Inherited'}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <label className="toggle-switch-ios" title={`Turn ${mod.name} ${isEnabled ? 'off' : 'on'}`}>
-                                <input
-                                  type="checkbox"
-                                  checked={isEnabled}
-                                  onChange={() => toggleModuleStatus(mod.id)}
-                                />
-                                <span className="slider-ios round"></span>
-                              </label>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+          {/* ======================================================
+              VIEW 2: ROLE VIEW / EDIT / CREATE (SCREENSHOT 2 EXACT)
+              ====================================================== */}
+          {activeSection === 'roles' && viewMode === 'role-edit' && (
+            <div className="role-edit-view">
+              {/* Header & Breadcrumb */}
+              <div className="role-edit-top-header">
+                <h1 className="role-page-title">Role</h1>
+                <div className="step-breadcrumb-bar">
+                  <span className="step-indicator active">
+                    <span className="step-check-dot completed">✓</span>
+                    <span>General</span>
+                  </span>
+                  <span className="step-separator">&gt;</span>
+                  <span>Segmented Access Control</span>
                 </div>
               </div>
-            )}
 
-            {/* VIEW C: USERS & ROLES */}
-            {activeSection === 'users_roles' && (
-              <div>
-                <div className="section-top-header">
-                  <div>
-                    <h2 className="header-title">Roles &amp; permissions</h2>
-                    <p className="header-desc">
-                      Manage staff roles and granular action access control for this gym.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-header-primary"
-                    onClick={() => alert("Standard system roles: Admin, Front Desk, Trainer, Accountant, Super Admin are active.")}
-                  >
-                    <Plus size={14} />
-                    <span>Add role</span>
-                  </button>
+              {/* Alert Note (Screenshot 2: Default role notice) */}
+              {selectedRole?.is_default ? (
+                <div className="zoho-info-alert">
+                  <AlertCircle size={16} className="info-icon" />
+                  <span>This is a default role and cannot be edited or deleted.</span>
+                </div>
+              ) : (
+                <div className="zoho-info-alert" style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }}>
+                  <HelpCircle size={16} style={{ color: '#2563eb' }} />
+                  <span>Configure permissions and access control for this custom role.</span>
+                </div>
+              )}
+
+              {/* Form Fields: Role Name & Description */}
+              <div className="role-form-fields">
+                <div className="form-field-row">
+                  <label className="form-field-label">
+                    Role Name<span className="required-star">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="form-text-input"
+                    value={roleForm.name}
+                    onChange={(e) =>
+                      setRoleForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                    placeholder="Enter role name"
+                  />
                 </div>
 
-                <div className="gymos-table-wrapper">
-                  <table className="gymos-table">
-                    <thead>
+                <div className="form-field-row">
+                  <label className="form-field-label">Description</label>
+                  <textarea
+                    className="form-textarea"
+                    value={roleForm.description}
+                    onChange={(e) =>
+                      setRoleForm((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                    placeholder="Brief description of permissions"
+                  />
+                </div>
+              </div>
+
+              {/* Accountant Checkbox Card (Screenshot 2) */}
+              <div className="accountant-checkbox-card">
+                <label className="accountant-label-line">
+                  <input
+                    type="checkbox"
+                    className="zoho-checkbox"
+                    checked={roleForm.is_accountant}
+                    onChange={(e) =>
+                      setRoleForm((prev) => ({ ...prev, is_accountant: e.target.checked }))
+                    }
+                  />
+                  <span>This role is for Accountant users</span>
+                </label>
+                <p className="accountant-help-text">
+                  If you mark this option, all users who are added with this role will be an accountant user.
+                </p>
+              </div>
+
+              {/* ======================================================
+                  PERMISSIONS MATRIX TABLE (SCREENSHOT 2 EXACT)
+                  ====================================================== */}
+              <div className="permissions-container">
+                {PERMISSION_SECTIONS.map((section) => (
+                  <div key={section.id} className="permission-section-block">
+                    <h3 className="permission-section-title">{section.title}</h3>
+
+                    <div className="matrix-table-container">
+                      <table className="permissions-matrix-table">
+                        <thead>
+                          <tr>
+                            <th className="th-particulars">Particulars</th>
+                            <th className="th-center">Full</th>
+                            <th className="th-center">View</th>
+                            <th className="th-center">Create</th>
+                            <th className="th-center">Edit</th>
+                            <th className="th-center">Delete</th>
+                            <th className="th-center">Assign owner</th>
+                            <th className="th-others">Others</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {section.rows.map((row) => {
+                            const rowState = matrixPermissions[row.id] || {
+                              full: false,
+                              view: false,
+                              create: false,
+                              edit: false,
+                              delete: false,
+                              assign_owner: false,
+                              subOptions: {}
+                            };
+
+                            const isMoreExpanded = Boolean(expandedMorePermissions[row.id]);
+
+                            return (
+                              <React.Fragment key={row.id}>
+                                <tr className="matrix-row">
+                                  <td className="cell-particulars">{row.label}</td>
+
+                                  {/* Full Toggle */}
+                                  <td className="cell-center">
+                                    <input
+                                      type="checkbox"
+                                      className="zoho-checkbox"
+                                      checked={Boolean(rowState.full)}
+                                      onChange={() =>
+                                        handleToggleFullRow(row.id, row.hasAssignOwner)
+                                      }
+                                    />
+                                  </td>
+
+                                  {/* View */}
+                                  <td className="cell-center">
+                                    <input
+                                      type="checkbox"
+                                      className="zoho-checkbox"
+                                      checked={Boolean(rowState.view)}
+                                      onChange={() =>
+                                        handleTogglePermission(row.id, 'view', row.hasAssignOwner)
+                                      }
+                                    />
+                                  </td>
+
+                                  {/* Create */}
+                                  <td className="cell-center">
+                                    <input
+                                      type="checkbox"
+                                      className="zoho-checkbox"
+                                      checked={Boolean(rowState.create)}
+                                      onChange={() =>
+                                        handleTogglePermission(row.id, 'create', row.hasAssignOwner)
+                                      }
+                                    />
+                                  </td>
+
+                                  {/* Edit */}
+                                  <td className="cell-center">
+                                    <input
+                                      type="checkbox"
+                                      className="zoho-checkbox"
+                                      checked={Boolean(rowState.edit)}
+                                      onChange={() =>
+                                        handleTogglePermission(row.id, 'edit', row.hasAssignOwner)
+                                      }
+                                    />
+                                  </td>
+
+                                  {/* Delete */}
+                                  <td className="cell-center">
+                                    <input
+                                      type="checkbox"
+                                      className="zoho-checkbox"
+                                      checked={Boolean(rowState.delete)}
+                                      onChange={() =>
+                                        handleTogglePermission(row.id, 'delete', row.hasAssignOwner)
+                                      }
+                                    />
+                                  </td>
+
+                                  {/* Assign owner */}
+                                  <td className="cell-center">
+                                    {row.hasAssignOwner ? (
+                                      <input
+                                        type="checkbox"
+                                        className="zoho-checkbox"
+                                        checked={Boolean(rowState.assign_owner)}
+                                        onChange={() =>
+                                          handleTogglePermission(
+                                            row.id,
+                                            'assign_owner',
+                                            row.hasAssignOwner
+                                          )
+                                        }
+                                      />
+                                    ) : null}
+                                  </td>
+
+                                  {/* Others Link */}
+                                  <td className="cell-others">
+                                    {row.subOptions && row.subOptions.length > 0 && (
+                                      <button
+                                        type="button"
+                                        className="link-more-permissions"
+                                        onClick={() => handleToggleMorePermissions(row.id)}
+                                      >
+                                        More Permissions
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+
+                                {/* Sub-option Rows (Screenshot 2: Assigned Customers Only / Vendor Bank Account) */}
+                                {row.subOptions &&
+                                  row.subOptions.map((sub) => {
+                                    const isSubChecked = Boolean(
+                                      rowState.subOptions?.[sub.id]
+                                    );
+
+                                    return (
+                                      <tr key={sub.id} className="matrix-suboption-row">
+                                        <td colSpan={8} className="cell-suboption">
+                                          <label className="suboption-label">
+                                            <input
+                                              type="checkbox"
+                                              className="zoho-checkbox"
+                                              checked={isSubChecked}
+                                              onChange={() =>
+                                                handleToggleSubOption(row.id, sub.id)
+                                              }
+                                            />
+                                            <span>{sub.label}</span>
+                                          </label>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                              </React.Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bottom Action Buttons (Screenshot 2) */}
+              <div className="role-edit-actions-bar">
+                <button
+                  type="button"
+                  className="btn-proceed"
+                  onClick={handleSaveRole}
+                >
+                  Proceed
+                </button>
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={handleCancelRoleEdit}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ======================================================
+              VIEW 3: USERS LIST (UNDER USERS & ROLES)
+              ====================================================== */}
+          {activeSection === 'users' && (
+            <div className="users-view-panel">
+              <div className="users-header-row">
+                <div>
+                  <h1 className="users-title">Users</h1>
+                  <p style={{ color: '#64748b', fontSize: 13, margin: '4px 0 0 0' }}>
+                    Invite and manage users, assign roles and configure portal access.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-invite-user"
+                  onClick={() => setIsUserModalOpen(true)}
+                >
+                  <UserPlus size={14} />
+                  <span>Invite User</span>
+                </button>
+              </div>
+
+              <div className="zoho-table-wrapper">
+                <table className="zoho-roles-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '30%' }}>USER</th>
+                      <th style={{ width: '30%' }}>EMAIL</th>
+                      <th style={{ width: '20%' }}>ROLE</th>
+                      <th style={{ width: '20%', textAlign: 'right' }}>STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {isLoadingUsers ? (
                       <tr>
-                        <th style={{ width: '60px' }}>#</th>
-                        <th style={{ width: '220px' }}>ROLE</th>
-                        <th>DESCRIPTION</th>
-                        <th style={{ width: '120px' }}>STATUS</th>
+                        <td colSpan={4} style={{ textAlign: 'center', padding: '30px' }}>
+                          Loading users...
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {INITIAL_ROLES.map((role, idx) => (
-                        <tr key={role.id}>
-                          <td style={{ color: '#64748b' }}>{idx + 1}</td>
-                          <td>
-                            <strong style={{ color: '#0f172a' }}>{role.name}</strong>
+                    ) : usersList.length > 0 ? (
+                      usersList.map((u) => (
+                        <tr key={u.id} className="zoho-role-row">
+                          <td style={{ fontWeight: 500, color: '#0f172a' }}>
+                            {u.full_name || u.name || 'User'}
                           </td>
-                          <td style={{ color: '#64748b' }}>{role.desc}</td>
+                          <td style={{ color: '#64748b' }}>{u.email}</td>
                           <td>
-                            <span className="badge-inherited" style={{ color: '#059669', borderColor: '#a7f3d0', background: '#ecfdf5' }}>
+                            <span className="role-badge-tag">
+                              {u.role_name || u.role?.name || 'Staff'}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <span className="user-status-pill status-active">
                               Active
                             </span>
                           </td>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
+                          No users found. Click "Invite User" to add one.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            )}
-
-            {/* VIEW D: GYM PROFILE & GENERAL SETTINGS */}
-            {(activeSection === 'gym_profile' || activeSection === 'billing') && (
-              <div>
-                <div className="section-top-header">
-                  <div>
-                    <h2 className="header-title">Gym Profile &amp; General Rules</h2>
-                    <p className="header-desc">
-                      Configure company identity, default currency, and tax rate rules.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="general-form-box">
-                  <div className="form-two-col">
-                    <div className="form-group-item">
-                      <label>Gym Name</label>
-                      <input
-                        type="text"
-                        className="form-control-input"
-                        value={generalSettings.gymName}
-                        onChange={(e) => {
-                          setGeneralSettings(prev => ({ ...prev, gymName: e.target.value }));
-                          setUnsavedChangesCount(prev => prev + 1);
-                        }}
-                      />
-                    </div>
-
-                    <div className="form-group-item">
-                      <label>Default Currency</label>
-                      <select
-                        className="form-control-input"
-                        value={generalSettings.currency}
-                        onChange={(e) => {
-                          setGeneralSettings(prev => ({ ...prev, currency: e.target.value }));
-                          setUnsavedChangesCount(prev => prev + 1);
-                        }}
-                      >
-                        <option value="INR">INR (₹) - Indian Rupee</option>
-                        <option value="USD">USD ($) - US Dollar</option>
-                        <option value="EUR">EUR (€) - Euro</option>
-                        <option value="GBP">GBP (£) - British Pound</option>
-                        <option value="AED">AED (د.إ) - UAE Dirham</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group-item">
-                      <label>Tax Rate (%) - GST</label>
-                      <input
-                        type="number"
-                        className="form-control-input"
-                        value={generalSettings.taxRate}
-                        onChange={(e) => {
-                          setGeneralSettings(prev => ({ ...prev, taxRate: e.target.value }));
-                          setUnsavedChangesCount(prev => prev + 1);
-                        }}
-                      />
-                    </div>
-
-                    <div className="form-group-item">
-                      <label>Invoice Numbering Prefix</label>
-                      <input
-                        type="text"
-                        className="form-control-input"
-                        value={generalSettings.invoicePrefix}
-                        onChange={(e) => {
-                          setGeneralSettings(prev => ({ ...prev, invoicePrefix: e.target.value }));
-                          setUnsavedChangesCount(prev => prev + 1);
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* VIEW E: OTHER SECTIONS FALLBACK */}
-            {!['memberships', 'modules', 'users_roles', 'gym_profile', 'billing'].includes(activeSection) && (
-              <div>
-                <div className="section-top-header">
-                  <div>
-                    <h2 className="header-title" style={{ textTransform: 'capitalize' }}>
-                      {activeSection.replace('_', ' ')} Settings
-                    </h2>
-                    <p className="header-desc">
-                      Configure operational rules and settings for this section.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="general-form-box" style={{ textAlign: 'center', padding: '48px 24px' }}>
-                  <CheckCircle2 size={32} style={{ color: '#059669', margin: '0 auto 12px auto' }} />
-                  <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#0f172a', margin: '0 0 6px 0' }}>
-                    Inherited from Platform Defaults
-                  </h3>
-                  <p style={{ fontSize: '13px', color: '#64748b', maxWidth: '420px', margin: '0 auto' }}>
-                    All default templates and automated policies are active for {currentGymDetails?.name || 'this gym'}.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* DOCKED UNSAVED CHANGES BAR (SCREENSHOT 3) */}
-            {unsavedChangesCount > 0 && (
-              <div className="docked-unsaved-bar">
-                <span className="unsaved-count-text">
-                  Unsaved changes: {unsavedChangesCount} setting{unsavedChangesCount > 1 ? 's' : ''} edited
-                </span>
-                <div className="unsaved-actions">
-                  <button
-                    type="button"
-                    className="btn-discard"
-                    onClick={handleDiscardChanges}
-                  >
-                    Discard
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-save-changes"
-                    onClick={handleSaveChanges}
-                    disabled={isSaving}
-                  >
-                    {isSaving ? 'Saving...' : 'Save changes'}
-                  </button>
-                </div>
-              </div>
-            )}
-
-          </main>
-        </div>
-      )}
-
-      {/* ======================================================
-          MODAL 1: NEW PLAN MODAL (SCREENSHOT 3 "+ New plan")
-          ====================================================== */}
-      {isNewPlanModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.4)',
-            backdropFilter: 'blur(2px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100
-          }}
-          onClick={() => setIsNewPlanModalOpen(false)}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '12px',
-              width: '100%',
-              maxWidth: '440px',
-              padding: '24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: '#0f172a' }}>Create New Plan</h3>
-              <X size={18} style={{ cursor: 'pointer', color: '#64748b' }} onClick={() => setIsNewPlanModalOpen(false)} />
             </div>
+          )}
 
-            <form onSubmit={handleCreateNewPlan} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div className="form-group-item">
-                <label>Plan Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Semi-Annual Membership"
-                  className="form-control-input"
-                  value={newPlanForm.name}
-                  onChange={(e) => setNewPlanForm(prev => ({ ...prev, name: e.target.value }))}
-                  required
-                />
+          {/* ======================================================
+              VIEW 4: USER PREFERENCES
+              ====================================================== */}
+          {activeSection === 'preferences' && (
+            <div className="settings-section-card">
+              <h2 className="settings-card-title">User Preferences</h2>
+              <p className="settings-card-desc">
+                Personalize your account interface, default landing page, and notifications.
+              </p>
+
+              <div className="settings-fields-grid">
+                <div className="form-field-row">
+                  <label className="form-field-label">Default Landing Page</label>
+                  <select
+                    className="form-select-input"
+                    value={userPreferences.landing_page}
+                    onChange={(e) =>
+                      setUserPreferences((prev) => ({ ...prev, landing_page: e.target.value }))
+                    }
+                  >
+                    <option value="/dashboard">Dashboard</option>
+                    <option value="/members">Members Directory</option>
+                    <option value="/attendance">Attendance &amp; Access</option>
+                    <option value="/payments">Billing &amp; Payments</option>
+                  </select>
+                </div>
+
+                <div className="form-field-row">
+                  <label className="form-field-label">Date Format</label>
+                  <select
+                    className="form-select-input"
+                    value={userPreferences.date_format}
+                    onChange={(e) =>
+                      setUserPreferences((prev) => ({ ...prev, date_format: e.target.value }))
+                    }
+                  >
+                    <option value="DD/MM/YYYY">DD/MM/YYYY (e.g. 26/10/2026)</option>
+                    <option value="MM/DD/YYYY">MM/DD/YYYY (e.g. 10/26/2026)</option>
+                    <option value="YYYY-MM-DD">YYYY-MM-DD (e.g. 2026-10-26)</option>
+                  </select>
+                </div>
+
+                <div className="form-field-row">
+                  <label className="form-field-label">Time Zone</label>
+                  <select
+                    className="form-select-input"
+                    value={userPreferences.timezone}
+                    onChange={(e) =>
+                      setUserPreferences((prev) => ({ ...prev, timezone: e.target.value }))
+                    }
+                  >
+                    <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST +5:30)</option>
+                    <option value="UTC">Coordinated Universal Time (UTC)</option>
+                    <option value="America/New_York (EST)">America/New_York (EST)</option>
+                  </select>
+                </div>
+
+                <div className="form-field-row">
+                  <label className="form-field-label">Interface Theme</label>
+                  <select
+                    className="form-select-input"
+                    value={masterConfigs?.dark_theme === false ? 'light' : (theme || 'light')}
+                    onChange={(e) => {
+                      if (masterConfigs?.dark_theme === false && e.target.value !== 'light') {
+                        showToast('error', 'Dark theme option has been disabled globally by the System Admin.');
+                        return;
+                      }
+                      if (setTheme) {
+                        setTheme(e.target.value);
+                      }
+                    }}
+                    disabled={masterConfigs?.dark_theme === false}
+                  >
+                    <option value="light">Light Theme (Default)</option>
+                    <option value="dark" disabled={masterConfigs?.dark_theme === false}>
+                      Dark Theme {masterConfigs?.dark_theme === false ? '(Disabled by System Admin)' : ''}
+                    </option>
+                    <option value="system" disabled={masterConfigs?.dark_theme === false}>
+                      Match System / Browser {masterConfigs?.dark_theme === false ? '(Disabled by System Admin)' : ''}
+                    </option>
+                  </select>
+                  {masterConfigs?.dark_theme === false && (
+                    <p style={{ margin: '4px 0 0 0', fontSize: 11, color: '#dc2626', fontWeight: 500 }}>
+                      🔒 Dark theme is currently disabled globally by the System Admin.
+                    </p>
+                  )}
+                </div>
+
+                <div style={{ marginTop: 8 }}>
+                  <label className="accountant-label-line">
+                    <input
+                      type="checkbox"
+                      className="zoho-checkbox"
+                      checked={userPreferences.email_notifications}
+                      onChange={(e) =>
+                        setUserPreferences((prev) => ({
+                          ...prev,
+                          email_notifications: e.target.checked
+                        }))
+                      }
+                    />
+                    <span>Receive email notifications for renewals &amp; critical alerts</span>
+                  </label>
+                </div>
+
+                <div style={{ marginTop: 16 }}>
+                  <button
+                    type="button"
+                    className="btn-proceed"
+                    onClick={() => showToast('success', 'User preferences updated successfully.')}
+                  >
+                    Save Preferences
+                  </button>
+                </div>
               </div>
+            </div>
+          )}
 
-              <div className="form-group-item">
-                <label>Duration</label>
-                <select
-                  className="form-control-input"
-                  value={newPlanForm.duration}
-                  onChange={(e) => setNewPlanForm(prev => ({ ...prev, duration: e.target.value }))}
-                >
-                  <option value="1 month">1 month</option>
-                  <option value="3 months">3 months</option>
-                  <option value="6 months">6 months</option>
-                  <option value="12 months">12 months</option>
-                  <option value="60 days">60 days</option>
-                </select>
-              </div>
-
-              <div className="form-group-item">
-                <label>Price</label>
-                <input
-                  type="text"
-                  placeholder="e.g. ₹6,500"
-                  className="form-control-input"
-                  value={newPlanForm.price}
-                  onChange={(e) => setNewPlanForm(prev => ({ ...prev, price: e.target.value }))}
-                  required
-                />
-              </div>
-
-              <div className="form-group-item">
-                <label>Tax Treatment</label>
-                <select
-                  className="form-control-input"
-                  value={newPlanForm.taxType}
-                  onChange={(e) => setNewPlanForm(prev => ({ ...prev, taxType: e.target.value }))}
-                >
-                  <option value="inherited">Inherited tax (Platform default)</option>
-                  <option value="override">Override: 12% GST</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+          {/* ======================================================
+              OTHER SECTIONS: ORGANIZATION, TAXES, PAYMENTS, ETC.
+              ====================================================== */}
+          {activeSection === 'organization' && (
+            <div className="settings-section-card">
+              <h2 className="settings-card-title">Organization Profile</h2>
+              <p className="settings-card-desc">
+                Company branding, business details, and official gym address.
+              </p>
+              <div className="settings-fields-grid">
+                <div className="form-field-row">
+                  <label className="form-field-label">Organization Name</label>
+                  <input
+                    type="text"
+                    className="form-text-input"
+                    defaultValue="FitZone Gyms Private Limited"
+                  />
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Industry</label>
+                  <input type="text" className="form-text-input" defaultValue="Fitness &amp; Health Club" />
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Currency</label>
+                  <input type="text" className="form-text-input" defaultValue="INR - Indian Rupee (₹)" disabled />
+                </div>
                 <button
                   type="button"
-                  className="btn-discard"
-                  onClick={() => setIsNewPlanModalOpen(false)}
+                  className="btn-proceed"
+                  onClick={() => showToast('success', 'Organization profile updated.')}
+                >
+                  Save Profile
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'taxes' && (
+            <div className="settings-section-card">
+              <h2 className="settings-card-title">Taxes &amp; Compliance</h2>
+              <p className="settings-card-desc">
+                GST configuration, HSN/SAC codes, and tax rates applied on membership fees.
+              </p>
+              <div className="settings-fields-grid">
+                <div className="form-field-row">
+                  <label className="form-field-label">GSTIN / Tax ID</label>
+                  <input
+                    type="text"
+                    className="form-text-input"
+                    defaultValue="33AABCF1234F1Z9"
+                  />
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Default Tax Slab</label>
+                  <select className="form-select-input" defaultValue="18">
+                    <option value="18">GST 18% (Standard Fitness Services)</option>
+                    <option value="12">GST 12% (Nutritional supplements)</option>
+                    <option value="5">GST 5% (Basic Training)</option>
+                    <option value="0">Exempt (0%)</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  className="btn-proceed"
+                  onClick={() => showToast('success', 'Tax configuration updated.')}
+                >
+                  Save Tax Settings
+                </button>
+              </div>
+            </div>
+          )}
+
+          {['setup', 'customization', 'automation', 'general', 'online_payments', 'sales', 'purchases', 'custom_modules', 'integrations'].includes(
+            activeSection
+          ) && (
+            <div className="settings-section-card">
+              <h2 className="settings-card-title" style={{ textTransform: 'capitalize' }}>
+                {activeSection.replace('_', ' ')} Settings
+              </h2>
+              <p className="settings-card-desc">
+                Configure rules, automated workflows, and options for {activeSection.replace('_', ' ')}.
+              </p>
+              <p style={{ color: '#64748b', fontSize: 13 }}>
+                All policies and configurations are actively synchronized across the platform.
+              </p>
+              <button
+                type="button"
+                className="btn-proceed"
+                onClick={() => showToast('success', 'Settings updated successfully.')}
+              >
+                Save
+              </button>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* ======================================================
+          MODAL: INVITE / CREATE USER
+          ====================================================== */}
+      {isUserModalOpen && (
+        <div className="zoho-modal-overlay">
+          <div className="zoho-modal-dialog">
+            <div className="zoho-modal-header">
+              <h3 className="zoho-modal-title">Invite User</h3>
+              <button
+                type="button"
+                className="zoho-modal-close-btn"
+                onClick={() => setIsUserModalOpen(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleCreateUser}>
+              <div className="zoho-modal-body">
+                <div className="form-field-row">
+                  <label className="form-field-label">
+                    Full Name<span className="required-star">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="form-text-input"
+                    placeholder="e.g. Ramesh Kumar"
+                    value={userModalForm.full_name}
+                    onChange={(e) =>
+                      setUserModalForm((prev) => ({ ...prev, full_name: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="form-field-row">
+                  <label className="form-field-label">
+                    Email Address<span className="required-star">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    className="form-text-input"
+                    placeholder="user@fitzonegyms.com"
+                    value={userModalForm.email}
+                    onChange={(e) =>
+                      setUserModalForm((prev) => ({ ...prev, email: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="form-field-row">
+                  <label className="form-field-label">Phone Number</label>
+                  <input
+                    type="tel"
+                    className="form-text-input"
+                    placeholder="+91 98765 43210"
+                    value={userModalForm.phone}
+                    onChange={(e) =>
+                      setUserModalForm((prev) => ({ ...prev, phone: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="form-field-row">
+                  <label className="form-field-label">
+                    Role<span className="required-star">*</span>
+                  </label>
+                  <select
+                    className="form-select-input"
+                    value={userModalForm.role_id}
+                    onChange={(e) =>
+                      setUserModalForm((prev) => ({ ...prev, role_id: e.target.value }))
+                    }
+                    required
+                  >
+                    <option value="">Select a role</option>
+                    {rolesList.map((r) => (
+                      <option key={r.id || r.name} value={r.id || r.name}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="zoho-modal-footer">
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={() => setIsUserModalOpen(false)}
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="btn-save-changes"
-                >
-                  Create Plan
+                <button type="submit" className="btn-proceed">
+                  Send Invitation
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-
-      {/* ======================================================
-          MODAL 2: SWITCH GYM SELECTOR (SYSTEM ADMIN)
-          ====================================================== */}
-      {isSwitchGymModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.4)',
-            backdropFilter: 'blur(2px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100
-          }}
-          onClick={() => setIsSwitchGymModalOpen(false)}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '12px',
-              width: '100%',
-              maxWidth: '420px',
-              padding: '24px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: '#0f172a' }}>Switch Gym Target</h3>
-              <X size={18} style={{ cursor: 'pointer', color: '#64748b' }} onClick={() => setIsSwitchGymModalOpen(false)} />
-            </div>
-
-            <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '14px' }}>
-              Select a gym to manage its specific settings, plans, and feature toggles:
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '280px', overflowY: 'auto' }}>
-              {gymList.map(g => (
-                <button
-                  key={g.id}
-                  type="button"
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                    background: activeGymId === g.id ? '#eff6ff' : '#ffffff',
-                    color: activeGymId === g.id ? '#1d4ed8' : '#0f172a',
-                    fontWeight: activeGymId === g.id ? 600 : 500,
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                  }}
-                  onClick={() => {
-                    setActiveGymId(g.id);
-                    setCurrentGymDetails(g);
-                    if (setSelectedGym) setSelectedGym(g.id);
-                    setIsSwitchGymModalOpen(false);
-                    setToastMessage({ type: 'success', text: `Switched target to ${g.name}` });
-                    setTimeout(() => setToastMessage({ type: '', text: '' }), 3000);
-                  }}
-                >
-                  <span>🏢 {g.name}</span>
-                  {g.plan_name && (
-                    <span style={{ fontSize: '11px', color: '#64748b' }}>{g.plan_name}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 };
