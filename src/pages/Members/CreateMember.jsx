@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
+import { sanitizePhone, isValidPhone } from "../../utils/validation";
 import "../Gyms/CreateGym.css";
 
 const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
@@ -27,6 +28,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const [gyms, setGyms] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
 
   // Fetch branches and gyms
   useEffect(() => {
@@ -96,6 +98,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         });
       }
       setError("");
+      setErrors({});
     }
   }, [isOpen, branches, gyms, initialData]);
 
@@ -105,9 +108,39 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     const { name, value } = e.target;
     let finalValue = value;
 
-    // Restrict mobile / phone to digits only and max 15 digits
+    // Sanitize mobile / phone to digits only and cap at 10 digits
     if (name === "phone" || name === "emergencyContactPhone") {
-      finalValue = value.replace(/\D/g, "").slice(0, 15);
+      finalValue = sanitizePhone(value);
+
+      if (name === "phone") {
+        if (!finalValue) {
+          setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
+        } else if (finalValue.length < 10) {
+          setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
+        } else if (!isValidPhone(finalValue)) {
+          setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
+        } else {
+          setErrors((prev) => {
+            const next = { ...prev };
+            delete next.phone;
+            return next;
+          });
+        }
+      }
+
+      if (name === "emergencyContactPhone") {
+        if (finalValue && finalValue.length < 10) {
+          setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must be exactly 10 digits" }));
+        } else if (finalValue && !isValidPhone(finalValue)) {
+          setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must start with 6, 7, 8, or 9" }));
+        } else {
+          setErrors((prev) => {
+            const next = { ...prev };
+            delete next.emergencyContactPhone;
+            return next;
+          });
+        }
+      }
     }
 
     setFormData((prev) => {
@@ -117,6 +150,25 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       }
       return newData;
     });
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    if (name === "phone") {
+      if (!value) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
+      } else if (value.length < 10) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
+      } else if (!isValidPhone(value)) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
+      }
+    } else if (name === "emergencyContactPhone") {
+      if (value && value.length < 10) {
+        setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must be exactly 10 digits" }));
+      } else if (value && !isValidPhone(value)) {
+        setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must start with 6, 7, 8, or 9" }));
+      }
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -143,31 +195,47 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       return;
     }
 
-    const cleanPhone = formData.phone ? formData.phone.trim() : "";
+    const newErrors = {};
+
+    const cleanPhone = sanitizePhone(formData.phone);
     if (!cleanPhone) {
-      setError("Phone number is required");
-      return;
+      newErrors.phone = "Phone number is required";
+    } else if (cleanPhone.length < 10) {
+      newErrors.phone = "Phone number must be exactly 10 digits";
+    } else if (!isValidPhone(cleanPhone)) {
+      newErrors.phone = "Phone number must start with 6, 7, 8, or 9";
     }
 
-    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
-      setError("Phone number must be between 10 and 15 digits");
-      return;
+    let cleanEmerPhone = "";
+    if (formData.emergencyContactPhone && formData.emergencyContactPhone.trim()) {
+      cleanEmerPhone = sanitizePhone(formData.emergencyContactPhone);
+      if (cleanEmerPhone.length < 10) {
+        newErrors.emergencyContactPhone = "Emergency contact phone must be exactly 10 digits";
+      } else if (!isValidPhone(cleanEmerPhone)) {
+        newErrors.emergencyContactPhone = "Emergency contact phone must start with 6, 7, 8, or 9";
+      }
+    }
+
+    if (formData.dateOfBirth) {
+      const dob = new Date(formData.dateOfBirth);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (isNaN(dob.getTime()) || dob > today) {
+        newErrors.dateOfBirth = "Date of birth cannot be in the future";
+      }
     }
 
     if (formData.email && formData.email.trim()) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(formData.email.trim())) {
-        setError("Please enter a valid email address");
-        return;
+        newErrors.email = "Please enter a valid email address";
       }
     }
 
-    if (formData.emergencyContactPhone && formData.emergencyContactPhone.trim()) {
-      const cleanEmerPhone = formData.emergencyContactPhone.trim();
-      if (cleanEmerPhone.length < 10 || cleanEmerPhone.length > 15) {
-        setError("Emergency contact phone must be between 10 and 15 digits");
-        return;
-      }
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      setError("Please fix the validation error(s) below");
+      return;
     }
 
     try {
@@ -178,13 +246,13 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         branchId: (userRole === "system-admin" || userRole === "super-admin") ? formData.branchId : undefined,
         fullName: formData.fullName.trim(),
         email: formData.email.trim() || null,
-        phone: formData.phone.trim() || null,
+        phone: cleanPhone,
         joinDate: formData.joinDate || null,
         dateOfBirth: formData.dateOfBirth || null,
         gender: formData.gender || null,
         address: formData.address.trim() || null,
         emergencyContactName: formData.emergencyContactName.trim() || null,
-        emergencyContactPhone: formData.emergencyContactPhone.trim() || null,
+        emergencyContactPhone: cleanEmerPhone || null,
         healthNotes: formData.healthNotes.trim() || null,
       });
 
@@ -275,7 +343,9 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="member@example.com"
+                  className={errors.email ? "error" : ""}
                 />
+                {errors.email && <span className="field-error-message">{errors.email}</span>}
               </div>
 
               <div className="form-group full-width">
@@ -285,9 +355,11 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder="9876543210 (10-15 digits)"
-                  maxLength={15}
+                  onBlur={handleBlur}
+                  placeholder="10-digit mobile number (e.g. 9876543210)"
+                  className={errors.phone ? "error" : ""}
                 />
+                {errors.phone && <span className="field-error-message">{errors.phone}</span>}
               </div>
               <div style={{ display: 'flex', gap: '15px' }}>
                 <div className="form-group" style={{ flex: 1 }}>
@@ -318,6 +390,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                     placeholder="dd-mm-yyyy"
                     showPresets={false}
                   />
+                  {errors.dateOfBirth && <span className="field-error-message">{errors.dateOfBirth}</span>}
                 </div>
               </div>
 
@@ -366,9 +439,13 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                   name="emergencyContactPhone"
                   value={formData.emergencyContactPhone}
                   onChange={handleChange}
-                  placeholder="Contact Phone (10-15 digits)"
-                  maxLength={15}
+                  onBlur={handleBlur}
+                  placeholder="10-digit mobile number (optional)"
+                  className={errors.emergencyContactPhone ? "error" : ""}
                 />
+                {errors.emergencyContactPhone && (
+                  <span className="field-error-message">{errors.emergencyContactPhone}</span>
+                )}
               </div>
               
               <div className="form-group full-width">

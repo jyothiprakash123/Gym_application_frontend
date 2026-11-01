@@ -59,7 +59,7 @@ const Gyms = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, limit]);
+  }, [debouncedSearch, limit, selectedGym]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -79,7 +79,7 @@ const Gyms = () => {
       setError("");
 
       let url = `/gyms?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`;
-      if (selectedGym) {
+      if (selectedGym && selectedGym !== "all") {
         url += `&gymId=${selectedGym}`;
       }
       if (sort.key) {
@@ -88,8 +88,8 @@ const Gyms = () => {
 
       const response = await api.get(url);
 
-      let gymsData = response.data.data.gyms || [];
-      const pagination = response.data.data.pagination;
+      let gymsData = response.data.data?.gyms || [];
+      const pagination = response.data.data?.pagination;
 
       // Handle frontend filtering for status
       if (currentFilters.status === "active") {
@@ -102,8 +102,9 @@ const Gyms = () => {
 
       if (pagination) {
         setTotalPages(pagination.totalPages || 1);
-        setTotalItems(pagination.totalItems || 0);
-        setCurrentPage(pagination.currentPage || 1);
+        setTotalItems(pagination.totalItems ?? pagination.total ?? 0);
+        const resolvedPage = pagination.currentPage ?? pagination.page ?? page;
+        setCurrentPage(resolvedPage);
       }
     } catch (error) {
       setError(error.response?.data?.message || "Failed to load gyms");

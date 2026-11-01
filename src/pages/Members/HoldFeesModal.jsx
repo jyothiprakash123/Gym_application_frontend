@@ -54,6 +54,8 @@ const HoldFeesModal = ({
   const [preset, setPreset] = useState("15"); // '7', '15', '30', 'custom'
   const [reason, setReason] = useState("Travel / Vacation");
   const [notes, setNotes] = useState("");
+  const [freezeFee, setFreezeFee] = useState(0);
+  const [paymentMode, setPaymentMode] = useState("Cash");
   const [resumeDate, setResumeDate] = useState(todayStr);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +67,8 @@ const HoldFeesModal = ({
       setError("");
       setLoading(false);
       setNotes("");
+      setFreezeFee(member?.plan_freeze_fee ? Number(member.plan_freeze_fee) : 0);
+      setPaymentMode("Cash");
 
       if (isResumeMode) {
         setResumeDate(todayStr);
@@ -77,7 +81,7 @@ const HoldFeesModal = ({
         setReason("Travel / Vacation");
       }
     }
-  }, [isOpen, isResumeMode]);
+  }, [isOpen, isResumeMode, member]);
 
   // Handle Preset Change
   const handlePresetSelect = (days) => {
@@ -113,11 +117,10 @@ const HoldFeesModal = ({
   const freezeStartStr = member?.freeze_start ? toLocalDateStr(member.freeze_start) : todayStr;
   const freezeEndStr = member?.freeze_end ? toLocalDateStr(member.freeze_end) : todayStr;
   const plannedFreezeDays = diffInDays(freezeStartStr, freezeEndStr);
-  const actualHeldDays = diffInDays(freezeStartStr, resumeDate);
-  const unusedDays = Math.max(0, plannedFreezeDays - actualHeldDays);
-  const adjustedResumeExpiryStr = currentExpiryStr && unusedDays > 0
-    ? addDaysToDateStr(currentExpiryStr, -unusedDays)
-    : currentExpiryStr;
+  const actualHeldDays = Math.max(1, diffInDays(freezeStartStr, resumeDate));
+  const projectedResumeExpiryStr = currentExpiryStr
+    ? addDaysToDateStr(currentExpiryStr, actualHeldDays)
+    : "";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -139,7 +142,26 @@ const HoldFeesModal = ({
         }
 
         if (new Date(endDate) <= new Date(startDate)) {
-          setError("End date must be after start date.");
+          setError("Hold end date must be after hold start date. Frozen days cannot be negative or zero.");
+          setLoading(false);
+          return;
+        }
+
+        if (durationDays <= 0) {
+          setError("Hold duration must be greater than 0 days. Frozen days cannot be negative or zero.");
+          setLoading(false);
+          return;
+        }
+
+        if (member.max_freeze_days > 0 && durationDays > member.max_freeze_days) {
+          setError(`Hold duration (${durationDays} days) exceeds maximum allowed freeze limit of ${member.max_freeze_days} days for this plan.`);
+          setLoading(false);
+          return;
+        }
+
+        const feeNum = Number(freezeFee);
+        if (isNaN(feeNum) || feeNum < 0) {
+          setError("Freeze fee cannot be negative.");
           setLoading(false);
           return;
         }
@@ -149,6 +171,8 @@ const HoldFeesModal = ({
           endDate,
           durationDays,
           reason: notes ? `${reason}: ${notes}` : reason,
+          freezeFee: feeNum,
+          paymentMode: feeNum > 0 ? paymentMode : undefined,
         });
       }
 
@@ -336,6 +360,42 @@ const HoldFeesModal = ({
                   )}
                 </div>
 
+                {/* Freeze Fee & Payment Mode */}
+                <div className="hold-dates-grid">
+                  <div className="hold-form-group">
+                    <label>Freeze Fee (₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      className="hold-input"
+                      value={freezeFee}
+                      onChange={(e) => setFreezeFee(e.target.value)}
+                      placeholder="0.00"
+                    />
+                    {member.plan_freeze_fee > 0 && (
+                      <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+                        Standard plan freeze fee: ₹{member.plan_freeze_fee}
+                      </div>
+                    )}
+                  </div>
+                  {Number(freezeFee) > 0 && (
+                    <div className="hold-form-group">
+                      <label>Payment Mode</label>
+                      <select
+                        className="hold-select"
+                        value={paymentMode}
+                        onChange={(e) => setPaymentMode(e.target.value)}
+                      >
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Card">Card</option>
+                        <option value="Net Banking">Net Banking</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
                 {/* Reason & Notes */}
                 <div className="hold-form-group">
                   <label>Reason for Hold</label>
@@ -373,19 +433,32 @@ const HoldFeesModal = ({
               <>
                 <div className="hold-impact-box" style={{ background: "#ecfdf5", borderColor: "#a7f3d0", color: "#065f46" }}>
                   <div className="hold-impact-title">
-                    <i className="fa-solid fa-circle-check"></i> Hold History
+                    <i className="fa-solid fa-circle-check"></i> Hold History & Resume Impact
                   </div>
                   <div className="hold-impact-dates">
                     <span>
                       Paused since:{" "}
                       <strong>{formatDisplayDate(freezeStartStr)}</strong>
                     </span>
+                    <span
+                      style={{
+                        background: "rgba(16, 185, 129, 0.2)",
+                        padding: "2px 8px",
+                        borderRadius: "12px",
+                        fontSize: "11px",
+                      }}
+                    >
+                      {actualHeldDays} Days Frozen
+                    </span>
                   </div>
                   <div className="hold-impact-extension">
-                    Originally scheduled until:{" "}
-                    <strong>{formatDisplayDate(freezeEndStr)}</strong> (
-                    {plannedFreezeDays} days planned)
+                    Original Expiry: <strong>{formatDisplayDate(currentExpiryStr)}</strong>
                   </div>
+                  {projectedResumeExpiryStr && (
+                    <div className="hold-impact-extension" style={{ marginTop: "4px", fontWeight: "600" }}>
+                      New Resumed Expiry: <strong>{formatDisplayDate(projectedResumeExpiryStr)}</strong> (+{actualHeldDays} days extended)
+                    </div>
+                  )}
                 </div>
 
                 <div className="hold-form-group">
@@ -395,8 +468,7 @@ const HoldFeesModal = ({
                     onChange={(val) => setResumeDate(val)}
                   />
                   <div style={{ fontSize: "11px", color: "var(--text-secondary)", marginTop: "4px" }}>
-                    Resuming on this date records {actualHeldDays} day{actualHeldDays === 1 ? "" : "s"} on hold.
-                    {unusedDays > 0 && ` ${unusedDays} unused hold days will be adjusted.`}
+                    Resuming on this date unblocks attendance and extends membership by {actualHeldDays} day{actualHeldDays === 1 ? "" : "s"}.
                   </div>
                 </div>
               </>

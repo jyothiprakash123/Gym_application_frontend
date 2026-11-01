@@ -4,7 +4,8 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Pencil, Trash2, Ban, CreditCard, Copy, PauseCircle, Play } from "lucide-react";
+import { Pencil, Trash2, Ban, CreditCard, Copy, PauseCircle, Play, RotateCw } from "lucide-react";
+import { getDaysRemaining, formatDisplayDate } from "../../utils/dateUtils";
 import "./Members.css";
 
 import CreateMember from "./CreateMember";
@@ -25,7 +26,7 @@ const Members = () => {
 
   const canAddMember = hasPermission("members:add");
   const canEditMember = hasPermission("members:edit");
-  const canDeleteMember = hasPermission("members:delete");
+  const canDeleteMember = userRole !== "front-desk" && hasPermission("members:delete");
   const canDuplicateMember = hasPermission("members:duplicate");
   const canImportMembers = hasPermission("members:import");
   const canExportMembers = hasPermission("members:export");
@@ -271,6 +272,11 @@ const Members = () => {
     const expiry = new Date(m.expiry_date);
     return expiry.getMonth() === currentMonth && expiry.getFullYear() === currentYear;
   }).length;
+  const expiringIn7DaysCount = members.filter(m => {
+    if (!m.expiry_date || m.membership_status === "on_hold") return false;
+    const rem = getDaysRemaining(m.expiry_date);
+    return rem !== null && rem >= 0 && rem <= 7;
+  }).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -308,8 +314,8 @@ const Members = () => {
           <div className="stat-val c-blue">{membersOnPlanCount}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Expiring this month</div>
-          <div className="stat-val c-amber">{expiringThisMonthCount}</div>
+          <div className="stat-label">Expiring in 7 days</div>
+          <div className="stat-val c-amber">{expiringIn7DaysCount}</div>
         </div>
       </div>
 
@@ -439,18 +445,39 @@ const Members = () => {
                       )}
                     </td>
                     <td>
-                      {member.expiry_date ? (
-                        <div>
-                          <span className="expiry-text">
-                            {new Date(member.expiry_date).toLocaleDateString("en-GB")}
-                          </span>
-                          {member.membership_status === "on_hold" && member.freeze_end && (
-                            <div style={{ fontSize: "11px", color: "#d97706", fontWeight: "500", marginTop: "2px" }}>
-                              Held till {new Date(member.freeze_end).toLocaleDateString("en-GB")}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
+                      {member.expiry_date ? (() => {
+                        const remaining = getDaysRemaining(member.expiry_date);
+                        const isExpired = remaining !== null && remaining < 0;
+                        const isExpiring7 = remaining !== null && remaining >= 0 && remaining <= 7;
+                        const isHold = member.membership_status === "on_hold";
+
+                        return (
+                          <div className="member-expiry-cell">
+                            <span className="expiry-text">
+                              {formatDisplayDate(member.expiry_date)}
+                            </span>
+                            {!isHold && isExpiring7 && (
+                              <span className={`b-expiring-tag ${remaining <= 2 ? "urgent" : ""}`}>
+                                {remaining === 0
+                                  ? "Expires Today"
+                                  : remaining === 1
+                                  ? "Expires Tomorrow"
+                                  : `Expiring in ${remaining} days`}
+                              </span>
+                            )}
+                            {!isHold && isExpired && (
+                              <span className="b-expired-tag">
+                                Expired
+                              </span>
+                            )}
+                            {isHold && member.freeze_end && (
+                              <span className="b-hold-sub">
+                                Held till {formatDisplayDate(member.freeze_end)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })() : (
                         <span className="expiry-none">—</span>
                       )}
                     </td>
@@ -499,13 +526,13 @@ const Members = () => {
                         onEdit={canEditMember ? () => setEditMemberId(member.id) : undefined}
                       >
                         <ActionMenuItem
-                          icon={CreditCard}
+                          icon={Boolean(member.plan_name || member.plan_id || member.expiry_date) ? RotateCw : CreditCard}
                           onClick={() => {
                             setSelectPaymentMember(member);
                             setActiveDropdownId(null);
                           }}
                         >
-                          Select Payment
+                          {Boolean(member.plan_name || member.plan_id || member.expiry_date) ? "Renew Membership" : "Select Payment"}
                         </ActionMenuItem>
 
                         {canHoldFees && Boolean(member.plan_name || member.plan_id) && (
@@ -654,6 +681,9 @@ const Members = () => {
                 >
                   <option value="all">All Members</option>
                   <option value="active">Active</option>
+                  <option value="expiring_7_days">Expiring in 7 Days</option>
+                  <option value="expired">Expired</option>
+                  <option value="on_hold">On Hold</option>
                   <option value="inactive">Inactive</option>
                 </select>
               </div>

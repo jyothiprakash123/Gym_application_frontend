@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import { ArrowLeft, User, Phone, Mail, Calendar, MapPin, Activity, Star, CreditCard } from "lucide-react";
+import { ArrowLeft, User, Phone, Mail, Calendar, MapPin, Activity, Star, CreditCard, RotateCw, Printer } from "lucide-react";
+import SelectPaymentModal from "../Members/SelectPaymentModal";
+import ReceiptModal from "../../components/ReceiptModal";
+import { getDaysRemaining } from "../../utils/dateUtils";
 import "./MemberDetails.css";
 
 const MemberDetails = () => {
@@ -11,20 +14,24 @@ const MemberDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const fetchMemberDetails = async () => {
-      try {
-        setLoading(true);
-        const response = await api.get(`/members/${id}`);
-        setMember(response.data.data.member);
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load member details.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchMemberDetails();
+  const [isRenewalOpen, setIsRenewalOpen] = useState(false);
+  const [selectedReceiptPaymentId, setSelectedReceiptPaymentId] = useState(null);
+
+  const fetchMemberDetails = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await api.get(`/members/${id}`);
+      setMember(response.data.data.member);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load member details.");
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    fetchMemberDetails();
+  }, [fetchMemberDetails]);
 
   if (loading) {
     return (
@@ -62,9 +69,16 @@ const MemberDetails = () => {
   return (
     <div className="md-container">
       {/* Header Area */}
-      <div className="md-header">
+      <div className="md-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button className="md-back-btn" onClick={() => navigate("/members")}>
           <ArrowLeft size={16} /> Back
+        </button>
+        <button
+          className="btn-primary"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px', borderRadius: '6px', fontSize: '13px', cursor: 'pointer' }}
+          onClick={() => setIsRenewalOpen(true)}
+        >
+          <RotateCw size={14} /> {member.plan_name || member.expiry_date ? "Renew Membership" : "Assign Plan"}
         </button>
       </div>
 
@@ -174,9 +188,46 @@ const MemberDetails = () => {
                 <Calendar size={18} className="md-icon" />
                 <div>
                   <div className="md-label">Plan Expiry</div>
-                  <div className="md-value">
+                  <div className="md-value" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     {member.expiry_date ? (
-                      <span className="md-badge md-badge-expiry">{formatDate(member.expiry_date)}</span>
+                      <>
+                        <span className="md-badge md-badge-expiry">{formatDate(member.expiry_date)}</span>
+                        {(() => {
+                          if (member.membership_status === 'on_hold') {
+                            return (
+                              <span className="badge" style={{ fontSize: '11px', padding: '2px 8px', background: 'rgba(245, 158, 11, 0.15)', color: '#d97706', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+                                On Hold
+                              </span>
+                            );
+                          }
+                          const remaining = getDaysRemaining(member.expiry_date);
+                          if (remaining !== null && remaining < 0) {
+                            return (
+                              <span className="badge b-inactive" style={{ fontSize: '11px', padding: '2px 8px' }}>
+                                Expired ({Math.abs(remaining)}d ago)
+                              </span>
+                            );
+                          }
+                          if (remaining !== null && remaining <= 7 && remaining >= 0) {
+                            return (
+                              <span
+                                className="badge"
+                                style={{
+                                  fontSize: '11px',
+                                  padding: '2px 8px',
+                                  backgroundColor: remaining <= 2 ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+                                  color: remaining <= 2 ? '#dc2626' : '#b45309',
+                                  border: `1px solid ${remaining <= 2 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.3)'}`,
+                                  fontWeight: 600
+                                }}
+                              >
+                                {remaining === 0 ? "Expires Today" : remaining === 1 ? "Expires Tomorrow" : `Expiring in ${remaining} days`}
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
+                      </>
                     ) : "—"}
                   </div>
                 </div>
@@ -257,6 +308,7 @@ const MemberDetails = () => {
                     <th>Payment Mode</th>
                     <th>Reference</th>
                     <th>Status</th>
+                    <th>Receipt</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -305,6 +357,17 @@ const MemberDetails = () => {
                           {pmt.status ? (pmt.status.charAt(0).toUpperCase() + pmt.status.slice(1)) : 'Completed'}
                         </span>
                       </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="md-receipt-btn"
+                          onClick={() => setSelectedReceiptPaymentId(pmt.id)}
+                          title="Print Receipt / View Invoice"
+                        >
+                          <Printer size={13} />
+                          <span>Receipt</span>
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -313,7 +376,83 @@ const MemberDetails = () => {
           )}
         </div>
 
+        {/* Membership History Section */}
+        {member.memberships && member.memberships.length > 0 && (
+          <div className="md-payments-section" style={{ marginTop: '24px' }}>
+            <div className="md-payments-header">
+              <div>
+                <h2 className="md-section-title" style={{ borderBottom: 'none', marginBottom: '4px', paddingBottom: 0 }}>
+                  Membership History
+                </h2>
+                <p className="md-payments-subtitle">
+                  Historical log of all plans, renewals, and holds ({member.memberships.length} {member.memberships.length === 1 ? 'record' : 'records'})
+                </p>
+              </div>
+            </div>
+
+            <div className="md-payments-table-wrap">
+              <table className="md-payments-table">
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                    <th>Freeze Info</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {member.memberships.map((m) => (
+                    <tr key={m.id}>
+                      <td>
+                        <span className="badge b-plan" style={{ fontSize: '11px' }}>
+                          <Star size={10} style={{ marginRight: '4px' }} />
+                          {m.plan_name || 'Standard'}
+                        </span>
+                      </td>
+                      <td>{formatDate(m.start_date)}</td>
+                      <td>{formatDate(m.end_date)}</td>
+                      <td>
+                        <span className={`badge ${m.status === 'active' ? 'b-active' : m.status === 'on_hold' ? 'badge-warning' : 'b-inactive'}`} style={{ fontSize: '11px' }}>
+                          {m.status ? m.status.replace('_', ' ').toUpperCase() : 'EXPIRED'}
+                        </span>
+                      </td>
+                      <td>
+                        {m.freeze_start && m.freeze_end ? (
+                          <span style={{ fontSize: '11px', color: '#d97706' }}>
+                            Frozen: {formatDate(m.freeze_start)} – {formatDate(m.freeze_end)}
+                          </span>
+                        ) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
       </div>
+
+      <SelectPaymentModal
+        isOpen={isRenewalOpen}
+        memberId={member.id}
+        branchId={member.branch_id}
+        gymId={member.gym_id}
+        activePlanId={member.plan_id}
+        activeExpiryDate={member.expiry_date}
+        activeMembershipStatus={member.membership_status}
+        onClose={() => setIsRenewalOpen(false)}
+        onSuccess={() => {
+          fetchMemberDetails();
+        }}
+      />
+
+      <ReceiptModal
+        isOpen={Boolean(selectedReceiptPaymentId)}
+        paymentId={selectedReceiptPaymentId}
+        onClose={() => setSelectedReceiptPaymentId(null)}
+      />
     </div>
   );
 };

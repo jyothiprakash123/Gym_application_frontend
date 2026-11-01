@@ -7,6 +7,7 @@ import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
 import { usePermissions } from "../context/PermissionContext";
+import defaultSidebarConfig from "../config/sidebar.json";
 import "./Layout.css";
 
 const Layout = () => {
@@ -119,13 +120,21 @@ const Layout = () => {
   }, [isProfileModalOpen, user]);
 
   const [roles, setRoles] = useState([]);
-  const [sidebarConfig, setSidebarConfig] = useState([]);
+  const [sidebarConfig, setSidebarConfig] = useState(defaultSidebarConfig);
 
   useEffect(() => {
-    // Fetch sidebar from backend
+    // Fetch sidebar from backend (filtered by role and module config)
     api.get('/settings/sidebar')
-      .then(res => setSidebarConfig(res.data.data.menu_items))
-      .catch(err => console.error("Failed to fetch sidebar", err));
+      .then(res => {
+        const items = res.data?.data?.menu_items;
+        if (items && Array.isArray(items) && items.length > 0) {
+          const clientItems = items.filter(i => !i.is_placeholder);
+          if (clientItems.length > 0) {
+            setSidebarConfig(clientItems);
+          }
+        }
+      })
+      .catch(err => console.error("Failed to fetch sidebar, using sidebar.json", err));
 
     // Fetch notifications
     api.get('/notifications?limit=100')
@@ -160,12 +169,19 @@ const Layout = () => {
           // Non-system-admin users cannot access "All Branches"
           // Strictly enforce selecting a valid branch of their gym
           if (user && user.role?.name !== "system-admin" && activeBranches.length > 0) {
-            const hasValidBranch = activeBranches.some(b => b.id === selectedBranch);
-            if (!hasValidBranch) {
-              const defaultBranch = (user.branch_id && activeBranches.find(b => b.id === user.branch_id))
-                ? user.branch_id
-                : activeBranches[0].id;
-              setSelectedBranch(defaultBranch);
+            const isBranchRestricted = (user.role?.name === "admin" || user.role?.name === "front-desk") && Boolean(user.branch_id);
+            if (isBranchRestricted) {
+              if (selectedBranch !== user.branch_id) {
+                setSelectedBranch(user.branch_id);
+              }
+            } else {
+              const hasValidBranch = activeBranches.some(b => b.id === selectedBranch);
+              if (!hasValidBranch) {
+                const defaultBranch = (user.branch_id && activeBranches.find(b => b.id === user.branch_id))
+                  ? user.branch_id
+                  : activeBranches[0].id;
+                setSelectedBranch(defaultBranch);
+              }
             }
           }
         })
@@ -245,8 +261,29 @@ const Layout = () => {
   const filteredSidebar = sidebarConfig.reduce((acc, rawItem) => {
     let item = { ...rawItem };
 
-    // If item requires a specific role (e.g. system-admin), enforce it unless user has that role
-    if (item.required_role && item.required_role !== user?.role?.name && !isSystemAdmin) {
+    // Exclude placeholder items from client build
+    if (item.is_placeholder || item.is_beta) {
+      return acc;
+    }
+
+    const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
+
+    // Role check (supports required_roles array or required_role string)
+    if (item.required_roles && Array.isArray(item.required_roles)) {
+      if (!isSystemAdmin && !item.required_roles.includes(userRoleName)) {
+        return acc;
+      }
+    } else if (item.required_role && item.required_role !== userRoleName && !isSystemAdmin) {
+      return acc;
+    }
+
+    // Role-based route restrictions
+    if (userRoleName === "front-desk") {
+      if (item.path === "/expenses" || item.path?.startsWith("/settings") || item.path === "/staff") {
+        return acc;
+      }
+    }
+    if (userRoleName === "admin" && item.path?.startsWith("/settings")) {
       return acc;
     }
 
@@ -543,25 +580,31 @@ const Layout = () => {
               placeholder="Select Gym"
             />
 
-            <Select
-              className="topbar-select-item branch-select"
-              classNamePrefix="react-select"
-              options={
-                user?.role?.name === "system-admin"
-                  ? [{ value: "", label: "All Branches" }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]
-                  : branches.map(branch => ({ value: branch.id, label: branch.name }))
-              }
-              value={
-                user?.role?.name === "system-admin" && !selectedBranch
-                  ? { value: "", label: "All Branches" }
-                  : {
-                      value: selectedBranch,
-                      label: branches.find(b => b.id === selectedBranch)?.name || (branches[0]?.name || "Select Branch")
-                    }
-              }
-              onChange={(selectedOption) => setSelectedBranch(selectedOption?.value || "")}
-              isDisabled={!selectedGym || (user?.role?.name !== "system-admin" && branches.length <= 1)}
-              styles={{
+            {(() => {
+              const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
+              const isBranchLocked = (userRoleName === "admin" || userRoleName === "front-desk") && Boolean(user?.branch_id);
+              const branchOptions = userRoleName === "system-admin"
+                ? [{ value: "", label: "All Branches" }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]
+                : (isBranchLocked
+                    ? branches.filter(b => b.id === user.branch_id).map(b => ({ value: b.id, label: b.name }))
+                    : branches.map(branch => ({ value: branch.id, label: branch.name })));
+
+              const selectedBranchObj = userRoleName === "system-admin" && !selectedBranch
+                ? { value: "", label: "All Branches" }
+                : {
+                    value: selectedBranch,
+                    label: branches.find(b => b.id === selectedBranch)?.name || (branches[0]?.name || "Select Branch")
+                  };
+
+              return (
+                <Select
+                  className="topbar-select-item branch-select"
+                  classNamePrefix="react-select"
+                  options={branchOptions}
+                  value={selectedBranchObj}
+                  onChange={(selectedOption) => setSelectedBranch(selectedOption?.value || "")}
+                  isDisabled={!selectedGym || isBranchLocked || (userRoleName !== "system-admin" && branches.length <= 1)}
+                  styles={{
                 control: (base, state) => ({
                   ...base,
                   minHeight: '30px',
@@ -636,6 +679,8 @@ const Layout = () => {
               isSearchable={true}
               placeholder="Select Branch"
             />
+          );
+        })()}
           </div>
 
           <div className="topbar-right">

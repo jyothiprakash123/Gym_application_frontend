@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import DatePicker from "../../components/ui/DatePicker";
+import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import "../Gyms/CreateGym.css";
 
 const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
@@ -20,6 +22,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
 
   // Fetch Gyms on open
   useEffect(() => {
@@ -62,6 +65,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         try {
           setFetching(true);
           setError("");
+          setErrors({});
           const res = await api.get(`/staff/${staffId}`);
           const staff = res.data.data.staff;
           
@@ -93,7 +97,20 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
     const { name, value, type, checked } = e.target;
     let finalValue = type === "checkbox" ? checked : value;
     if (name === "phone") {
-      finalValue = String(value).replace(/\D/g, "").slice(0, 15);
+      finalValue = sanitizePhone(value);
+      if (!finalValue) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
+      } else if (finalValue.length < 10) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
+      } else if (!isValidPhone(finalValue)) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
+      } else {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.phone;
+          return next;
+        });
+      }
     }
     setFormData((prev) => ({
       ...prev,
@@ -101,6 +118,19 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
       // If gym changes, reset branch
       ...(name === "gymId" ? { branchId: "" } : {})
     }));
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    if (name === "phone") {
+      if (!value) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
+      } else if (value.length < 10) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
+      } else if (!isValidPhone(value)) {
+        setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
+      }
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -117,23 +147,35 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
       return;
     }
 
-    const cleanPhone = formData.phone ? formData.phone.trim() : "";
+    const newErrors = {};
+
+    const cleanPhone = sanitizePhone(formData.phone);
     if (!cleanPhone) {
-      setError("Phone number is required");
-      return;
+      newErrors.phone = "Phone number is required";
+    } else if (cleanPhone.length < 10) {
+      newErrors.phone = "Phone number must be exactly 10 digits";
+    } else if (!isValidPhone(cleanPhone)) {
+      newErrors.phone = "Phone number must start with 6, 7, 8, or 9";
     }
 
-    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
-      setError("Phone number must be between 10 and 15 digits");
-      return;
+    if (formData.salary !== "" && formData.salary !== null && formData.salary !== undefined) {
+      const numSalary = Number(formData.salary);
+      if (isNaN(numSalary) || numSalary < 0) {
+        newErrors.salary = "Salary cannot be negative";
+      }
     }
 
     if (formData.email && formData.email.trim()) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(formData.email.trim())) {
-        setError("Please enter a valid email address");
-        return;
+        newErrors.email = "Please enter a valid email address";
       }
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      setError("Please fix the validation error(s) below");
+      return;
     }
 
     try {
@@ -143,7 +185,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         branchId: formData.branchId,
         fullName: formData.fullName.trim(),
         email: formData.email.trim() || null,
-        phone: formData.phone.trim(),
+        phone: cleanPhone,
         designation: formData.designation.trim() || null,
         salary: formData.salary || null,
         joiningDate: formData.joiningDate || null,
@@ -235,7 +277,9 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                     value={formData.email}
                     onChange={handleChange}
                     placeholder="staff@example.com"
+                    className={errors.email ? "error" : ""}
                   />
+                  {errors.email && <span className="field-error-message">{errors.email}</span>}
                 </div>
 
                 <div className="form-group full-width">
@@ -245,9 +289,11 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="9876543210 (10-15 digits)"
-                    maxLength={15}
+                    onBlur={handleBlur}
+                    placeholder="10-digit mobile number (e.g. 9876543210)"
+                    className={errors.phone ? "error" : ""}
                   />
+                  {errors.phone && <span className="field-error-message">{errors.phone}</span>}
                 </div>
                 
                 <div className="form-group full-width">
@@ -267,11 +313,14 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                     <input
                       type="number"
                       name="salary"
+                      min="0"
                       value={formData.salary}
                       onChange={handleChange}
                       placeholder="Monthly Salary"
+                      className={errors.salary ? "error" : ""}
                       style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
                     />
+                    {errors.salary && <span className="field-error-message">{errors.salary}</span>}
                   </div>
                   <div className="form-group" style={{ flex: 1 }}>
                     <label>Joining Date</label>

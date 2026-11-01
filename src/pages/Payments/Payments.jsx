@@ -1,13 +1,14 @@
 import { useEffect, useState, useContext } from "react";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
-import { Ban, Trash2 } from "lucide-react";
+import { Ban, Trash2, Printer } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import CreatePayment from "./CreatePayment";
 import EditPayment from "./EditPayment";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import ReceiptModal from "../../components/ReceiptModal";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -24,6 +25,7 @@ const Payments = () => {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editPaymentId, setEditPaymentId] = useState(null);
+  const [receiptPaymentId, setReceiptPaymentId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -209,6 +211,7 @@ const Payments = () => {
                     <th>Mode</th>
                     <th>Ref #</th>
                     <th>Status</th>
+                    <th>Receipt</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -248,6 +251,30 @@ const Payments = () => {
                           </span>
                         </td>
                         <td>
+                          <button
+                            type="button"
+                            className="btn-icon-receipt"
+                            onClick={() => setReceiptPaymentId(payment.id)}
+                            title="Print Receipt / View Invoice"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              background: "rgba(37, 99, 235, 0.08)",
+                              border: "1px solid rgba(37, 99, 235, 0.2)",
+                              color: "var(--accent-blue, #2563eb)",
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Printer size={13} />
+                            <span>Receipt</span>
+                          </button>
+                        </td>
+                        <td>
                           <ActionMenu
                             isOpen={activeDropdownId === payment.id}
                             onToggle={() =>
@@ -260,6 +287,15 @@ const Payments = () => {
                             rowCount={payments.length}
                             onEdit={() => setEditPaymentId(payment.id)}
                           >
+                            <ActionMenuItem
+                              icon={Printer}
+                              onClick={() => {
+                                setReceiptPaymentId(payment.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Print Receipt / Invoice
+                            </ActionMenuItem>
                             {payment.status === 'completed' && (
                               <ActionMenuItem
                                 icon={Ban}
@@ -350,6 +386,12 @@ const Payments = () => {
         isLoading={confirmModal.isLoading}
         onConfirm={confirmModal.onConfirm}
         onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
+
+      <ReceiptModal
+        isOpen={Boolean(receiptPaymentId)}
+        paymentId={receiptPaymentId}
+        onClose={() => setReceiptPaymentId(null)}
       />
     </div>
   );

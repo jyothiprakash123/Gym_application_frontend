@@ -1,49 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/axios';
 import DatePicker from '../../components/ui/DatePicker';
+import ReceiptModal from '../../components/ReceiptModal';
+import {
+  toLocalDateStr,
+  getNextDayStr,
+  formatDisplayDate,
+  getExpiryDiffDays,
+  calculatePlanEndDate
+} from '../../utils/dateUtils';
 import '../Gyms/CreateGym.css';
 import './SelectPaymentModal.css';
-
-// Helpers for clean local date handling
-const toLocalDateStr = (dateInput) => {
-  if (!dateInput) return '';
-  const d = new Date(dateInput);
-  if (isNaN(d.getTime())) return '';
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const getNextDayStr = (dateInput) => {
-  if (!dateInput) return '';
-  const d = new Date(dateInput);
-  if (isNaN(d.getTime())) return '';
-  d.setDate(d.getDate() + 1);
-  return toLocalDateStr(d);
-};
-
-const formatDisplayDate = (dateInput) => {
-  if (!dateInput) return '';
-  const d = new Date(dateInput.includes && !dateInput.includes('T') ? dateInput + 'T00:00:00' : dateInput);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-GB'); // DD/MM/YYYY
-};
-
-const getExpiryDiffDays = (dateInput) => {
-  if (!dateInput) return 0;
-  const exp = new Date(dateInput);
-  exp.setHours(0, 0, 0, 0);
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const diffTime = now.getTime() - exp.getTime();
-  return Math.round(diffTime / (1000 * 60 * 60 * 24));
-};
 
 const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, activeMembershipStatus, onClose, onSuccess }) => {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [receiptData, setReceiptData] = useState(null);
   
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [paymentMode, setPaymentMode] = useState('cash');
@@ -60,19 +33,19 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
 
   useEffect(() => {
     if (isOpen) {
+      setReceiptData(null);
       fetchPlans();
       setPaymentMode('cash');
       setPaymentRef('');
       
       if (activeExpiryDate) {
-        // If expired, default to continuous or today
-        const nextDay = getNextDayStr(activeExpiryDate);
+        // If expired, default to today
         if (diffDays > 0) {
-          // If already expired, default to Today (or continuous)
           setStartDate(todayStr);
           setStartDatePreset('today');
         } else {
           // If not yet expired, continuous renewal from next day
+          const nextDay = getNextDayStr(activeExpiryDate);
           setStartDate(nextDay);
           setStartDatePreset('continuous');
         }
@@ -128,11 +101,12 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
     const plan = plans.find((p) => p.id === selectedPlanId);
     if (!plan || !plan.duration_days) return null;
 
-    const d = new Date(startDate.includes('T') ? startDate : startDate + 'T00:00:00');
-    if (isNaN(d.getTime())) return null;
-    d.setDate(d.getDate() + parseInt(plan.duration_days, 10));
+    const calculatedEndStr = calculatePlanEndDate(startDate, plan.duration_days, plan.name);
+    if (!calculatedEndStr) return null;
+
     return {
-      displayDate: d.toLocaleDateString('en-GB'),
+      displayDate: formatDisplayDate(calculatedEndStr),
+      endDateStr: calculatedEndStr,
       days: plan.duration_days,
     };
   };
@@ -141,14 +115,36 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+
     if (!selectedPlanId || !amount) {
       setError('Please select a plan and specify an amount.');
       return;
     }
 
+    const numAmount = Number(amount);
+    if (isNaN(numAmount) || numAmount < 0) {
+      setError('Payment amount cannot be negative');
+      return;
+    }
+
+    // Check if trying to start renewal on or before active unexpired plan ends
+    if (activeExpiryDate && !isExpired) {
+      const cleanStartDate = toLocalDateStr(startDate);
+      const cleanActiveExpiry = toLocalDateStr(activeExpiryDate);
+      if (cleanStartDate <= cleanActiveExpiry) {
+        setError(
+          `Renewal start date must be after current active membership expiry (${formatDisplayDate(activeExpiryDate)}). Next valid start date is ${formatDisplayDate(continuousStartStr)}.`
+        );
+        return;
+      }
+    }
+
+    const isRenewal = Boolean(activePlanId || (activeExpiryDate && diffDays <= 0));
+
     try {
       setLoading(true);
-      await api.post('/payments', {
+      const response = await api.post('/payments', {
         memberId,
         planId: selectedPlanId,
         branchId,
@@ -157,10 +153,22 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
         paymentMode,
         paymentRef,
         startDate,
-        notes
+        notes,
+        isRenewal
       });
-      onSuccess();
-      onClose();
+
+      const createdPayment = response.data?.data?.payment;
+      const createdInvoice = response.data?.data?.invoice;
+
+      if (createdInvoice || createdPayment) {
+        setReceiptData({
+          invoice: createdInvoice,
+          paymentId: createdPayment?.id,
+        });
+      } else {
+        onSuccess();
+        onClose();
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to process payment');
     } finally {
@@ -168,14 +176,16 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen && !receiptData) return null;
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <>
+      {isOpen && (
+        <div className="side-panel-overlay" onClick={onClose}>
+          <div 
+            className={`side-panel-container ${isOpen ? 'open' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="side-panel-header">
           <div>
             <h2>{activePlanId ? 'Renew Membership' : 'Select Payment'}</h2>
@@ -260,22 +270,24 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
                         </div>
                       </button>
 
-                      <button
-                        type="button"
-                        className={`preset-btn ${startDatePreset === 'today' ? 'active' : ''}`}
-                        onClick={() => {
-                          setStartDate(todayStr);
-                          setStartDatePreset('today');
-                        }}
-                      >
-                        <div className="preset-btn-title">
-                          <i className="fa-regular fa-calendar-check" style={{ fontSize: '11px' }}></i>
-                          Start from Today
-                        </div>
-                        <div className="preset-btn-subtitle">
-                          {formatDisplayDate(todayStr)} (fresh start)
-                        </div>
-                      </button>
+                      {isExpired && (
+                        <button
+                          type="button"
+                          className={`preset-btn ${startDatePreset === 'today' ? 'active' : ''}`}
+                          onClick={() => {
+                            setStartDate(todayStr);
+                            setStartDatePreset('today');
+                          }}
+                        >
+                          <div className="preset-btn-title">
+                            <i className="fa-regular fa-calendar-check" style={{ fontSize: '11px' }}></i>
+                            Start from Today
+                          </div>
+                          <div className="preset-btn-subtitle">
+                            {formatDisplayDate(todayStr)} (fresh start)
+                          </div>
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -351,6 +363,19 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
         </div>
       </div>
     </div>
+    )}
+
+    <ReceiptModal
+      isOpen={Boolean(receiptData)}
+      invoice={receiptData?.invoice}
+      paymentId={receiptData?.paymentId}
+      onClose={() => {
+        setReceiptData(null);
+        onSuccess();
+        onClose();
+      }}
+    />
+  </>
   );
 };
 

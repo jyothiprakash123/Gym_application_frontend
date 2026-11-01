@@ -60,8 +60,14 @@ const EditPayment = ({ isOpen, onClose, onSuccess, paymentId }) => {
     e.preventDefault();
     setError("");
 
-    if (!formData.amount) {
+    if (formData.amount === "" || formData.amount === undefined || formData.amount === null) {
       setError("Amount is required");
+      return;
+    }
+
+    const numAmount = parseFloat(formData.amount);
+    if (isNaN(numAmount) || numAmount < 0) {
+      setError("Payment amount cannot be negative");
       return;
     }
 
@@ -125,6 +131,7 @@ const EditPayment = ({ isOpen, onClose, onSuccess, paymentId }) => {
                     <input
                       type="number"
                       step="0.01"
+                      min="0"
                       name="amount"
                       value={formData.amount}
                       onChange={handleChange}

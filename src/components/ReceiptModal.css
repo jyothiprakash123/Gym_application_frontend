@@ -1,0 +1,821 @@
+/* ==========================================================================
+   Receipt Modal Component Styling (FitZone SaaS - Client Ready)
+   Supports Light Mode, Dark Mode, Standard A4, and 80mm Thermal Receipt
+   ========================================================================== */
+
+.receipt-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  animation: receiptFadeIn 0.2s ease-out;
+}
+
+@keyframes receiptFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.receipt-modal-container {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 12px;
+  width: 100%;
+  max-width: 820px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+/* Modal Header Bar */
+.receipt-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-subtle, #f8fafc);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.receipt-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.receipt-title-icon {
+  color: var(--accent-blue, #2563eb);
+}
+
+.receipt-modal-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-primary, #1e293b);
+}
+
+.receipt-modal-num-badge {
+  background: rgba(37, 99, 235, 0.1);
+  color: var(--accent-blue, #2563eb);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: monospace;
+  font-weight: 600;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.receipt-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Format Toggle: Standard vs 80mm Thermal */
+.receipt-format-toggle {
+  display: flex;
+  background: var(--bg-neutral, #e2e8f0);
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.format-toggle-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary, #64748b);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.format-toggle-btn.active {
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #0f172a);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  font-weight: 600;
+}
+
+.receipt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: none;
+}
+
+.receipt-btn-primary {
+  background: var(--accent-blue, #2563eb);
+  color: #ffffff;
+}
+
+.receipt-btn-primary:hover:not(:disabled) {
+  background: var(--accent-blue-hover, #1d4ed8);
+}
+
+.receipt-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.receipt-btn-close {
+  background: transparent;
+  color: var(--text-secondary, #64748b);
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.receipt-btn-close:hover {
+  background: var(--bg-neutral, #e2e8f0);
+  color: var(--text-primary, #0f172a);
+}
+
+/* Modal Body */
+.receipt-modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+  background: var(--bg-main, #f1f5f9);
+  display: flex;
+  justify-content: center;
+}
+
+/* Loading & Error States */
+.receipt-loading-state,
+.receipt-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  gap: 16px;
+  color: var(--text-secondary, #64748b);
+}
+
+.receipt-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(37, 99, 235, 0.2);
+  border-top-color: var(--accent-blue, #2563eb);
+  border-radius: 50%;
+  animation: receiptSpin 0.8s linear infinite;
+}
+
+@keyframes receiptSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.receipt-error-state .error-msg {
+  color: var(--accent-red, #dc2626);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   Printable Document Card (Standard Layout)
+   ========================================================================== */
+.receipt-document {
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 8px;
+  padding: 32px 36px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  width: 100%;
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: all 0.2s ease;
+}
+
+.receipt-standard {
+  max-width: 720px;
+}
+
+/* Header Section */
+.receipt-header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.receipt-brand {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.receipt-gym-logo {
+  max-width: 60px;
+  max-height: 60px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.receipt-gym-name {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.receipt-branch-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+  margin-bottom: 6px;
+}
+
+.receipt-contact-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.receipt-invoice-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 160px;
+}
+
+.receipt-badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.receipt-badge-status.cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.meta-row {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.meta-label {
+  color: #64748b;
+}
+
+.meta-val {
+  color: #0f172a;
+}
+
+.receipt-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 20px 0;
+}
+
+/* Bill To / Member Details */
+.receipt-member-section {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.section-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.member-info-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.member-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.member-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+/* Items Table */
+.receipt-items-section {
+  margin-bottom: 20px;
+}
+
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.receipt-table th {
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 2px solid #cbd5e1;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.receipt-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+
+.receipt-table .th-amount,
+.receipt-table .td-amount {
+  text-align: right;
+}
+
+.item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.item-subtext {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 4px;
+  padding-left: 20px;
+}
+
+.validity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.payment-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  color: #334155;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.inline-icon {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+/* Totals & Breakdown Section */
+.receipt-totals-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+.receipt-payment-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.pay-summary-item {
+  display: flex;
+  gap: 8px;
+}
+
+.summary-label {
+  font-weight: 500;
+}
+
+.summary-val {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.receipt-totals-box {
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #475569;
+}
+
+.total-row.grand-total {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  border-top: 2px solid #0f172a;
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.grand-val {
+  color: #166534;
+}
+
+/* Footer Note */
+.receipt-footer-section {
+  text-align: center;
+}
+
+.thank-you-line {
+  font-weight: 700;
+  font-size: 14px;
+  color: #2563eb;
+  margin-bottom: 6px;
+}
+
+.footer-subtext {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   Thermal POS Receipt Layout (80mm Mode)
+   ========================================================================== */
+.receipt-document.receipt-thermal {
+  max-width: 320px;
+  padding: 20px 16px;
+  font-family: 'Courier New', Courier, monospace;
+  border: 1px dashed #cbd5e1;
+}
+
+.receipt-thermal .receipt-header-section {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.receipt-thermal .receipt-brand {
+  flex-direction: column;
+  align-items: center;
+}
+
+.receipt-thermal .receipt-gym-name {
+  font-size: 16px;
+  text-align: center;
+}
+
+.receipt-thermal .receipt-contact-info {
+  text-align: center;
+  font-size: 11px;
+}
+
+.receipt-thermal .receipt-invoice-meta {
+  align-items: center;
+  margin-top: 10px;
+  width: 100%;
+}
+
+.receipt-thermal .receipt-divider {
+  border-top: 1px dashed #94a3b8;
+  height: 0;
+  margin: 12px 0;
+}
+
+.receipt-thermal .receipt-member-section {
+  background: transparent;
+  border: 1px dashed #cbd5e1;
+  padding: 8px;
+}
+
+.receipt-thermal .receipt-table th,
+.receipt-thermal .receipt-table td {
+  padding: 6px 4px;
+  font-size: 11px;
+}
+
+.receipt-thermal .receipt-totals-section {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.receipt-thermal .receipt-totals-box {
+  width: 100%;
+}
+
+.receipt-thermal .thank-you-line {
+  font-size: 12px;
+}
+
+/* ==========================================================================
+   Dark Mode Overrides (in app modal preview)
+   ========================================================================== */
+[data-theme="dark"] .receipt-modal-container {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .receipt-modal-header {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .receipt-modal-title {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .receipt-format-toggle {
+  background: #334155;
+}
+
+[data-theme="dark"] .format-toggle-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .format-toggle-btn.active {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .receipt-btn-close:hover {
+  background: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .receipt-modal-body {
+  background: #0f172a;
+}
+
+[data-theme="dark"] .receipt-document {
+  background: #1e293b;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+[data-theme="dark"] .receipt-gym-name,
+[data-theme="dark"] .member-name-row,
+[data-theme="dark"] .item-title,
+[data-theme="dark"] .summary-val,
+[data-theme="dark"] .total-row.grand-total,
+[data-theme="dark"] .meta-val {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .receipt-branch-name {
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .receipt-contact-info,
+[data-theme="dark"] .meta-label,
+[data-theme="dark"] .member-detail-row,
+[data-theme="dark"] .item-subtext,
+[data-theme="dark"] .receipt-payment-info,
+[data-theme="dark"] .total-row {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .receipt-divider {
+  background: #334155;
+}
+
+[data-theme="dark"] .receipt-member-section {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .section-label {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .receipt-table th {
+  background: #0f172a;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .receipt-table td {
+  border-color: #334155;
+}
+
+[data-theme="dark"] .payment-mode-pill {
+  background: #334155;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .total-row.grand-total {
+  border-color: #475569;
+}
+
+[data-theme="dark"] .grand-val {
+  color: #4ade80;
+}
+
+[data-theme="dark"] .thank-you-line {
+  color: #60a5fa;
+}
+
+/* ==========================================================================
+   PRINT MEDIA STYLING (@media print)
+   Hides sidebar, headers, controls, and outputs only the receipt cleanly
+   ========================================================================== */
+@media print {
+  /* Hide all elements on the screen by default */
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  /* Show ONLY the receipt overlay and inner document */
+  .receipt-modal-overlay,
+  .receipt-modal-overlay * {
+    visibility: visible;
+  }
+
+  /* Reposition receipt overlay to take full page */
+  .receipt-modal-overlay {
+    position: absolute !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    min-height: 100% !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+    z-index: 999999 !important;
+  }
+
+  .receipt-modal-container {
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+  }
+
+  .receipt-modal-body {
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Explicitly hide non-printable controls */
+  .no-print,
+  .receipt-modal-header,
+  .receipt-modal-actions,
+  .format-toggle-btn,
+  .receipt-btn {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Force print document formatting */
+  .receipt-document {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 auto !important;
+    padding: 20mm !important;
+  }
+
+  /* Standard A4 sheet sizing */
+  .receipt-document.receipt-standard {
+    max-width: 210mm !important;
+    width: 100% !important;
+  }
+
+  /* 80mm Thermal Receipt sheet sizing */
+  .receipt-document.receipt-thermal {
+    max-width: 78mm !important;
+    width: 78mm !important;
+    padding: 4mm !important;
+    margin: 0 auto !important;
+    font-size: 11px !important;
+  }
+
+  /* High contrast colors for paper printing */
+  .receipt-gym-name,
+  .meta-val,
+  .member-name-row,
+  .item-title,
+  .summary-val,
+  .total-row.grand-total {
+    color: #000000 !important;
+  }
+
+  .receipt-badge-status {
+    border: 1px solid #000000 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .receipt-table th {
+    background: #f1f5f9 !important;
+    color: #000000 !important;
+    border-bottom: 2px solid #000000 !important;
+  }
+
+  .receipt-table td {
+    border-bottom: 1px solid #cccccc !important;
+    color: #000000 !important;
+  }
+
+  .validity-badge,
+  .payment-mode-pill {
+    background: #ffffff !important;
+    border: 1px solid #999999 !important;
+    color: #000000 !important;
+  }
+
+  .total-row.grand-total {
+    border-top: 2px solid #000000 !important;
+  }
+
+  .grand-val {
+    color: #000000 !important;
+  }
+
+  .thank-you-line {
+    color: #000000 !important;
+  }
+}

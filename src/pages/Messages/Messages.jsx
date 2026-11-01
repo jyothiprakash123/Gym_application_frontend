@@ -129,8 +129,9 @@ const Messages = () => {
       setMessages(msgsData || []);
       if (pagination) {
         setTotalPages(pagination.totalPages || 1);
-        setTotalItems(pagination.totalItems || 0);
-        setCurrentPage(pagination.currentPage || 1);
+        setTotalItems(pagination.totalItems ?? pagination.total ?? 0);
+        const resolvedPage = pagination.currentPage ?? pagination.page ?? page;
+        setCurrentPage(resolvedPage);
       }
     } catch (err) {
       console.error("Failed to fetch messages:", err);

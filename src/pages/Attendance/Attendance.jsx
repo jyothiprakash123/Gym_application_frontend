@@ -1,4 +1,5 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState, useContext, useCallback } from "react";
+import api from "../../api/axios";
 import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
 import { AuthContext } from "../../context/AuthContext";
 import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
@@ -8,6 +9,7 @@ import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
+import toast from "react-hot-toast";
 import "../Members/Members.css";
 import "./Attendance.css";
 
@@ -18,6 +20,8 @@ const Attendance = () => {
   const userRole = user?.role?.name || "";
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
+  const [branches, setBranches] = useState([]);
+  const [branchFilter, setBranchFilter] = useState("");
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -53,6 +57,28 @@ const Attendance = () => {
   }, []);
 
   useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const url = selectedGym
+          ? `/branches?gymId=${selectedGym}&limit=100`
+          : "/branches?limit=100";
+        const res = await api.get(url);
+        setBranches(res.data.data?.branches || []);
+      } catch (err) {
+        console.error("Failed to fetch branches", err);
+      }
+    };
+    fetchBranches();
+  }, [selectedGym]);
+
+  // Sync branchFilter with context branch if set
+  useEffect(() => {
+    if (selectedBranch && selectedBranch !== "All Branches") {
+      setBranchFilter(selectedBranch);
+    }
+  }, [selectedBranch]);
+
+  useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
     }, 500);
@@ -60,15 +86,16 @@ const Attendance = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate]);
+    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate, branchFilter]);
 
   const fetchAttendance = async (
     page = 1,
     pageLimit = 10,
     searchQuery = "",
     sort = sortConfig,
-    dateFilter = selectedDate
+    dateFilter = selectedDate,
+    bFilter = branchFilter
   ) => {
     try {
       setLoading(true);
@@ -82,7 +109,9 @@ const Attendance = () => {
       };
 
       if (selectedGym) params.gymId = selectedGym;
-      if (selectedBranch) params.branchId = selectedBranch;
+      const effectiveBranch = bFilter || (selectedBranch !== "All Branches" ? selectedBranch : "");
+      if (effectiveBranch) params.branchId = effectiveBranch;
+
       if (dateFilter) {
         if (typeof dateFilter === "object") {
           if (dateFilter.startDate && dateFilter.endDate && dateFilter.startDate !== dateFilter.endDate) {
@@ -134,11 +163,12 @@ const Attendance = () => {
         branchId: deleteConfirmRecord.branch_id,
         date: deleteConfirmRecord.attendance_date,
       });
+      toast.success("Attendance records deleted successfully");
       setDeleteConfirmRecord(null);
-      fetchAttendance(currentPage, limit, debouncedSearch);
+      fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter);
     } catch (error) {
       console.error("Failed to delete bulk record:", error);
-      alert(
+      toast.error(
         error.response?.data?.message || "Failed to delete record"
       );
     } finally {
@@ -221,7 +251,36 @@ const Attendance = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            {search && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setSearch("")}
+                title="Clear search"
+              >
+                ✕
+              </button>
+            )}
           </div>
+
+          {branches.length > 0 && (
+            <select
+              className="attendance-branch-filter"
+              value={branchFilter}
+              onChange={(e) => {
+                setBranchFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              title="Filter by Branch"
+            >
+              <option value="">All Branches</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           <DatePicker
             value={selectedDate}
@@ -235,9 +294,19 @@ const Attendance = () => {
             className="attendance-date-filter-picker"
           />
 
-          <button className="tool-btn"><i className="fa-solid fa-filter"></i> Filter</button>
-          <button className="tool-btn"><i className="fa-solid fa-sort"></i> Sort</button>
-          <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+          {selectedDate && (
+            <button
+              type="button"
+              className="tool-btn clear-filter-btn"
+              onClick={() => {
+                setSelectedDate("");
+                setCurrentPage(1);
+              }}
+              title="Clear date filter"
+            >
+              <i className="fa-solid fa-xmark"></i> Clear Date
+            </button>
+          )}
         </div>
         {loading && attendance.length === 0 ? (
           <div className="gyms-message">Loading attendance...</div>

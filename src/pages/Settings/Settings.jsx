@@ -611,6 +611,32 @@ const Settings = () => {
     );
   }, [rolesList, searchQuery]);
 
+  const userRole = user?.role?.name || user?.role_name || user?.role || "";
+  const canAccessSettings = userRole === "system-admin" || userRole === "super-admin";
+  if (!canAccessSettings) {
+    return (
+      <div className="zoho-settings-container" style={{ padding: "40px 20px", textAlign: "center" }}>
+        <div style={{ maxWidth: "480px", margin: "60px auto", background: "var(--surface, #ffffff)", border: "1px solid var(--border, #e2e8f0)", borderRadius: "12px", padding: "32px" }}>
+          <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+            <Lock size={28} style={{ color: "var(--danger, #ef4444)" }} />
+          </div>
+          <h2 style={{ fontSize: "20px", fontWeight: "600", marginBottom: "8px", color: "var(--text-primary, #0f172a)" }}>Access Restricted</h2>
+          <p style={{ color: "var(--text-secondary, #64748b)", fontSize: "14px", lineHeight: "1.5", marginBottom: "20px" }}>
+            Settings can only be configured by System Administrators and Gym Owners (Super Admins).
+          </p>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => navigate('/dashboard')}
+            style={{ padding: "8px 16px", borderRadius: "6px", cursor: "pointer" }}
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="zoho-settings-container">
       {/* ======================================================

@@ -122,6 +122,18 @@ const EditPlan = ({ isOpen, onClose, onSuccess, planId }) => {
       return;
     }
 
+    const numDuration = parseInt(formData.durationDays, 10);
+    if (isNaN(numDuration) || numDuration <= 0) {
+      setError("Duration must be at least 1 day");
+      return;
+    }
+
+    const numPrice = parseFloat(formData.price);
+    if (isNaN(numPrice) || numPrice < 0) {
+      setError("Plan price cannot be negative");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -235,6 +247,7 @@ const EditPlan = ({ isOpen, onClose, onSuccess, planId }) => {
                     <input
                       type="number"
                       name="durationDays"
+                      min="1"
                       value={formData.durationDays}
                       onChange={handleChange}
                       placeholder="30"
@@ -245,6 +258,7 @@ const EditPlan = ({ isOpen, onClose, onSuccess, planId }) => {
                     <input
                       type="number"
                       step="0.01"
+                      min="0"
                       name="price"
                       value={formData.price}
                       onChange={handleChange}

@@ -51,8 +51,9 @@ const BillingPlans = () => {
       const pagination = response.data.data.pagination;
       if (pagination) {
         setTotalPages(pagination.totalPages || 1);
-        setTotalItems(pagination.totalItems || 0);
-        setCurrentPage(pagination.currentPage || 1);
+        setTotalItems(pagination.totalItems ?? pagination.total ?? 0);
+        const resolvedPage = pagination.currentPage ?? pagination.page ?? page;
+        setCurrentPage(resolvedPage);
       }
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load plans");

@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import api from "../../api/axios";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Lock } from "lucide-react";
 import CreateExpense from "./CreateExpense";
 import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
@@ -88,8 +88,12 @@ const Expenses = () => {
   };
 
   useEffect(() => {
-    fetchExpenses();
-  }, [currentPage, limit, search, sortConfig, selectedGym, selectedBranch]);
+    if (user?.role?.name !== "front-desk") {
+      fetchExpenses();
+    } else {
+      setLoading(false);
+    }
+  }, [currentPage, limit, search, sortConfig, selectedGym, selectedBranch, user]);
 
   const handleSort = (key) => {
     let direction = "asc";
@@ -143,6 +147,23 @@ const Expenses = () => {
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   };
+
+  const userRole = user?.role?.name || user?.role_name || user?.role || "";
+  if (userRole === "front-desk") {
+    return (
+      <div className="members-page" style={{ padding: "40px 20px", textAlign: "center" }}>
+        <div style={{ maxWidth: "480px", margin: "60px auto", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "12px", padding: "32px" }}>
+          <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+            <Lock size={28} style={{ color: "var(--danger, #ef4444)" }} />
+          </div>
+          <h2 style={{ fontSize: "20px", fontWeight: "600", marginBottom: "8px", color: "var(--text-primary)" }}>Access Restricted</h2>
+          <p style={{ color: "var(--text-secondary)", fontSize: "14px", lineHeight: "1.5" }}>
+            Your role ({userRole}) does not have permission to view or manage expenses.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="members-page">

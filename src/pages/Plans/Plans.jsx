@@ -233,9 +233,11 @@ const Plans = () => {
             {totalItems} total plans
           </div>
         </div>
-        <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
-          <i className="fa-solid fa-plus"></i> Create plan
-        </button>
+        {userRole !== "front-desk" && (
+          <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
+            <i className="fa-solid fa-plus"></i> Create plan
+          </button>
+        )}
       </div>
 
       <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
@@ -283,8 +285,8 @@ const Plans = () => {
             icon="fa-folder-open" 
             title="No data found"
             message="Create your first membership plan to get started."
-            buttonText="Create Plan"
-            onButtonClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}
+            buttonText={userRole !== "front-desk" ? "Create Plan" : undefined}
+            onButtonClick={userRole !== "front-desk" ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
             searchQuery={search} 
           />
         ) : (
@@ -303,7 +305,7 @@ const Plans = () => {
                     <SortableHeader label="Price" sortKey="price" />
                     <SortableHeader label="Max Freeze (Days)" sortKey="max_freeze_days" />
                     <SortableHeader label="Status" sortKey="is_active" />
-                    <th>Actions</th>
+                    {userRole !== "front-desk" && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -317,12 +319,18 @@ const Plans = () => {
                             <div className="av av-amber">
                               <CreditCard size={15} />
                             </div>
-                            <button
-                              className="m-name"
-                              onClick={() => setEditPlanId(plan.id)}
-                            >
-                              {plan.name}
-                            </button>
+                            {userRole !== "front-desk" ? (
+                              <button
+                                className="m-name"
+                                onClick={() => setEditPlanId(plan.id)}
+                              >
+                                {plan.name}
+                              </button>
+                            ) : (
+                              <span className="m-name" style={{ cursor: "default", color: "var(--text-primary)" }}>
+                                {plan.name}
+                              </span>
+                            )}
                           </div>
                         </td>
                         {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
@@ -349,56 +357,58 @@ const Plans = () => {
                             {plan.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td>
-                          <ActionMenu
-                            isOpen={activeDropdownId === plan.id}
-                            onToggle={() =>
-                              setActiveDropdownId(
-                                activeDropdownId === plan.id ? null : plan.id
-                              )
-                            }
-                            onClose={() => setActiveDropdownId(null)}
-                            rowIndex={index}
-                            rowCount={plans.length}
-                            onEdit={() => setEditPlanId(plan.id)}
-                          >
-                            <ActionMenuItem
-                              icon={Copy}
-                              onClick={() => {
-                                setDuplicateData(plan);
-                                setIsCreateOpen(true);
-                                setActiveDropdownId(null);
-                              }}
+                        {userRole !== "front-desk" && (
+                          <td>
+                            <ActionMenu
+                              isOpen={activeDropdownId === plan.id}
+                              onToggle={() =>
+                                setActiveDropdownId(
+                                  activeDropdownId === plan.id ? null : plan.id
+                                )
+                              }
+                              onClose={() => setActiveDropdownId(null)}
+                              rowIndex={index}
+                              rowCount={plans.length}
+                              onEdit={() => setEditPlanId(plan.id)}
                             >
-                              Duplicate
-                            </ActionMenuItem>
-
-                            {plan.is_active && (
                               <ActionMenuItem
-                                icon={Ban}
+                                icon={Copy}
                                 onClick={() => {
-                                  handleDelete(plan.id);
+                                  setDuplicateData(plan);
+                                  setIsCreateOpen(true);
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                Deactivate
+                                Duplicate
                               </ActionMenuItem>
-                            )}
 
-                            <ActionMenuDivider />
+                              {plan.is_active && (
+                                <ActionMenuItem
+                                  icon={Ban}
+                                  onClick={() => {
+                                    handleDelete(plan.id);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Deactivate
+                                </ActionMenuItem>
+                              )}
 
-                            <ActionMenuItem
-                              icon={Trash2}
-                              danger
-                              onClick={() => {
-                                handleHardDelete(plan.id);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Delete
-                            </ActionMenuItem>
-                          </ActionMenu>
-                        </td>
+                              <ActionMenuDivider />
+
+                              <ActionMenuItem
+                                icon={Trash2}
+                                danger
+                                onClick={() => {
+                                  handleHardDelete(plan.id);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Delete
+                              </ActionMenuItem>
+                            </ActionMenu>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}

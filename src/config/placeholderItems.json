@@ -1,0 +1,127 @@
+[
+  {
+    "id": "placeholder-face-fingerprint",
+    "type": "link",
+    "text": "Face & Fingerprint",
+    "path": "/face-fingerprint",
+    "icon": "ScanFace",
+    "group": "Operations",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-equipment",
+    "type": "link",
+    "text": "Equipment",
+    "path": "/equipment",
+    "icon": "Dumbbell",
+    "group": "Operations",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-reviews",
+    "type": "link",
+    "text": "Reviews",
+    "path": "/reviews",
+    "icon": "Star",
+    "group": "Operations",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-billing-invoices",
+    "type": "link",
+    "text": "Billing & invoices",
+    "path": "/billing-invoices",
+    "icon": "FileText",
+    "group": "Operations",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-coupons-referrals",
+    "type": "link",
+    "text": "Coupons & referrals",
+    "path": "/coupons-referrals",
+    "icon": "TicketPercent",
+    "group": "Operations",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-roles-permissions",
+    "type": "link",
+    "text": "Roles & permissions",
+    "path": "/roles-permissions",
+    "icon": "ShieldCheck",
+    "group": "System",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-reports",
+    "type": "link",
+    "text": "Reports",
+    "path": "/reports",
+    "icon": "BarChart3",
+    "group": "Operations",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-ai-support-chatbot",
+    "type": "link",
+    "text": "AI support chatbot",
+    "path": "/ai-support-chatbot",
+    "icon": "Bot",
+    "group": "AI Features",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-attendance-insights",
+    "type": "link",
+    "text": "Attendance insights",
+    "path": "/attendance-insights",
+    "icon": "Brain",
+    "group": "AI Features",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-churn-prediction",
+    "type": "link",
+    "text": "Churn prediction",
+    "path": "/churn-prediction",
+    "icon": "TrendingDown",
+    "group": "AI Features",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-revenue-forecast",
+    "type": "link",
+    "path": "/revenue-forecast",
+    "icon": "ChartNoAxesCombined",
+    "group": "AI Features",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-workout-diet-ai",
+    "type": "link",
+    "text": "Workout / diet AI",
+    "path": "/workout-diet-ai",
+    "icon": "Sparkles",
+    "group": "AI Features",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-trainer-portal",
+    "type": "link",
+    "text": "Trainer portal",
+    "path": "/trainer-portal",
+    "icon": "GraduationCap",
+    "group": "Portals",
+    "is_beta": true
+  },
+  {
+    "id": "placeholder-member-portal",
+    "type": "link",
+    "text": "Member portal",
+    "path": "/member-portal",
+    "icon": "CircleUserRound",
+    "group": "Portals",
+    "is_beta": true
+  }
+]
