@@ -8,6 +8,7 @@ import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
 import { usePermissions } from "../context/PermissionContext";
 import defaultSidebarConfig from "../config/sidebar.json";
+import placeholderItems from "../config/placeholderItems.json";
 import "./Layout.css";
 
 const Layout = () => {
@@ -15,11 +16,34 @@ const Layout = () => {
   const location = useLocation();
 
   const { user, logout, setUser } = useContext(AuthContext);
-  const { isModuleEnabled } = usePermissions();
+  const { isModuleEnabled, hasPermission } = usePermissions();
   const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch, theme, setTheme, masterConfigs } = useContext(AppContext);
 
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
+
+  // Beta features visibility (controlled by system-admin in settings)
+  const [showBetaFeatures, setShowBetaFeatures] = useState(() => {
+    try {
+      return localStorage.getItem("fitzone_show_beta") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const handleBetaSync = () => {
+      try {
+        setShowBetaFeatures(localStorage.getItem("fitzone_show_beta") === "true");
+      } catch { }
+    };
+    window.addEventListener("fitzone-beta-toggle", handleBetaSync);
+    window.addEventListener("storage", handleBetaSync);
+    return () => {
+      window.removeEventListener("fitzone-beta-toggle", handleBetaSync);
+      window.removeEventListener("storage", handleBetaSync);
+    };
+  }, []);
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
@@ -256,6 +280,35 @@ const Layout = () => {
     logout();
   };
 
+  // Route to required roles mapping
+  const ROUTE_REQUIRED_ROLES = {
+    "/dashboard": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
+    "/gyms": ["system-admin", "super-admin"],
+    "/branches": ["system-admin", "super-admin"],
+    "/members": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
+    "/staff": ["system-admin", "super-admin", "admin"],
+    "/leads-crm": ["system-admin", "super-admin", "admin", "front-desk"],
+    "/attendance": ["system-admin", "super-admin", "admin", "front-desk", "trainer"],
+    "/membership-plans": ["system-admin", "super-admin", "admin"],
+    "/payments": ["system-admin", "super-admin", "admin", "front-desk", "accountant"],
+    "/expenses": ["system-admin", "super-admin", "admin", "accountant"],
+    "/settings": ["system-admin", "super-admin"],
+    "/notifications": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
+    "/users": ["system-admin"],
+    "/billing-plans": ["system-admin"]
+  };
+
+  // Route to permission matrix key mapping
+  const ROUTE_PERMISSIONS = {
+    "/members": "members:view",
+    "/staff": "staff:view",
+    "/leads-crm": "leads:view",
+    "/attendance": "attendance:view",
+    "/membership-plans": "plans:view",
+    "/payments": "payments:view",
+    "/settings": "settings:general"
+  };
+
   // Filter sidebar items based on subscription level, required role, and master settings
   const isSystemAdmin = user?.role?.name === "system-admin" || user?.role_name === "system-admin";
   const filteredSidebar = sidebarConfig.reduce((acc, rawItem) => {
@@ -268,23 +321,22 @@ const Layout = () => {
 
     const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
 
-    // Role check (supports required_roles array or required_role string)
-    if (item.required_roles && Array.isArray(item.required_roles)) {
-      if (!isSystemAdmin && !item.required_roles.includes(userRoleName)) {
+    if (item.type !== "heading") {
+      // 1. Role-based check (supports required_roles array, required_role string, or route mapping)
+      const allowedRoles = item.required_roles || (item.path ? ROUTE_REQUIRED_ROLES[item.path] : null);
+      if (allowedRoles && Array.isArray(allowedRoles) && !isSystemAdmin) {
+        if (!allowedRoles.includes(userRoleName)) {
+          return acc;
+        }
+      } else if (item.required_role && item.required_role !== userRoleName && !isSystemAdmin) {
         return acc;
       }
-    } else if (item.required_role && item.required_role !== userRoleName && !isSystemAdmin) {
-      return acc;
-    }
 
-    // Role-based route restrictions
-    if (userRoleName === "front-desk") {
-      if (item.path === "/expenses" || item.path?.startsWith("/settings") || item.path === "/staff") {
+      // 2. Granular permission check from permission matrix
+      const permKey = item.path ? ROUTE_PERMISSIONS[item.path] : null;
+      if (permKey && !isSystemAdmin && typeof hasPermission === "function" && !hasPermission(permKey)) {
         return acc;
       }
-    }
-    if (userRoleName === "admin" && item.path?.startsWith("/settings")) {
-      return acc;
     }
 
     // Rename "System Administration" heading to "Masters" for System Admin
@@ -334,6 +386,18 @@ const Layout = () => {
       { id: "master-users-link", type: "link", path: "/users", icon: "UserCog", text: "Manage Users", required_role: "system-admin" },
       { id: "master-billing-link", type: "link", path: "/billing-plans", icon: "CreditCard", text: "Billing Plans", required_role: "system-admin" }
     );
+  }
+
+  // Reveal Beta Features to System Admin when toggled on
+  if (isSystemAdmin && showBetaFeatures) {
+    filteredSidebar.push({ type: "heading", text: "Beta Features", id: "heading-beta" });
+    placeholderItems.forEach((p) => {
+      filteredSidebar.push({
+        ...p,
+        is_beta_revealed: true,
+        required_role: "system-admin"
+      });
+    });
   }
 
   // Prune headings with no visible links under them
@@ -435,9 +499,16 @@ const Layout = () => {
                 >
                   {item.icon && (() => {
                     const IconComponent = Icons[item.icon] || Icons.Circle;
-                    return <span className="nav-icon"><IconComponent size={16} strokeWidth={2} /></span>;
+                    return (
+                      <span className="nav-icon">
+                        <IconComponent size={18} strokeWidth={isItemActive ? 2.2 : 1.8} />
+                      </span>
+                    );
                   })()}
                   <span className="nav-text">{item.text}</span>
+                  {(item.is_beta || item.is_beta_revealed) && sidebarOpen && (
+                    <span className="nav-beta-badge">BETA</span>
+                  )}
                 </button>
               );
             })}

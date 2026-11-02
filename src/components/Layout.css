@@ -215,16 +215,17 @@
   padding: 8px 10px;
   border-radius: var(--radius-md, 8px);
   font-size: 13px;
-  color: #4b4b48;
+  color: var(--text-secondary, #64748b);
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
-  transition: background .12s, color .12s;
-  border: none;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
   background: transparent;
   width: 100%;
   text-align: left;
   white-space: nowrap;
+  position: relative;
 }
 
 .sidebar.collapsed:not(:hover) .nav-item {
@@ -234,14 +235,62 @@
 }
 
 .nav-item:hover {
-  background: var(--bg-main, #f1f5f9);
-  color: var(--text-primary);
+  background: var(--bg-hover, #f1f5f9);
+  color: var(--text-primary, #0f172a);
 }
 
 .nav-item.active {
-  background: var(--bg-sidebar-active);
-  color: var(--accent-blue);
-  font-weight: 500;
+  background: rgba(99, 102, 241, 0.08);
+  color: #4f46e5;
+  font-weight: 600;
+  border-left: 3px solid #6366f1;
+  border-top-left-radius: 2px;
+  border-bottom-left-radius: 2px;
+}
+
+.nav-item.active .nav-icon {
+  color: #6366f1;
+}
+
+.sidebar.collapsed:not(:hover) .nav-item.active {
+  background: rgba(99, 102, 241, 0.14);
+  border-left: 3px solid #6366f1;
+}
+
+.nav-beta-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: auto;
+  line-height: 1.3;
+}
+
+[data-theme="dark"] .nav-item.active,
+.dark .nav-item.active,
+.dark-theme .nav-item.active {
+  background: rgba(99, 102, 241, 0.18);
+  color: #818cf8;
+  border-left-color: #818cf8;
+}
+
+[data-theme="dark"] .nav-item.active .nav-icon,
+.dark .nav-item.active .nav-icon,
+.dark-theme .nav-item.active .nav-icon {
+  color: #818cf8;
+}
+
+[data-theme="dark"] .nav-beta-badge,
+.dark .nav-beta-badge,
+.dark-theme .nav-beta-badge {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.4);
 }
 
 .nav-icon {
@@ -1610,3 +1659,98 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ======================================================
+   MOBILE DRAWER & RESPONSIVE POLISH (SCREEN <= 768px)
+   ====================================================== */
+
+.sidebar-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(3px);
+  z-index: 998;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+  animation: fadeInBackdrop 0.2s ease;
+}
+
+@keyframes fadeInBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sidebar-mobile-close-btn {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sidebar-wrapper {
+    width: 0 !important;
+    min-width: 0 !important;
+    position: static !important;
+  }
+
+  .sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    width: 270px !important;
+    max-width: 84vw !important;
+    z-index: 999 !important;
+    background: var(--bg-sidebar, #ffffff);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.5) !important;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .sidebar.open {
+    transform: translateX(0) !important;
+  }
+
+  .sidebar.collapsed {
+    transform: translateX(-100%) !important;
+  }
+
+  /* Show close button on mobile, hide desktop pin/collapse toggle */
+  .sidebar-mobile-close-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--bg-hover, #f1f5f9);
+    border: 1px solid var(--border-subtle, #e2e8f0);
+    color: var(--text-secondary, #64748b);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .sidebar-mobile-close-btn:hover {
+    background: var(--bg-card-hover, #e2e8f0);
+    color: var(--text-primary, #0f172a);
+  }
+
+  .sidebar-toggle-btn {
+    display: none !important;
+  }
+
+  .topbar-toggle-btn {
+    display: flex !important;
+  }
+
+  /* Ensure text is always visible inside the mobile slide-out drawer */
+  .sidebar.open .logo-info,
+  .sidebar.open .nav-text {
+    opacity: 1 !important;
+    max-width: 100% !important;
+    display: block !important;
+  }
+}
+

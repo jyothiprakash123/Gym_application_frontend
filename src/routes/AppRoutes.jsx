@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useContext } from "react";
 import { AuthProvider, AuthContext } from "../context/AuthContext";
 import { AppProvider } from "../context/AppContext";
-import { PermissionProvider } from "../context/PermissionContext";
+import { PermissionProvider, usePermissions } from "../context/PermissionContext";
 
 import Login from "../pages/Login/Login";
 import Dashboard from "../pages/Dashboard/Dashboard";
@@ -24,16 +24,66 @@ import DummyPage from "../pages/DummyPage/DummyPage";
 import Expenses from "../pages/Expenses/Expenses";
 import BillingPlans from "../pages/BillingPlans/BillingPlans";
 import Messages from "../pages/Messages/Messages";
+import NoPermission from "../pages/NoPermission/NoPermission";
 
 const ProtectedRoute = ({ children }) => {
   const { user, isLoading } = useContext(AuthContext);
 
   if (isLoading) {
-    return null; // NProgress will show a top loading bar instead
+    return null; // NProgress shows top loading bar
   }
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  return children;
+};
+
+/**
+ * RouteGuard
+ * Enforces role-based access, permission-matrix checks, and placeholder/beta hiding.
+ * - If route is a placeholder and beta is not enabled by system-admin: redirects to /dashboard.
+ * - If user's role is not authorized: displays styled <NoPermission /> page.
+ */
+const RouteGuard = ({ children, requiredRoles = [], permissionKey = null, isPlaceholder = false }) => {
+  const { user, isLoading } = useContext(AuthContext);
+  const { hasPermission } = usePermissions();
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // 1. Placeholder Guard: redirect placeholder URLs to /dashboard unless beta is enabled by system-admin
+  if (isPlaceholder) {
+    const isBetaEnabled = localStorage.getItem("fitzone_show_beta") === "true";
+    const userRole = user?.role?.name || user?.role_name || user?.role || "";
+    if (!isBetaEnabled || userRole !== "system-admin") {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
+
+  const userRole = user?.role?.name || user?.role_name || user?.role || "";
+
+  // System-admin has unrestricted platform bypass
+  if (userRole === "system-admin") {
+    return children;
+  }
+
+  // 2. Role Check: verify if role is allowed
+  if (requiredRoles && Array.isArray(requiredRoles) && requiredRoles.length > 0) {
+    if (!requiredRoles.includes(userRole)) {
+      return <NoPermission requiredRoles={requiredRoles} />;
+    }
+  }
+
+  // 3. Permission Matrix Check: verify granular permission key
+  if (permissionKey && typeof hasPermission === "function" && !hasPermission(permissionKey)) {
+    return <NoPermission requiredRoles={requiredRoles} requiredPermission={permissionKey} />;
   }
 
   return children;
@@ -46,57 +96,167 @@ const AppRoutes = () => {
         <PermissionProvider>
           <BrowserRouter>
             <Routes>
-            {/* Public */}
-            <Route path="/login" element={<Login />} />
+              {/* Public Route */}
+              <Route path="/login" element={<Login />} />
 
-            {/* Protected Routes Wrapped in Layout */}
-            <Route
-              element={
-                <ProtectedRoute>
-                  <Layout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/gyms" element={<Gyms />} />
-              <Route path="/branches" element={<Branches />} />
-              <Route path="/members" element={<Members />} />
-              <Route path="/members-details/:id" element={<MemberDetails />} />
-              <Route path="/staff" element={<Staff />} />
-              <Route path="/attendance" element={<Attendance />} />
-              <Route path="/membership-plans" element={<Plans />} />
-              <Route path="/payments" element={<Payments />} />
-              <Route path="/notifications" element={<Notifications />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/users" element={<Users />} />
-              <Route path="/billing-plans" element={<BillingPlans />} />
-              
-              {/* Real Routes */}
-              <Route path="/leads-crm" element={<Leads />} />
-              <Route path="/expenses" element={<Expenses />} />
+              {/* Protected Routes Wrapped in Layout */}
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <Layout />
+                  </ProtectedRoute>
+                }
+              >
+                {/* Core Navigation */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]}>
+                      <Dashboard />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/gyms"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin"]}>
+                      <Gyms />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/branches"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin"]}>
+                      <Branches />
+                    </RouteGuard>
+                  }
+                />
 
-              {/* Dummy Routes */}
-              <Route path="/face-fingerprint" element={<DummyPage title="Face & Fingerprint" />} />
-              <Route path="/equipment" element={<DummyPage title="Equipment" />} />
-              <Route path="/achievements" element={<Achievements />} />
-              <Route path="/messages" element={<Messages />} />
-              <Route path="/reviews" element={<DummyPage title="Reviews" />} />
-              <Route path="/billing-invoices" element={<DummyPage title="Billing & invoices" />} />
-              <Route path="/coupons-referrals" element={<DummyPage title="Coupons & referrals" />} />
-              <Route path="/roles-permissions" element={<DummyPage title="Roles & permissions" />} />
-              <Route path="/reports" element={<DummyPage title="Reports" />} />
-              <Route path="/ai-support-chatbot" element={<DummyPage title="AI support chatbot" />} />
-              <Route path="/attendance-insights" element={<DummyPage title="Attendance insights" />} />
-              <Route path="/churn-prediction" element={<DummyPage title="Churn prediction" />} />
-              <Route path="/revenue-forecast" element={<DummyPage title="Revenue forecast" />} />
-              <Route path="/workout-diet-ai" element={<DummyPage title="Workout / diet AI" />} />
-              <Route path="/trainer-portal" element={<DummyPage title="Trainer portal" />} />
-              <Route path="/member-portal" element={<DummyPage title="Member portal" />} />
+                {/* People Navigation */}
+                <Route
+                  path="/members"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]} permissionKey="members:view">
+                      <Members />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/members-details/:id"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]} permissionKey="members:view">
+                      <MemberDetails />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/staff"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin"]} permissionKey="staff:view">
+                      <Staff />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/leads-crm"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk"]} permissionKey="leads:view">
+                      <Leads />
+                    </RouteGuard>
+                  }
+                />
 
-              {/* Default */}
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Route>
-          </Routes>
+                {/* Operations Navigation */}
+                <Route
+                  path="/attendance"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer"]} permissionKey="attendance:view">
+                      <Attendance />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/membership-plans"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin"]} permissionKey="plans:view">
+                      <Plans />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/payments"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "accountant"]} permissionKey="payments:view">
+                      <Payments />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/expenses"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "accountant"]}>
+                      <Expenses />
+                    </RouteGuard>
+                  }
+                />
+
+                {/* System Navigation */}
+                <Route
+                  path="/settings"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin"]} permissionKey="settings:general">
+                      <Settings />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/notifications"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]}>
+                      <Notifications />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/users"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin"]}>
+                      <Users />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/billing-plans"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin"]}>
+                      <BillingPlans />
+                    </RouteGuard>
+                  }
+                />
+
+                {/* Placeholder / Beta Routes (Guarded: redirect to /dashboard unless beta is enabled) */}
+                <Route path="/face-fingerprint" element={<RouteGuard isPlaceholder={true}><DummyPage title="Face & Fingerprint" /></RouteGuard>} />
+                <Route path="/equipment" element={<RouteGuard isPlaceholder={true}><DummyPage title="Equipment" /></RouteGuard>} />
+                <Route path="/achievements" element={<RouteGuard isPlaceholder={true}><Achievements /></RouteGuard>} />
+                <Route path="/messages" element={<RouteGuard isPlaceholder={true}><Messages /></RouteGuard>} />
+                <Route path="/reviews" element={<RouteGuard isPlaceholder={true}><DummyPage title="Reviews" /></RouteGuard>} />
+                <Route path="/billing-invoices" element={<RouteGuard isPlaceholder={true}><DummyPage title="Billing & invoices" /></RouteGuard>} />
+                <Route path="/coupons-referrals" element={<RouteGuard isPlaceholder={true}><DummyPage title="Coupons & referrals" /></RouteGuard>} />
+                <Route path="/roles-permissions" element={<RouteGuard isPlaceholder={true}><DummyPage title="Roles & permissions" /></RouteGuard>} />
+                <Route path="/reports" element={<RouteGuard isPlaceholder={true}><DummyPage title="Reports" /></RouteGuard>} />
+                <Route path="/ai-support-chatbot" element={<RouteGuard isPlaceholder={true}><DummyPage title="AI support chatbot" /></RouteGuard>} />
+                <Route path="/attendance-insights" element={<RouteGuard isPlaceholder={true}><DummyPage title="Attendance insights" /></RouteGuard>} />
+                <Route path="/churn-prediction" element={<RouteGuard isPlaceholder={true}><DummyPage title="Churn prediction" /></RouteGuard>} />
+                <Route path="/revenue-forecast" element={<RouteGuard isPlaceholder={true}><DummyPage title="Revenue forecast" /></RouteGuard>} />
+                <Route path="/workout-diet-ai" element={<RouteGuard isPlaceholder={true}><DummyPage title="Workout / diet AI" /></RouteGuard>} />
+                <Route path="/trainer-portal" element={<RouteGuard isPlaceholder={true}><DummyPage title="Trainer portal" /></RouteGuard>} />
+                <Route path="/member-portal" element={<RouteGuard isPlaceholder={true}><DummyPage title="Member portal" /></RouteGuard>} />
+
+                {/* Default 404 / Unknown path fallback */}
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Route>
+            </Routes>
           </BrowserRouter>
         </PermissionProvider>
       </AppProvider>

@@ -28,7 +28,8 @@ import {
   UserPlus,
   Moon,
   ShieldAlert,
-  Layers
+  Layers,
+  Sparkles
 } from 'lucide-react';
 import './Settings.css';
 
@@ -251,6 +252,26 @@ const Settings = () => {
       });
     }
   }, [masterConfigs]);
+
+  // Beta features toggle (System Admin only, off by default)
+  const [showBetaFeatures, setShowBetaFeatures] = useState(() => {
+    try {
+      return localStorage.getItem('fitzone_show_beta') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleBetaFeatures = (enabled) => {
+    if (!isSystemAdmin) {
+      showToast('error', 'Only System Admin can toggle beta features.');
+      return;
+    }
+    setShowBetaFeatures(enabled);
+    localStorage.setItem('fitzone_show_beta', enabled ? 'true' : 'false');
+    window.dispatchEvent(new Event('fitzone-beta-toggle'));
+    showToast('success', enabled ? 'Beta features revealed in navigation.' : 'Beta features hidden from navigation.');
+  };
 
   // Roles State (Loaded exclusively from DB table 'roles')
   const [rolesList, setRolesList] = useState([]);
@@ -1240,6 +1261,47 @@ const Settings = () => {
                                 dark_theme: e.target.checked
                               }))
                             }
+                          />
+                          <span className="masters-slider" />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* 4. Show Beta Features (Experimental Modules) */}
+                    <div className="masters-config-card" id="card-beta-features-toggle">
+                      <div className="masters-card-left">
+                        <div className="masters-card-icon-box" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
+                          <Sparkles size={20} />
+                        </div>
+                        <div className="masters-card-text">
+                          <div className="masters-card-title">
+                            4. Show Beta Features (Experimental Modules)
+                            <span
+                              className={`masters-status-label ${
+                                showBetaFeatures
+                                  ? 'status-active-badge'
+                                  : 'status-inactive-badge'
+                              }`}
+                            >
+                              {showBetaFeatures ? 'Revealed' : 'Hidden (Default)'}
+                            </span>
+                          </div>
+                          <p className="masters-card-desc">
+                            Reveal 14 experimental modules (e.g. AI Support Chatbot, Churn Prediction, Attendance Insights, Equipment Tracking) in the navigation. Restricted strictly to System Administrators; off by default in production.
+                          </p>
+                          <div className="masters-card-pills">
+                            <span className="masters-pill">Scope: System Admin Only</span>
+                            <span className="masters-pill">Items: 14 Beta Modules</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="masters-card-right">
+                        <label className="masters-toggle-switch" title="Toggle Beta Features">
+                          <input
+                            type="checkbox"
+                            id="toggle-show-beta-features"
+                            checked={showBetaFeatures}
+                            onChange={(e) => handleToggleBetaFeatures(e.target.checked)}
                           />
                           <span className="masters-slider" />
                         </label>
