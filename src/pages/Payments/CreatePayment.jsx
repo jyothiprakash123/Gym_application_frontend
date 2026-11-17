@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import ReceiptModal from "../../components/ReceiptModal";
+import { validateMoneyAmount } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     gymId: "",
     branchId: "",
@@ -111,14 +114,9 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
       return;
     }
 
-    if (formData.amount === "" || formData.amount === undefined || formData.amount === null) {
-      setError("Amount is required");
-      return;
-    }
-
-    const numAmount = parseFloat(formData.amount);
-    if (isNaN(numAmount) || numAmount < 0) {
-      setError("Payment amount cannot be negative");
+    const moneyCheck = validateMoneyAmount(formData.amount, { fieldName: "Payment amount", allowZero: false });
+    if (!moneyCheck.isValid) {
+      setError(moneyCheck.error);
       return;
     }
 
@@ -230,7 +228,8 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
                   <input
                     type="number"
                     step="0.01"
-                    min="0"
+                    min="0.01"
+                    max="10000000"
                     name="amount"
                     value={formData.amount}
                     onChange={handleChange}

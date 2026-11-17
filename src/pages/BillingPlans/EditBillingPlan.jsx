@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import useEscapeKey from "../../hooks/useEscapeKey";
 
 const EditBillingPlan = ({ isOpen, onClose, onSuccess, planId }) => {
+  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     name: "",
     price_monthly: "",

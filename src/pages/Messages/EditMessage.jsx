@@ -3,10 +3,12 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { X, Building2, Globe } from "lucide-react";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 import "./Messages.css";
 
 const EditMessage = ({ isOpen, onClose, onSuccess, messageId }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const { selectedGym } = useContext(AppContext);
 

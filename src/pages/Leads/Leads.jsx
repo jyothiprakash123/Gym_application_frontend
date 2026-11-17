@@ -1,15 +1,63 @@
 import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban } from "lucide-react";
+import { Pencil, Trash2, Ban, MessageSquareText } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import "../Members/Members.css"; // Reuse members design
+import "./Leads.css";
 import CreateLead from "./CreateLead";
 import EditLead from "./EditLead";
+import LeadInteractionsModal from "./LeadInteractionsModal";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+};
+
+const getFollowUpInfo = (dateStr, leadStatus) => {
+  if (!dateStr) return { text: "—", className: "followup-empty", tag: null };
+  const text = formatDate(dateStr);
+  const s = String(leadStatus || "").toLowerCase();
+  if (s === "converted" || s === "lost") {
+    return { text, className: "followup-muted", tag: null };
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(dateStr);
+  target.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) {
+    return { text, className: "followup-cell", tag: "overdue" };
+  }
+  if (diffDays === 0) {
+    return { text, className: "followup-cell", tag: "today" };
+  }
+  return { text, className: "followup-cell", tag: null };
+};
+
+const getStatusBadgeClass = (status) => {
+  const s = String(status || "").toLowerCase().replace(/[\s_]+/g, "-");
+  switch (s) {
+    case "new": return "badge-lead-new";
+    case "contacted": return "badge-lead-contacted";
+    case "follow-up":
+    case "followup": return "badge-lead-followup";
+    case "trial": return "badge-lead-trial";
+    case "converted": return "badge-lead-converted";
+    case "lost": return "badge-lead-lost";
+    default: return "badge-lead-default";
+  }
+};
 
 const Leads = () => {
   const navigate = useNavigate();
@@ -26,11 +74,13 @@ const Leads = () => {
   const limit = 10;
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("");
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
+  const [interactionsModalLead, setInteractionsModalLead] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, leadId: null });
@@ -38,14 +88,14 @@ const Leads = () => {
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   useEffect(() => {
-    fetchLeads(currentPage, limit, debouncedSearch, sortConfig);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch]);
+    fetchLeads(currentPage, limit, debouncedSearch, sortConfig, selectedStatus);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedStatus]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, selectedGym, selectedBranch]);
+  }, [debouncedSearch, selectedGym, selectedBranch, selectedStatus]);
 
-  const fetchLeads = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig) => {
+  const fetchLeads = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, statusFilter = selectedStatus) => {
     try {
       setLoading(true);
       setError("");
@@ -53,6 +103,7 @@ const Leads = () => {
       let url = `/leads?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`;
       if (selectedGym) url += `&gymId=${selectedGym}`;
       if (selectedBranch) url += `&branchId=${selectedBranch}`;
+      if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
 
       if (sort.key) {
         url += `&sort_by=${sort.key}&sort_dir=${sort.direction}`;
@@ -124,7 +175,7 @@ const Leads = () => {
 
       <div className="table-card">
         <div className="toolbar" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center", flexWrap: "wrap" }}>
             <div className="search-bar">
               <i className="fa-solid fa-magnifying-glass"></i>
               <input
@@ -133,6 +184,22 @@ const Leads = () => {
                 value={debouncedSearch}
                 onChange={(e) => handleSearch(e.target.value)}
               />
+            </div>
+            <div className="lead-status-filter-wrap">
+              <select
+                className="lead-status-select"
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+                aria-label="Filter leads by status"
+              >
+                <option value="">All Statuses</option>
+                <option value="New">New</option>
+                <option value="Contacted">Contacted</option>
+                <option value="Follow-up">Follow-up</option>
+                <option value="Trial">Trial</option>
+                <option value="Converted">Converted</option>
+                <option value="Lost">Lost</option>
+              </select>
             </div>
           </div>
           <button className="tool-btn">
@@ -147,14 +214,14 @@ const Leads = () => {
         ) : leads.length === 0 ? (
           <EmptyState 
             icon="fa-folder-open" 
-            message="Add your first lead to get started." 
-            buttonText="Add Lead" 
+            message={selectedStatus ? `No leads found with status "${selectedStatus}".` : "Add your first lead to get started."} 
+            buttonText={selectedStatus ? "" : "Add Lead"} 
             onButtonClick={() => setIsCreateModalOpen(true)} 
             searchQuery={debouncedSearch} 
           />
         ) : (
           <div className="table-wrapper">
-            <table>
+            <table className="table-leads">
               <thead>
                 <tr>
                   <th style={{ width: 40 }}>
@@ -172,14 +239,19 @@ const Leads = () => {
                   <th onClick={() => handleSort("status")} className="sortable">
                     Status <span className="sort-icon">{sortConfig.key === "status" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
                   </th>
+                  <th onClick={() => handleSort("follow_up_date")} className="sortable">
+                    Follow-up <span className="sort-icon">{sortConfig.key === "follow_up_date" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
+                  </th>
                   <th onClick={() => handleSort("source")} className="sortable">
                     Source <span className="sort-icon">{sortConfig.key === "source" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
                   </th>
-                  <th style={{ width: 60 }}></th>
+                  <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                  {leads.map((lead, index) => (
+                  {leads.map((lead, index) => {
+                    const followUp = getFollowUpInfo(lead.follow_up_date, lead.status);
+                    return (
                       <tr key={lead.id}>
                         <td>
                           <input type="checkbox" className="cb" />
@@ -188,7 +260,14 @@ const Leads = () => {
                           <div className="member-cell">
                             <div className="av av-blue">{lead.full_name ? lead.full_name.charAt(0).toUpperCase() : "?"}</div>
                             <div>
-                              <button className="m-name">{lead.full_name}</button>
+                              <button
+                                type="button"
+                                className="m-name"
+                                onClick={() => setInteractionsModalLead(lead)}
+                                title="Click to view notes & activity timeline"
+                              >
+                                {lead.full_name}
+                              </button>
                             </div>
                           </div>
                         </td>
@@ -204,12 +283,22 @@ const Leads = () => {
                           </span>
                         </td>
                         <td>
-                          <span className="badge b-active">{lead.status}</span>
+                          <span className={`badge ${getStatusBadgeClass(lead.status)}`}>{lead.status || "New"}</span>
+                        </td>
+                        <td>
+                          <div className={followUp.className}>
+                            <span className="followup-date-text">{followUp.text}</span>
+                            {followUp.tag && (
+                              <span className={`followup-tag ${followUp.tag}`}>
+                                {followUp.tag === "overdue" ? "Overdue" : "Today"}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td>
                            <div className="c-email muted">{lead.source || "—"}</div>
                         </td>
-                        <td>
+                        <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === lead.id}
                             onToggle={() => toggleDropdown(lead.id)}
@@ -217,6 +306,16 @@ const Leads = () => {
                             rowIndex={index}
                             rowCount={leads.length}
                           >
+                            <ActionMenuItem
+                              icon={MessageSquareText}
+                              onClick={() => {
+                                setInteractionsModalLead(lead);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Notes & Timeline
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
                             <ActionMenuItem
                               icon={Pencil}
                               onClick={() => {
@@ -241,7 +340,8 @@ const Leads = () => {
                           </ActionMenu>
                         </td>
                       </tr>
-                    ))}
+                    );
+                  })}
               </tbody>
             </table>
           </div>
@@ -300,6 +400,14 @@ const Leads = () => {
           }}
           lead={selectedLead}
           onSuccess={() => fetchLeads(currentPage, limit, debouncedSearch, sortConfig)}
+        />
+      )}
+
+      {interactionsModalLead && (
+        <LeadInteractionsModal
+          isOpen={Boolean(interactionsModalLead)}
+          lead={interactionsModalLead}
+          onClose={() => setInteractionsModalLead(null)}
         />
       )}
     </div>

@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import DatePicker from "../../components/ui/DatePicker";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditAchievement = ({ achievementId, onClose, onSuccess }) => {
+  useEscapeKey(onClose, true);
   const [formData, setFormData] = useState({
     member_id: "",
     title: "",

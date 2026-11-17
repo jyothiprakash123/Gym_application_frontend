@@ -3,9 +3,11 @@ import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const CreateLead = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
@@ -20,7 +22,8 @@ const CreateLead = ({ isOpen, onClose, onSuccess }) => {
     status: "New",
     source: "Website",
     interest_in: "",
-    notes: ""
+    notes: "",
+    follow_up_date: ""
   });
 
   const [loading, setLoading] = useState(false);
@@ -133,6 +136,7 @@ const CreateLead = ({ isOpen, onClose, onSuccess }) => {
       await api.post("/leads", {
         ...formData,
         phone: cleanPhone || null,
+        follow_up_date: formData.follow_up_date ? formData.follow_up_date : null,
       });
       onSuccess();
       onClose();
@@ -144,7 +148,8 @@ const CreateLead = ({ isOpen, onClose, onSuccess }) => {
         status: "New",
         source: "Website",
         interest_in: "",
-        notes: ""
+        notes: "",
+        follow_up_date: ""
       });
     } catch (err) {
       console.error(err);
@@ -228,6 +233,8 @@ const CreateLead = ({ isOpen, onClose, onSuccess }) => {
                 <select className="form-select" name="status" value={formData.status} onChange={handleChange}>
                   <option value="New">New</option>
                   <option value="Contacted">Contacted</option>
+                  <option value="Follow-up">Follow-up</option>
+                  <option value="Trial">Trial</option>
                   <option value="Converted">Converted</option>
                   <option value="Lost">Lost</option>
                 </select>
@@ -241,6 +248,17 @@ const CreateLead = ({ isOpen, onClose, onSuccess }) => {
                   <option value="Social Media">Social Media</option>
                 </select>
               </div>
+            </div>
+
+            <div className="form-group full-width">
+              <label>Follow-up Date</label>
+              <input
+                type="date"
+                name="follow_up_date"
+                value={formData.follow_up_date}
+                onChange={handleChange}
+                className="form-input"
+              />
             </div>
 
             <div className="form-group full-width">

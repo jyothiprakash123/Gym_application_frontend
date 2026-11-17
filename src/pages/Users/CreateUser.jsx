@@ -1,9 +1,11 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const CreateUser = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 

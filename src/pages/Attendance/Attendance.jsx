@@ -320,14 +320,14 @@ const Attendance = () => {
         ) : (
           <>
             <div className="table-wrapper">
-              <table>
+              <table className="table-attendance">
                 <thead>
                   <tr>
                     <th>S.No</th>
                     <th>Gym / Branch</th>
                     <SortableHeader label="Date" sortKey="attendance_date" />
                     <th>Total</th>
-                    <th>Actions</th>
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -358,7 +358,7 @@ const Attendance = () => {
                             </span>
                           </div>
                         </td>
-                        <td>
+                        <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === `${record.branch_id}-${record.attendance_date}`}
                             onToggle={() => {

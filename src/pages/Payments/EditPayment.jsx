@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditPayment = ({ isOpen, onClose, onSuccess, paymentId }) => {
+  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     amount: "",
     paymentMode: "Cash",

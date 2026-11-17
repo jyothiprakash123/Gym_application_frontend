@@ -3,9 +3,11 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 
@@ -241,9 +243,9 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     try {
       setLoading(true);
 
-      await api.post("/members", {
+      const payload = {
         gymId: userRole === "system-admin" ? formData.gymId : undefined,
-        branchId: (userRole === "system-admin" || userRole === "super-admin") ? formData.branchId : undefined,
+        branchId: (userRole === "system-admin" || userRole === "super-admin") ? formData.branchId : (formData.branchId || undefined),
         fullName: formData.fullName.trim(),
         email: formData.email.trim() || null,
         phone: cleanPhone,
@@ -254,7 +256,13 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         emergencyContactName: formData.emergencyContactName.trim() || null,
         emergencyContactPhone: cleanEmerPhone || null,
         healthNotes: formData.healthNotes.trim() || null,
-      });
+      };
+
+      if (initialData?.leadId) {
+        await api.post(`/leads/${initialData.leadId}/convert`, payload);
+      } else {
+        await api.post("/members", payload);
+      }
 
       onSuccess();
       onClose();
@@ -276,8 +284,8 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       >
         <div className="side-panel-header">
           <div>
-            <h2>{initialData ? "Duplicate Member" : "Add Member"}</h2>
-            <p>{initialData ? "Review prefilled details and create member" : "Create a new member"}</p>
+            <h2>{initialData?.leadId ? "Convert Lead to Member" : (initialData ? "Duplicate Member" : "Add Member")}</h2>
+            <p>{initialData?.leadId ? "Review lead details and complete member registration" : (initialData ? "Review prefilled details and create member" : "Create a new member")}</p>
           </div>
           <button className="close-panel-btn" onClick={onClose}>✕</button>
         </div>
@@ -467,7 +475,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
             Close
           </button>
           <button type="submit" form="create-member-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : (initialData ? "Duplicate Member" : "Save")}
+            {loading ? "Saving..." : (initialData?.leadId ? "Convert to Member" : (initialData ? "Duplicate Member" : "Save"))}
           </button>
         </div>
       </div>

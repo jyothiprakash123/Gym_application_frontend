@@ -4,7 +4,7 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Pencil, Trash2, Ban } from "lucide-react";
+import { Pencil, Trash2, Ban, CheckCircle2 } from "lucide-react";
 import "../Members/Members.css";
 
 import CreateStaff from "./CreateStaff";
@@ -123,26 +123,33 @@ const Staff = () => {
     }
   };
 
-  const handleDelete = (id) => {
+  const handleToggleStatus = (id, targetState) => {
+    const actionText = targetState ? "Activate" : "Deactivate";
     setConfirmModal({
       isOpen: true,
-      title: "Deactivate Staff Member",
-      message: "Are you sure you want to deactivate this staff member?",
-      confirmText: "Deactivate",
-      variant: "warning",
+      title: `${actionText} Staff Member`,
+      message: targetState
+        ? "Are you sure you want to activate this staff member? This will restore their login access."
+        : "Are you sure you want to deactivate this staff member? This will immediately block their login access.",
+      confirmText: actionText,
+      variant: targetState ? "primary" : "warning",
       isLoading: false,
       onConfirm: async () => {
         try {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
-          await api.delete(`/staff/${id}`);
+          await api.patch(`/staff/${id}/toggle-status`, { isActive: targetState });
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
           fetchStaff(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to deactivate staff");
+          alert(error.response?.data?.message || `Failed to ${actionText.toLowerCase()} staff`);
         }
       },
     });
+  };
+
+  const handleDelete = (id) => {
+    handleToggleStatus(id, false);
   };
 
   const handleHardDelete = (id) => {
@@ -205,7 +212,7 @@ const Staff = () => {
 
   const activeStaffCount = staffList.filter(s => s.is_active).length;
   const inactiveStaffCount = staffList.filter(s => !s.is_active).length;
-  const trainersCount = staffList.filter(s => s.designation?.toLowerCase().includes("trainer")).length;
+  const trainersCount = staffList.filter(s => s.role_name === "trainer" || s.designation?.toLowerCase().includes("trainer")).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -283,7 +290,7 @@ const Staff = () => {
             />
           ) : (
             <div className="table-wrapper">
-              <table>
+              <table className="table-staff">
                 <thead>
                   <tr>
                     <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
@@ -291,7 +298,7 @@ const Staff = () => {
                     <th>Contact</th>
                     <SortableHeader label="Gym / Branch" sortKey="branch_name" />
                     <SortableHeader label="Status" sortKey="is_active" />
-                    <th style={{width: "80px"}}></th>
+                    <th className="col-actions" style={{width: "80px"}}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -307,7 +314,15 @@ const Staff = () => {
                             </div>
                             <div>
                               <div className="m-name">{staff.full_name}</div>
-                              <div className="m-sub">{staff.designation || "—"}</div>
+                              <div className="m-sub">
+                                {staff.role_name ? (
+                                  <span style={{ fontWeight: 600, color: "var(--accent-blue, #2563eb)" }}>
+                                    {staff.role_name.charAt(0).toUpperCase() + staff.role_name.slice(1)}
+                                  </span>
+                                ) : null}
+                                {staff.role_name && staff.designation ? " · " : ""}
+                                {staff.designation || (!staff.role_name ? "—" : "")}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -331,7 +346,7 @@ const Staff = () => {
                             <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
                           )}
                         </td>
-                        <td>
+                        <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === staff.id}
                             onToggle={() => setActiveDropdownId(activeDropdownId === staff.id ? null : staff.id)}
@@ -352,16 +367,28 @@ const Staff = () => {
                               </ActionMenuItem>
                             )}
 
-                            {canDeleteStaff && staff.is_active && (
-                              <ActionMenuItem
-                                icon={Ban}
-                                onClick={() => {
-                                  handleDelete(staff.id);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                Deactivate
-                              </ActionMenuItem>
+                            {canDeleteStaff && (
+                              staff.is_active ? (
+                                <ActionMenuItem
+                                  icon={Ban}
+                                  onClick={() => {
+                                    handleToggleStatus(staff.id, false);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Deactivate
+                                </ActionMenuItem>
+                              ) : (
+                                <ActionMenuItem
+                                  icon={CheckCircle2}
+                                  onClick={() => {
+                                    handleToggleStatus(staff.id, true);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Activate
+                                </ActionMenuItem>
+                              )
                             )}
 
                             {canDeleteStaff && <ActionMenuDivider />}

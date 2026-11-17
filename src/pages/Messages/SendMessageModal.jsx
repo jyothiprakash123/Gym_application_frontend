@@ -13,9 +13,11 @@ import {
   Sparkles,
   ShieldCheck
 } from "lucide-react";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "./Messages.css";
 
 const SendMessageModal = ({ isOpen, message, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState("");

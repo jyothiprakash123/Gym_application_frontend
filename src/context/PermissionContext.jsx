@@ -5,6 +5,12 @@ import { AppContext } from "./AppContext";
 
 export const PermissionContext = createContext(null);
 
+export const normalizeRoleName = (r) => {
+  if (!r) return "";
+  if (typeof r === "object" && r.name) r = r.name;
+  return String(r).toLowerCase().trim().replace(/[\s_]+/g, "-");
+};
+
 const DEFAULT_GRANULAR_PERMISSIONS = {
   "admin": {
     "members:view": true,
@@ -38,6 +44,10 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "leads:edit": true,
     "leads:convert": true,
     "leads:delete": true,
+    "expenses:view": true,
+    "expenses:create": true,
+    "expenses:edit": true,
+    "expenses:delete": true,
     "ai:view": true,
     "ai:generate_workout": true,
     "ai:generate_diet": true,
@@ -86,6 +96,10 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "leads:edit": true,
     "leads:convert": true,
     "leads:delete": false,
+    "expenses:view": false,
+    "expenses:create": false,
+    "expenses:edit": false,
+    "expenses:delete": false,
     "ai:view": false,
     "ai:generate_workout": false,
     "ai:generate_diet": false,
@@ -127,6 +141,10 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "leads:edit": false,
     "leads:convert": false,
     "leads:delete": false,
+    "expenses:view": false,
+    "expenses:create": false,
+    "expenses:edit": false,
+    "expenses:delete": false,
     "ai:view": true,
     "ai:generate_workout": true,
     "ai:generate_diet": true,
@@ -167,6 +185,10 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "leads:edit": false,
     "leads:convert": false,
     "leads:delete": false,
+    "expenses:view": true,
+    "expenses:create": true,
+    "expenses:edit": true,
+    "expenses:delete": false,
     "ai:view": false,
     "ai:generate_workout": false,
     "ai:generate_diet": false,
@@ -217,7 +239,8 @@ export const PermissionProvider = ({ children }) => {
    * e.g. hasPermission('members:delete')
    */
   const hasPermission = useCallback((permissionKey, roleOverride = null) => {
-    const roleName = roleOverride || user?.role?.name || "front-desk";
+    const rawRole = roleOverride || user?.role?.name || user?.role_name || user?.roleName || user?.role || "front-desk";
+    const roleName = normalizeRoleName(rawRole) || "front-desk";
     
     // System-admin and super-admin have unrestricted access
     if (roleName === "system-admin" || roleName === "super-admin") {

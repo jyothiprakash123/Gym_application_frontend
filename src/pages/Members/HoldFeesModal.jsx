@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import api from "../../api/axios";
 import DatePicker from "../../components/ui/DatePicker";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "./HoldFeesModal.css";
 
 const toLocalDateStr = (dateInput) => {
@@ -47,6 +48,7 @@ const HoldFeesModal = ({
   onClose,
   onSuccess,
 }) => {
+  useEscapeKey(onClose, isOpen);
   const todayStr = toLocalDateStr(new Date());
 
   const [startDate, setStartDate] = useState(todayStr);

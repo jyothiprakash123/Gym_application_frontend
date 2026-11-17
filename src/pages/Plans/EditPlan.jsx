@@ -1,9 +1,12 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import { validateMoneyAmount } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditPlan = ({ isOpen, onClose, onSuccess, planId }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 
@@ -128,9 +131,9 @@ const EditPlan = ({ isOpen, onClose, onSuccess, planId }) => {
       return;
     }
 
-    const numPrice = parseFloat(formData.price);
-    if (isNaN(numPrice) || numPrice < 0) {
-      setError("Plan price cannot be negative");
+    const priceCheck = validateMoneyAmount(formData.price, { fieldName: "Plan price", allowZero: true });
+    if (!priceCheck.isValid) {
+      setError(priceCheck.error);
       return;
     }
 
@@ -259,6 +262,7 @@ const EditPlan = ({ isOpen, onClose, onSuccess, planId }) => {
                       type="number"
                       step="0.01"
                       min="0"
+                      max="10000000"
                       name="price"
                       value={formData.price}
                       onChange={handleChange}

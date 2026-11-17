@@ -1,12 +1,13 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
+import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { Card, CardHeader, CardContent } from "../../components/ui/Card";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { 
-  Users, Calendar, ClipboardList, CreditCard, Trophy, Settings, 
-  TrendingUp, Activity, UserPlus, Clock, AlertCircle, TrendingDown 
+  Users, Calendar, CreditCard, TrendingUp, Activity,
+  UserPlus, Clock, AlertCircle, TrendingDown, Building2, MapPin, Lock, RefreshCw
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
@@ -14,34 +15,203 @@ import {
 } from 'recharts';
 import "./Dashboard.css";
 
+const formatAxisRs = (val) => {
+  const num = Number(val) || 0;
+  if (num === 0) return "Rs. 0";
+  if (num >= 10000000) return `Rs. ${(num / 10000000).toFixed(1).replace(/\.0$/, "")}Cr`;
+  if (num >= 100000) return `Rs. ${(num / 100000).toFixed(1).replace(/\.0$/, "")}L`;
+  if (num >= 1000) return `Rs. ${(num / 1000).toFixed(1).replace(/\.0$/, "")}K`;
+  return `Rs. ${Math.round(num).toLocaleString("en-IN")}`;
+};
+
+const formatFullRs = (val) => {
+  const num = Number(val) || 0;
+  return `Rs. ${num.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+};
+
+const ChartTooltip = ({ active, payload, label, type }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const point = payload[0];
+  const header = point?.payload?.fullLabel || label;
+  const rawValue = point?.value ?? 0;
+
+  return (
+    <div className="dashboard-chart-tooltip">
+      <div className="dashboard-chart-tooltip-label">{header}</div>
+      <div className="dashboard-chart-tooltip-value">
+        <span
+          className="dashboard-chart-tooltip-dot"
+          style={{
+            backgroundColor:
+              type === "revenue" ? "var(--accent-blue)" : "var(--accent-green)",
+          }}
+        />
+        {type === "revenue" ? (
+          <span>Revenue: <strong>{formatFullRs(rawValue)}</strong></span>
+        ) : (
+          <span>
+            New members: <strong>{Number(rawValue).toLocaleString("en-IN")}</strong>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const SKELETON_BAR_HEIGHTS = ["42%", "68%", "54%", "84%", "60%", "90%"];
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  
-  const { selectedGym, selectedBranch } = useContext(AppContext);
+  const [error, setError] = useState("");
+  const [chartMonths, setChartMonths] = useState(6);
+  const [retryCount, setRetryCount] = useState(0);
 
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const { user, isLoading: authLoading } = useContext(AuthContext);
+  const {
+    selectedGym,
+    setSelectedGym,
+    selectedBranch,
+    setSelectedBranch,
+    gyms,
+    branches,
+    loadingFilters,
+    isGymFixed,
+    isBranchFixed,
+  } = useContext(AppContext);
+
+  const isPageLoading = authLoading || loadingFilters || loading;
+
+  const userRole =
+    user?.role?.name ||
+    user?.role_name ||
+    (typeof user?.role === "string" ? user.role : "") ||
+    "";
+  const isSystemAdmin = userRole === "system-admin";
+  const canViewFinance = ["system-admin", "super-admin", "admin", "accountant"].includes(userRole);
+  const canPickAllBranches = isSystemAdmin || (!isBranchFixed && branches.length > 1);
+
+  const [financeSummary, setFinanceSummary] = useState(null);
+  const [financeLoading, setFinanceLoading] = useState(false);
+  const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date().toISOString().slice(0, 7));
+
+  const effectiveGymId = isSystemAdmin
+    ? selectedGym
+    : user?.gym_id || selectedGym || "";
+  const effectiveBranchId = isBranchFixed
+    ? user?.branch_id || ""
+    : canPickAllBranches
+      ? selectedBranch
+      : branches[0]?.id || selectedBranch || "";
 
   useEffect(() => {
+    if (authLoading || !user || loadingFilters) return;
+
+    let isCancelled = false;
+
     const fetchDashboardData = async () => {
       try {
         setLoading(true);
-        const params = {};
-        if (selectedGym) params.gymId = selectedGym;
-        if (selectedBranch) params.branchId = selectedBranch;
-        
+        setError("");
+        const params = { months: chartMonths };
+        if (effectiveGymId) params.gymId = effectiveGymId;
+        if (effectiveBranchId) params.branchId = effectiveBranchId;
+
         const res = await api.get("/dashboard/overview", { params });
-        setData(res.data.data);
+        if (!isCancelled) {
+          setData(res.data.data);
+        }
       } catch (err) {
-        console.error("Failed to load dashboard stats", err);
+        if (!isCancelled) {
+          console.error("Failed to load dashboard stats", err);
+          setError(
+            err.response?.data?.message ||
+              "Failed to load dashboard metrics. Please try again."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchDashboardData();
-  }, [selectedGym, selectedBranch]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [authLoading, user, loadingFilters, effectiveGymId, effectiveBranchId, chartMonths, retryCount]);
+
+  useEffect(() => {
+    if (!canViewFinance || authLoading || !user) return;
+    let isCancelled = false;
+
+    const fetchFinance = async () => {
+      try {
+        setFinanceLoading(true);
+        const params = { month: selectedFinanceMonth };
+        if (effectiveGymId) params.gymId = effectiveGymId;
+        if (effectiveBranchId) params.branchId = effectiveBranchId;
+        const res = await api.get("/expenses/net-summary", { params });
+        if (!isCancelled && res.data?.success) {
+          setFinanceSummary(res.data.data);
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          console.error("Failed to load net financial summary for dashboard", err);
+        }
+      } finally {
+        if (!isCancelled) {
+          setFinanceLoading(false);
+        }
+      }
+    };
+
+    fetchFinance();
+    return () => {
+      isCancelled = true;
+    };
+  }, [canViewFinance, authLoading, user, effectiveGymId, effectiveBranchId, selectedFinanceMonth, retryCount]);
+
+  const handleRetry = () => {
+    if (isPageLoading) return;
+    setError("");
+    setLoading(true);
+    setRetryCount((prev) => prev + 1);
+  };
+
+  const renderPeriodToggle = () => (
+    <div className="chart-period-toggle" role="group" aria-label="Chart period">
+      <button
+        type="button"
+        className={`chart-period-btn ${chartMonths === 6 ? "active" : ""}`}
+        onClick={() => setChartMonths(6)}
+        aria-pressed={chartMonths === 6}
+      >
+        6M
+      </button>
+      <button
+        type="button"
+        className={`chart-period-btn ${chartMonths === 12 ? "active" : ""}`}
+        onClick={() => setChartMonths(12)}
+        aria-pressed={chartMonths === 12}
+      >
+        12M
+      </button>
+    </div>
+  );
+
+  const handleGymFilterChange = (e) => {
+    if (!isSystemAdmin) return;
+    setSelectedGym(e.target.value);
+    setSelectedBranch("");
+  };
+
+  const handleBranchFilterChange = (e) => {
+    if (isBranchFixed) return;
+    setSelectedBranch(e.target.value);
+  };
 
   const renderKPI = (title, value, icon, color, supportText, trendType) => (
     <div className="stat-card">
@@ -51,16 +221,62 @@ const Dashboard = () => {
       <div className="stat-content">
         <span className="stat-label">{title}</span>
         <strong className="stat-value">
-          {loading ? <Skeleton style={{width: 60, height: 28, marginTop: 4}} /> : value}
+          {isPageLoading ? <Skeleton className="kpi-value-skeleton" /> : value}
         </strong>
       </div>
-      {supportText && (
-        <div className={`stat-trend ${trendType || 'neutral'}`}>
-          {trendType === 'positive' && <TrendingUp size={14} />}
-          {trendType === 'negative' && <TrendingDown size={14} />}
-          <span>{supportText}</span>
-        </div>
+      {isPageLoading ? (
+        <Skeleton className="kpi-trend-skeleton" />
+      ) : (
+        supportText && (
+          <div className={`stat-trend ${trendType || 'neutral'}`}>
+            {trendType === 'positive' && <TrendingUp size={14} />}
+            {trendType === 'negative' && <TrendingDown size={14} />}
+            <span>{supportText}</span>
+          </div>
+        )
       )}
+    </div>
+  );
+
+  const renderEmptyState = (icon, description, tone = "blue") => (
+    <div className="dashboard-empty-state">
+      <div className={`dashboard-empty-icon ${tone}`}>
+        {icon}
+      </div>
+      <h4 className="dashboard-empty-title">No data yet</h4>
+      <p className="dashboard-empty-desc">{description}</p>
+    </div>
+  );
+
+  const renderChartSkeleton = (variant = "bar") => (
+    <div className="chart-skeleton-wrap" aria-hidden="true">
+      <div className="chart-skeleton-y-axis">
+        <Skeleton className="chart-skeleton-tick" />
+        <Skeleton className="chart-skeleton-tick" />
+        <Skeleton className="chart-skeleton-tick" />
+        <Skeleton className="chart-skeleton-tick" />
+      </div>
+      <div className="chart-skeleton-plot">
+        {variant === "bar" ? (
+          <div className="chart-skeleton-bars">
+            {SKELETON_BAR_HEIGHTS.map((height, idx) => (
+              <div key={idx} className="chart-skeleton-bar-col">
+                <Skeleton className="chart-skeleton-bar" style={{ height }} />
+                <Skeleton className="chart-skeleton-x-tick" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="chart-skeleton-area">
+            <Skeleton className="chart-skeleton-area-shape" />
+            <div className="chart-skeleton-x-row">
+              {SKELETON_BAR_HEIGHTS.map((_, idx) => (
+                <Skeleton key={idx} className="chart-skeleton-x-tick" />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 
@@ -76,129 +292,549 @@ const Dashboard = () => {
 
   return (
     <div className="page-container">
-      <div className="page-header-container">
+      <div className="page-header-container dashboard-header-row">
         <div className="page-title-area">
           <h1>Dashboard Overview</h1>
           <div className="subtitle-wrapper">
-            <p>Welcome back, <strong>{user.fullName || "User"}</strong>. Here is what is happening at your gym today.</p>
+            <p>
+              Welcome back, <strong>{user?.fullName || user?.full_name || "User"}</strong>. Here is what is happening at your gym today.
+            </p>
+          </div>
+        </div>
+
+        {/* Role-based Gym & Branch Filters */}
+        <div className="dashboard-filter-bar" aria-label="Dashboard scope filters">
+          <div className="dashboard-filter-group">
+            <label htmlFor="dashboard-gym-filter" className="dashboard-filter-label">
+              <Building2 size={14} />
+              <span>Gym</span>
+              {isGymFixed && <Lock size={11} className="filter-lock-icon" title="Fixed to your gym" />}
+            </label>
+            <select
+              id="dashboard-gym-filter"
+              className="dashboard-filter-select"
+              value={effectiveGymId}
+              onChange={handleGymFilterChange}
+              disabled={!isSystemAdmin || loadingFilters}
+              title={isGymFixed ? "Gym is fixed to your account" : "Filter dashboard by gym"}
+            >
+              {isSystemAdmin ? (
+                <>
+                  <option value="">All Gyms</option>
+                  {gyms.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <option value={effectiveGymId}>
+                  {gyms.find((g) => g.id === effectiveGymId)?.name ||
+                    user?.gym_name ||
+                    "Assigned Gym"}
+                </option>
+              )}
+            </select>
+          </div>
+
+          <div className="dashboard-filter-group">
+            <label htmlFor="dashboard-branch-filter" className="dashboard-filter-label">
+              <MapPin size={14} />
+              <span>Branch</span>
+              {isBranchFixed && <Lock size={11} className="filter-lock-icon" title="Fixed to your branch" />}
+            </label>
+            <select
+              id="dashboard-branch-filter"
+              className="dashboard-filter-select"
+              value={isBranchFixed ? effectiveBranchId : canPickAllBranches ? selectedBranch : effectiveBranchId}
+              onChange={handleBranchFilterChange}
+              disabled={isBranchFixed || loadingFilters || (!isSystemAdmin && branches.length <= 1)}
+              title={
+                isBranchFixed
+                  ? "Branch is fixed to your account"
+                  : !isSystemAdmin && branches.length <= 1
+                    ? "Only one active branch in your gym"
+                    : "Filter dashboard by branch"
+              }
+            >
+              {isBranchFixed ? (
+                <option value={effectiveBranchId}>
+                  {branches.find((b) => b.id === effectiveBranchId)?.name ||
+                    user?.branch_name ||
+                    "Assigned Branch"}
+                </option>
+              ) : canPickAllBranches ? (
+                <>
+                  <option value="">All Branches</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {isSystemAdmin && !effectiveGymId && b.gym_name
+                        ? `${b.name} (${b.gym_name})`
+                        : b.name}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <option value={effectiveBranchId}>
+                  {branches[0]?.name || user?.branch_name || "No Active Branches"}
+                </option>
+              )}
+            </select>
           </div>
         </div>
       </div>
 
-      {/* KPI GRID */}
-      <div className="kpi-grid">
-        {renderKPI("Active Members", data?.kpis?.activeMembers, <Users size={20} />, "blue", data?.kpis?.memberGrowthText, data?.kpis?.memberGrowthType)}
-        {renderKPI("Revenue", data?.kpis?.monthlyRevenue >= 100000 ? `₹${(data?.kpis?.monthlyRevenue / 100000).toFixed(2)}L` : `₹${data?.kpis?.monthlyRevenue?.toLocaleString()}`, <CreditCard size={20} />, "purple", "This month", "neutral")}
-        {renderKPI("Expiring Soon", data?.kpis?.expiringMemberships, <AlertCircle size={20} />, "orange", "Next 7 days", "neutral")}
-        {renderKPI("Today's Attendance", data?.kpis?.todayCheckins, <Calendar size={20} />, "blue", "Check-ins today", "neutral")}
-      </div>
+      {error && data && (
+        <div className="dashboard-error-banner" role="alert">
+          <div className="dashboard-error-banner-text">
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            className="dashboard-banner-retry-btn"
+            onClick={handleRetry}
+            disabled={isPageLoading}
+          >
+            <RefreshCw size={14} className={isPageLoading ? "spin" : ""} />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
 
-      {/* CHARTS GRID */}
-      <div className="dashboard-charts-grid" style={{ gridTemplateColumns: '1fr' }}>
-        <Card className="chart-card">
-          <CardHeader title="Revenue Overview" />
+      {!isPageLoading && error && !data ? (
+        <Card className="dashboard-error-card" role="alert">
           <CardContent>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '16px', fontSize: '14px' }}>A simple monthly revenue chart with a period filter: This month, 3 months, 6 months.</p>
-            <h3 style={{ marginBottom: '4px', fontSize: '16px', fontWeight: '500', color: 'var(--text-primary)' }}>Monthly revenue</h3>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '24px', fontSize: '13px' }}>Illustrative revenue trend</p>
-            {loading ? (
-              <Skeleton style={{width: '100%', height: 300}} />
-            ) : (!data?.revenueTrend || data.revenueTrend.length === 0 || data.revenueTrend.every(d => d.revenue === 0)) ? (
-              <div className="chart-empty-state" style={{ width: '100%', height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--bg-subtle)', borderRadius: '8px', border: '1px dashed var(--border-subtle)', marginTop: '10px' }}>
-                <div style={{ backgroundColor: 'var(--accent-blue-light)', padding: '12px', borderRadius: '50%', marginBottom: '12px' }}>
-                  <TrendingUp size={24} color="var(--accent-blue)" />
-                </div>
-                <h4 style={{ color: 'var(--text-primary)', margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>No revenue data yet</h4>
-                <p style={{ color: 'var(--text-secondary)', margin: 0, fontSize: '14px', maxWidth: '300px', textAlign: 'center' }}>Once you start processing memberships and payments, your revenue insights will appear here.</p>
+            <div className="dashboard-error-state">
+              <div className="dashboard-error-state-icon">
+                <AlertCircle size={28} />
               </div>
-            ) : (
-              <div style={{ width: '100%', height: 300 }}>
-                <ResponsiveContainer>
-                  <BarChart data={data?.revenueTrend} barSize={64} margin={{top: 0, right: 0, left: -20, bottom: 0}}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'var(--text-muted)', fontSize: 12}} dx={-10} tickFormatter={(val) => `₹${val/1000}K`} />
-                    <RechartsTooltip contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }} cursor={{fill: 'var(--bg-subtle)'}} />
-                    <Bar dataKey="revenue" fill="var(--accent-blue)" radius={[6, 6, 6, 6]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* BOTTOM GRID */}
-      <div className="dashboard-grid">
-        <Card className="dashboard-card">
-          <CardHeader title="Needs Attention" icon={<AlertCircle size={18} />} />
-          <CardContent>
-            <div className="needs-attention-list">
-              <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><Clock size={16} /></div>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Memberships expiring</h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Members who may need renewal</p>
-                  </div>
-                </div>
-                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.expiringMemberships || 0}</strong>
-              </div>
-              <div className="attention-item" onClick={() => navigate("/payments")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-subtle)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><CreditCard size={16} /></div>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Pending payments</h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Outstanding member dues</p>
-                  </div>
-                </div>
-                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.pendingPayments || 0}</strong>
-              </div>
-              <div className="attention-item" onClick={() => navigate("/members")} style={{ cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="attention-icon-wrap" style={{ background: 'var(--bg-subtle)', padding: '8px', borderRadius: '8px', color: 'var(--text-primary)' }}><UserPlus size={16} /></div>
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>New leads</h4>
-                    <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)' }}>Prospective members to follow up</p>
-                  </div>
-                </div>
-                <strong style={{ fontSize: '14px', color: 'var(--text-primary)' }}>{data?.kpis?.newMembers || 0}</strong>
-              </div>
+              <h3>Unable to load dashboard</h3>
+              <p>{error}</p>
+              <button
+                type="button"
+                className="dashboard-retry-btn"
+                onClick={handleRetry}
+                disabled={isPageLoading}
+              >
+                <RefreshCw size={15} className={isPageLoading ? "spin" : ""} />
+                <span>Retry</span>
+              </button>
             </div>
           </CardContent>
         </Card>
+      ) : (
+        <>
+          {/* KPI GRID */}
+          <div className="kpi-grid">
+            {renderKPI("Active Members", data?.kpis?.activeMembers ?? 0, <Users size={20} />, "blue", data?.kpis?.memberGrowthText, data?.kpis?.memberGrowthType)}
+            {renderKPI("Revenue", data?.kpis?.monthlyRevenue >= 100000 ? `₹${(data?.kpis?.monthlyRevenue / 100000).toFixed(2)}L` : `₹${(data?.kpis?.monthlyRevenue ?? 0).toLocaleString("en-IN")}`, <CreditCard size={20} />, "purple", "This month", "neutral")}
+            {renderKPI("Expiring Soon", data?.kpis?.expiringMemberships ?? 0, <AlertCircle size={20} />, "orange", data?.kpis?.expiringText || "0 expiring this month", "neutral")}
+            {renderKPI("Today's Attendance", data?.kpis?.todayCheckins ?? 0, <Calendar size={20} />, "blue", "Check-ins today", "neutral")}
+          </div>
 
-        <Card className="dashboard-card">
-          <CardHeader title="Recent Activity" />
-          <CardContent>
-            {loading ? (
-              <div className="activity-loading">
-                <Skeleton style={{width: '100%', height: 40, marginBottom: 12}} />
-                <Skeleton style={{width: '100%', height: 40, marginBottom: 12}} />
-                <Skeleton style={{width: '100%', height: 40}} />
+          {/* NET FINANCIAL SUMMARY (Revenue vs Expenses & Net Profit/Loss) */}
+          {canViewFinance && (
+            <Card style={{ marginBottom: "24px", overflow: "hidden" }}>
+              <div style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid var(--border-subtle)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "12px"
+              }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "600", color: "var(--text-primary)" }}>
+                    Monthly Financial Summary
+                  </h3>
+                  <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px" }}>
+                    {financeSummary?.period?.monthLabel || "Current Month"} · {financeSummary?.branchName || "Selected Scope"}
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Calendar size={14} style={{ color: "var(--text-secondary)" }} />
+                  <input
+                    type="month"
+                    value={selectedFinanceMonth}
+                    onChange={(e) => setSelectedFinanceMonth(e.target.value)}
+                    aria-label="Filter dashboard financial summary by month"
+                    style={{
+                      padding: "5px 10px",
+                      borderRadius: "6px",
+                      border: "1px solid var(--border-subtle)",
+                      background: "var(--bg-surface)",
+                      color: "var(--text-primary)",
+                      fontSize: "12.5px",
+                      outline: "none",
+                    }}
+                  />
+                </div>
               </div>
-            ) : data?.recentActivity?.length > 0 ? (
-              <div className="activity-list">
-                {data.recentActivity.map(item => (
-                  <div key={item.id} className="activity-item">
-                    <div className="activity-icon">
-                      {getActivityIcon(item.type)}
+
+              <CardContent style={{ padding: "18px 20px" }}>
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: "16px",
+                  marginBottom: "14px"
+                }}>
+                  {/* Revenue Card */}
+                  <div style={{
+                    background: "var(--bg-subtle)",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: "8px",
+                    padding: "14px 16px",
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                      <span style={{ fontSize: "12.5px", fontWeight: "500", color: "var(--text-secondary)" }}>
+                        Monthly Revenue
+                      </span>
+                      <TrendingUp size={16} color="var(--accent-blue, #2563eb)" />
                     </div>
-                    <div className="activity-details">
-                      <p>{item.text}</p>
-                      <span>{item.time}</span>
+                    <div style={{ fontSize: "20px", fontWeight: "700", color: "var(--accent-blue, #2563eb)" }}>
+                      {financeLoading ? <Skeleton style={{ height: "24px", width: "120px" }} /> : formatFullRs(financeSummary?.revenue || 0)}
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "var(--text-secondary)", marginTop: "4px" }}>
+                      {financeSummary?.paymentCount || 0} completed payments
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="activity-empty">
-                <p>No recent activity to display.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+
+                  {/* Expenses Card */}
+                  <div style={{
+                    background: "var(--bg-subtle)",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: "8px",
+                    padding: "14px 16px",
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                      <span style={{ fontSize: "12.5px", fontWeight: "500", color: "var(--text-secondary)" }}>
+                        Monthly Expenses
+                      </span>
+                      <TrendingDown size={16} color="var(--accent-orange, #d97706)" />
+                    </div>
+                    <div style={{ fontSize: "20px", fontWeight: "700", color: "var(--accent-orange, #d97706)" }}>
+                      {financeLoading ? <Skeleton style={{ height: "24px", width: "120px" }} /> : formatFullRs(financeSummary?.expenses || 0)}
+                    </div>
+                    <div style={{ fontSize: "11.5px", color: "var(--text-secondary)", marginTop: "4px" }}>
+                      {financeSummary?.expenseCount || 0} expense records
+                    </div>
+                  </div>
+
+                  {/* Net Profit / Loss Card */}
+                  <div style={{
+                    background: financeSummary?.isProfit ? "rgba(22, 163, 74, 0.08)" : "rgba(220, 38, 38, 0.08)",
+                    border: financeSummary?.isProfit ? "1px solid rgba(22, 163, 74, 0.35)" : "1px solid rgba(220, 38, 38, 0.35)",
+                    borderRadius: "8px",
+                    padding: "14px 16px",
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                      <span style={{
+                        fontSize: "12.5px",
+                        fontWeight: "600",
+                        color: financeSummary?.isProfit ? "#16a34a" : "#dc2626"
+                      }}>
+                        {financeSummary?.isProfit ? "Net Profit" : "Net Loss"}
+                      </span>
+                      <span style={{
+                        fontSize: "11px",
+                        fontWeight: "700",
+                        letterSpacing: "0.5px",
+                        padding: "2px 7px",
+                        borderRadius: "10px",
+                        textTransform: "uppercase",
+                        background: financeSummary?.isProfit ? "rgba(22, 163, 74, 0.18)" : "rgba(220, 38, 38, 0.18)",
+                        color: financeSummary?.isProfit ? "#16a34a" : "#dc2626",
+                      }}>
+                        {financeSummary?.status === "break-even" ? "Break-Even" : financeSummary?.isProfit ? "Profit" : "Loss"}
+                      </span>
+                    </div>
+                    <div style={{
+                      fontSize: "20px",
+                      fontWeight: "700",
+                      color: financeSummary?.isProfit ? "#16a34a" : "#dc2626"
+                    }}>
+                      {financeLoading ? (
+                        <Skeleton style={{ height: "24px", width: "120px" }} />
+                      ) : (
+                        financeSummary?.netProfitLoss >= 0 ? `+${formatFullRs(financeSummary?.netProfitLoss || 0)}` : formatFullRs(financeSummary?.netProfitLoss || 0)
+                      )}
+                    </div>
+                    <div style={{
+                      fontSize: "11.5px",
+                      fontWeight: "500",
+                      color: financeSummary?.isProfit ? "#15803d" : "#b91c1c",
+                      marginTop: "4px"
+                    }}>
+                      {financeSummary?.revenue > 0 
+                        ? `${financeSummary?.profitMargin}% profit margin`
+                        : (financeSummary?.expenses > 0 ? "100% loss margin (no revenue)" : "No activity recorded")}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                {financeSummary && (financeSummary.revenue > 0 || financeSummary.expenses > 0) && (
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--text-secondary)", marginBottom: "4px" }}>
+                      <span>Revenue: {formatFullRs(financeSummary.revenue)}</span>
+                      <span>Expenses: {formatFullRs(financeSummary.expenses)}</span>
+                    </div>
+                    <div style={{
+                      height: "7px",
+                      borderRadius: "4px",
+                      background: "var(--border-subtle)",
+                      overflow: "hidden",
+                      display: "flex",
+                      width: "100%",
+                    }}>
+                      <div style={{
+                        width: `${Math.min(100, (financeSummary.revenue / Math.max(financeSummary.revenue + financeSummary.expenses, 1)) * 100)}%`,
+                        background: "var(--accent-blue, #2563eb)",
+                        transition: "width 0.3s ease",
+                      }} />
+                      <div style={{
+                        width: `${Math.min(100, (financeSummary.expenses / Math.max(financeSummary.revenue + financeSummary.expenses, 1)) * 100)}%`,
+                        background: "var(--accent-orange, #f59e0b)",
+                        transition: "width 0.3s ease",
+                      }} />
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* CHARTS GRID */}
+          <div className="dashboard-charts-grid">
+            <Card className="chart-card">
+              <CardHeader
+                title="Monthly Revenue"
+                subtitle={`Completed payments — last ${chartMonths} months`}
+                action={renderPeriodToggle()}
+              />
+              <CardContent>
+                <div className="chart-panel-body">
+                  {isPageLoading ? (
+                    renderChartSkeleton("bar")
+                  ) : (!data?.revenueTrend || data.revenueTrend.length === 0 || data.revenueTrend.every(d => d.revenue === 0)) ? (
+                    renderEmptyState(
+                      <TrendingUp size={24} />,
+                      "Once you start processing memberships and payments, your revenue insights will appear here.",
+                      "blue"
+                    )
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={data.revenueTrend}
+                        barSize={chartMonths === 12 ? 22 : 42}
+                        margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                        <XAxis
+                          dataKey={chartMonths === 12 ? "axisLabel" : "name"}
+                          axisLine={false}
+                          tickLine={false}
+                          minTickGap={8}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: chartMonths === 12 ? 11 : 12 }}
+                          dy={8}
+                        />
+                        <YAxis
+                          width={72}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
+                          tickFormatter={formatAxisRs}
+                        />
+                        <RechartsTooltip
+                          content={<ChartTooltip type="revenue" />}
+                          cursor={{ fill: 'var(--bg-subtle)', fillOpacity: 0.7 }}
+                        />
+                        <Bar dataKey="revenue" fill="var(--accent-blue)" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="chart-card">
+              <CardHeader
+                title="Member Growth"
+                subtitle={`New registrations — last ${chartMonths} months`}
+                action={renderPeriodToggle()}
+              />
+              <CardContent>
+                <div className="chart-panel-body">
+                  {isPageLoading ? (
+                    renderChartSkeleton("area")
+                  ) : (!data?.memberGrowth || data.memberGrowth.length === 0 || data.memberGrowth.every(d => d.members === 0)) ? (
+                    renderEmptyState(
+                      <Users size={24} />,
+                      "New member signups across the selected period will appear here.",
+                      "green"
+                    )
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart
+                        data={data.memberGrowth}
+                        margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
+                      >
+                        <defs>
+                          <linearGradient id="memberGrowthFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="var(--accent-green)" stopOpacity={0.32} />
+                            <stop offset="95%" stopColor="var(--accent-green)" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                        <XAxis
+                          dataKey={chartMonths === 12 ? "axisLabel" : "name"}
+                          axisLine={false}
+                          tickLine={false}
+                          minTickGap={8}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: chartMonths === 12 ? 11 : 12 }}
+                          dy={8}
+                        />
+                        <YAxis
+                          width={40}
+                          allowDecimals={false}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: 12 }}
+                        />
+                        <RechartsTooltip
+                          content={<ChartTooltip type="members" />}
+                          cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="members"
+                          stroke="var(--accent-green)"
+                          strokeWidth={2.5}
+                          fill="url(#memberGrowthFill)"
+                          dot={{ r: 3.5, fill: 'var(--accent-green)', strokeWidth: 0 }}
+                          activeDot={{ r: 5.5, fill: 'var(--accent-green)', stroke: 'var(--bg-surface)', strokeWidth: 2 }}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* BOTTOM GRID */}
+          <div className="dashboard-grid">
+            <Card className="dashboard-card">
+              <CardHeader title="Needs Attention" />
+              <CardContent>
+                <div className="dashboard-card-body">
+                  {isPageLoading ? (
+                    <div className="attention-skeleton-list" aria-hidden="true">
+                      {[1, 2, 3].map((row) => (
+                        <div key={row} className="attention-skeleton-row">
+                          <div className="attention-skeleton-left">
+                            <Skeleton className="attention-skeleton-icon" />
+                            <div className="attention-skeleton-copy">
+                              <Skeleton className="skeleton-line-md" />
+                              <Skeleton className="skeleton-line-sm" />
+                            </div>
+                          </div>
+                          <Skeleton className="attention-skeleton-count" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (data?.kpis?.expiringMemberships || 0) === 0 &&
+                    (data?.kpis?.pendingPayments || 0) === 0 &&
+                    (data?.kpis?.newMembers || 0) === 0 ? (
+                    renderEmptyState(
+                      <AlertCircle size={22} />,
+                      "No expiring memberships, pending payments, or leads need attention right now.",
+                      "blue"
+                    )
+                  ) : (
+                    <div className="needs-attention-list">
+                      <button type="button" className="attention-item" onClick={() => navigate("/members")}>
+                        <div className="attention-item-left">
+                          <div className="attention-icon-wrap"><Clock size={16} /></div>
+                          <div className="attention-item-copy">
+                            <h4>Memberships expiring</h4>
+                            <p>Members who may need renewal</p>
+                          </div>
+                        </div>
+                        <strong className="attention-item-count">{data?.kpis?.expiringMemberships || 0}</strong>
+                      </button>
+                      <button type="button" className="attention-item" onClick={() => navigate("/payments")}>
+                        <div className="attention-item-left">
+                          <div className="attention-icon-wrap"><CreditCard size={16} /></div>
+                          <div className="attention-item-copy">
+                            <h4>Pending payments</h4>
+                            <p>Outstanding member dues</p>
+                          </div>
+                        </div>
+                        <strong className="attention-item-count">{data?.kpis?.pendingPayments || 0}</strong>
+                      </button>
+                      <button type="button" className="attention-item" onClick={() => navigate("/members")}>
+                        <div className="attention-item-left">
+                          <div className="attention-icon-wrap"><UserPlus size={16} /></div>
+                          <div className="attention-item-copy">
+                            <h4>New leads</h4>
+                            <p>Prospective members to follow up</p>
+                          </div>
+                        </div>
+                        <strong className="attention-item-count">{data?.kpis?.newMembers || 0}</strong>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="dashboard-card">
+              <CardHeader title="Recent Activity" />
+              <CardContent>
+                <div className="dashboard-card-body">
+                  {isPageLoading ? (
+                    <div className="activity-loading" aria-hidden="true">
+                      {[1, 2, 3, 4].map((row) => (
+                        <div key={row} className="activity-skeleton-row">
+                          <Skeleton variant="circular" className="activity-skeleton-icon" />
+                          <div className="activity-skeleton-copy">
+                            <Skeleton className="skeleton-line-lg" />
+                            <Skeleton className="skeleton-line-xs" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : data?.recentActivity?.length > 0 ? (
+                    <div className="activity-list">
+                      {data.recentActivity.map(item => (
+                        <div key={item.id} className="activity-item">
+                          <div className="activity-icon">
+                            {getActivityIcon(item.type)}
+                          </div>
+                          <div className="activity-details">
+                            <p>{item.text}</p>
+                            <span>{item.time}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    renderEmptyState(
+                      <Activity size={22} />,
+                      "Recent registrations, payments, and check-ins will appear here.",
+                      "blue"
+                    )
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 };

@@ -9,6 +9,7 @@ import EditPayment from "./EditPayment";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import ReceiptModal from "../../components/ReceiptModal";
+import { formatCurrencyINR } from "../../utils/validation";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -200,7 +201,7 @@ const Payments = () => {
         ) : (
           <>
             <div className="table-wrapper">
-              <table>
+              <table className="table-payments">
                 <thead>
                   <tr>
                     <th>S.No</th>
@@ -212,7 +213,7 @@ const Payments = () => {
                     <th>Ref #</th>
                     <th>Status</th>
                     <th>Receipt</th>
-                    <th>Actions</th>
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -242,7 +243,7 @@ const Payments = () => {
                             {payment.gym_name || "-"} {payment.branch_name ? `· ${payment.branch_name}` : ""}
                           </span>
                         </td>
-                        <td><div style={{fontWeight: 600}}>₹{payment.amount}</div></td>
+                        <td><div style={{fontWeight: 600}}>{formatCurrencyINR(payment.amount)}</div></td>
                         <td><span className="badge b-plan">{payment.payment_mode || "-"}</span></td>
                         <td>{payment.payment_ref || "-"}</td>
                         <td>
@@ -274,7 +275,7 @@ const Payments = () => {
                             <span>Receipt</span>
                           </button>
                         </td>
-                        <td>
+                        <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === payment.id}
                             onToggle={() =>

@@ -3,9 +3,11 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditMember = ({ isOpen, onClose, onSuccess, memberId }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 

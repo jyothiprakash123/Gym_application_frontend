@@ -3,9 +3,22 @@ import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
+const VALID_TRANSITIONS = {
+  "New": ["New", "Contacted", "Follow-up", "Trial", "Converted", "Lost"],
+  "Contacted": ["Contacted", "Follow-up", "Trial", "Converted", "Lost"],
+  "Follow-up": ["Follow-up", "Contacted", "Trial", "Converted", "Lost"],
+  "Trial": ["Trial", "Contacted", "Follow-up", "Converted", "Lost"],
+  "Converted": ["Converted"],
+  "Lost": ["Lost", "New", "Contacted", "Follow-up", "Trial"],
+};
+
+const ALL_STATUSES = ["New", "Contacted", "Follow-up", "Trial", "Converted", "Lost"];
+
 const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
 
   const [gyms, setGyms] = useState([]);
@@ -19,7 +32,8 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
     status: "",
     source: "",
     interest_in: "",
-    notes: ""
+    notes: "",
+    follow_up_date: ""
   });
 
   const [loading, setLoading] = useState(false);
@@ -36,7 +50,8 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
         status: lead.status || "New",
         source: lead.source || "Website",
         interest_in: lead.interest_in || "",
-        notes: lead.notes || ""
+        notes: lead.notes || "",
+        follow_up_date: lead.follow_up_date ? String(lead.follow_up_date).slice(0, 10) : ""
       });
       setError("");
       setErrors({});
@@ -142,6 +157,7 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
       await api.put(`/leads/${lead.id}`, {
         ...formData,
         phone: cleanPhone || null,
+        follow_up_date: formData.follow_up_date ? formData.follow_up_date : null,
       });
       onSuccess();
       onClose();
@@ -223,12 +239,19 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
 
             <div style={{ display: 'flex', gap: '15px' }}>
               <div className="form-group" style={{ flex: 1 }}>
-                <label>Status</label>
-                <select className="form-select" name="status" value={formData.status} onChange={handleChange}>
-                  <option value="New">New</option>
-                  <option value="Contacted">Contacted</option>
-                  <option value="Converted">Converted</option>
-                  <option value="Lost">Lost</option>
+                <label>Status {lead?.status === "Converted" && <span style={{ fontSize: "11px", color: "var(--accent-green)" }}>(Locked - Converted)</span>}</label>
+                <select
+                  className="form-select"
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
+                  disabled={lead?.status === "Converted"}
+                >
+                  {(VALID_TRANSITIONS[lead?.status] || ALL_STATUSES).map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="form-group" style={{ flex: 1 }}>
@@ -240,6 +263,17 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
                   <option value="Social Media">Social Media</option>
                 </select>
               </div>
+            </div>
+
+            <div className="form-group full-width">
+              <label>Follow-up Date</label>
+              <input
+                type="date"
+                name="follow_up_date"
+                value={formData.follow_up_date}
+                onChange={handleChange}
+                className="form-input"
+              />
             </div>
 
             <div className="form-group full-width">

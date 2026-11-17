@@ -3,9 +3,12 @@ import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
+import { validateMoneyAmount } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditExpense = ({ isOpen, onClose, expense, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 
@@ -102,8 +105,9 @@ const EditExpense = ({ isOpen, onClose, expense, onSuccess }) => {
       return;
     }
 
-    if (!formData.amount || isNaN(formData.amount) || Number(formData.amount) <= 0) {
-      setError("Please enter a valid amount");
+    const moneyCheck = validateMoneyAmount(formData.amount, { fieldName: "Expense amount" });
+    if (!moneyCheck.isValid) {
+      setError(moneyCheck.error);
       return;
     }
 
@@ -182,7 +186,7 @@ const EditExpense = ({ isOpen, onClose, expense, onSuccess }) => {
             <div style={{ display: 'flex', gap: '15px' }}>
               <div className="form-group" style={{ flex: 1 }}>
                 <label>Amount (₹) <span>*</span></label>
-                <input type="number" step="0.01" name="amount" value={formData.amount} onChange={handleChange} required />
+                <input type="number" step="0.01" min="0.01" max="10000000" name="amount" value={formData.amount} onChange={handleChange} required />
               </div>
               <div className="form-group" style={{ flex: 1 }}>
                 <label>Date <span>*</span></label>
@@ -203,19 +207,17 @@ const EditExpense = ({ isOpen, onClose, expense, onSuccess }) => {
             <div className="form-group full-width">
               <label>Category <span>*</span></label>
               <select className="form-select" name="category" value={formData.category} onChange={handleChange} required>
-                <option value="Utilities">Utilities</option>
                 <option value="Rent">Rent</option>
+                <option value="Electricity">Electricity</option>
                 <option value="Maintenance">Maintenance</option>
-                <option value="Equipment">Equipment</option>
-                <option value="Salary">Salary</option>
-                <option value="Marketing">Marketing</option>
+                <option value="Salaries">Salaries</option>
                 <option value="Other">Other</option>
               </select>
             </div>
 
             <div className="form-group full-width">
-              <label>Description <span>*</span></label>
-              <input type="text" name="description" value={formData.description} onChange={handleChange} required />
+              <label>Notes / Description <span>*</span></label>
+              <input type="text" name="description" value={formData.description} onChange={handleChange} placeholder="Enter expense notes or details" required />
             </div>
 
             <div className="form-group full-width">

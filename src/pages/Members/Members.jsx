@@ -372,7 +372,7 @@ const Members = () => {
           />
         ) : (
           <div className="table-wrapper">
-            <table>
+            <table className="table-members">
               <thead>
                 <tr>
                   <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
@@ -383,7 +383,7 @@ const Members = () => {
                   <SortableHeader label="Expiry" sortKey="expiry_date" />
                   <th>Gym / Branch</th>
                   <SortableHeader label="Status" sortKey="is_active" />
-                  <th style={{width: "80px"}}></th>
+                  <th className="col-actions" style={{width: "80px"}}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -512,7 +512,7 @@ const Members = () => {
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td className="col-actions">
                       <ActionMenu
                         isOpen={activeDropdownId === member.id}
                         onToggle={() =>

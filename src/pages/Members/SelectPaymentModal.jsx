@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../api/axios';
 import DatePicker from '../../components/ui/DatePicker';
 import ReceiptModal from '../../components/ReceiptModal';
+import useEscapeKey from '../../hooks/useEscapeKey';
 import {
   toLocalDateStr,
   getNextDayStr,
@@ -9,10 +10,12 @@ import {
   getExpiryDiffDays,
   calculatePlanEndDate
 } from '../../utils/dateUtils';
+import { validateMoneyAmount } from '../../utils/validation';
 import '../Gyms/CreateGym.css';
 import './SelectPaymentModal.css';
 
 const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, activeMembershipStatus, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -122,9 +125,9 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
       return;
     }
 
-    const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount < 0) {
-      setError('Payment amount cannot be negative');
+    const moneyCheck = validateMoneyAmount(amount, { fieldName: 'Payment amount', allowZero: false });
+    if (!moneyCheck.isValid) {
+      setError(moneyCheck.error);
       return;
     }
 
@@ -236,13 +239,15 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
               </div>
 
               <div className="form-group full-width">
-                <label>Amount <span>*</span></label>
+                <label>Amount (₹) <span>*</span></label>
                 <input 
                   type="number" 
+                  step="0.01"
+                  min="0.01"
+                  max="10000000"
                   value={amount} 
                   onChange={(e) => setAmount(e.target.value)} 
                   required 
-                  min="0"
                 />
               </div>
 

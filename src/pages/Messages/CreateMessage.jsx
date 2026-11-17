@@ -3,6 +3,7 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { X, Sparkles, Building2, Globe } from "lucide-react";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 import "./Messages.css";
 
@@ -34,6 +35,7 @@ const QUICK_SUGGESTIONS = [
 ];
 
 const CreateMessage = ({ isOpen, onClose, onSuccess, defaultBranchId = "" }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const { selectedGym, selectedBranch } = useContext(AppContext);
   const userRole = user?.role?.name || "";

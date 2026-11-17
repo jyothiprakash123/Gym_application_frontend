@@ -10,6 +10,7 @@ import EditPlan from "./EditPlan";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { formatCurrencyINR } from "../../utils/validation";
 
 const Plans = () => {
   const { user } = useContext(AuthContext);
@@ -345,8 +346,7 @@ const Plans = () => {
                         </td>
                         <td>
                           <div className="plan-price">
-                            <span className="price-currency">₹</span>
-                            <span className="price-val">{plan.price}</span>
+                            <span className="price-val">{formatCurrencyINR(plan.price)}</span>
                           </div>
                         </td>
                         <td>

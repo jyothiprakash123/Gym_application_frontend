@@ -67,7 +67,8 @@ const RouteGuard = ({ children, requiredRoles = [], permissionKey = null, isPlac
     }
   }
 
-  const userRole = user?.role?.name || user?.role_name || user?.role || "";
+  const rawUserRole = user?.role?.name || user?.role_name || user?.roleName || user?.role || "";
+  const userRole = String(rawUserRole).toLowerCase().trim().replace(/[\s_]+/g, "-");
 
   // System-admin has unrestricted platform bypass
   if (userRole === "system-admin") {
@@ -76,7 +77,10 @@ const RouteGuard = ({ children, requiredRoles = [], permissionKey = null, isPlac
 
   // 2. Role Check: verify if role is allowed
   if (requiredRoles && Array.isArray(requiredRoles) && requiredRoles.length > 0) {
-    if (!requiredRoles.includes(userRole)) {
+    const normalizedRequired = requiredRoles.map((r) =>
+      String(r).toLowerCase().trim().replace(/[\s_]+/g, "-")
+    );
+    if (!normalizedRequired.includes(userRole)) {
       return <NoPermission requiredRoles={requiredRoles} />;
     }
   }

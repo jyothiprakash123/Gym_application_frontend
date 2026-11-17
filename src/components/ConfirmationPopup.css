@@ -17,6 +17,9 @@
   border-radius: 14px;
   width: 100%;
   max-width: 440px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
   border: 1px solid var(--border, #e2e8f0);
   overflow: hidden;
@@ -123,6 +126,10 @@
   gap: 12px;
   border-top: 1px solid var(--border, #f1f5f9);
   background: var(--bg, #f8fafc);
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .confirm-btn {

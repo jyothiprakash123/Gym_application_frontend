@@ -1,16 +1,25 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
+import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import { Eye, EyeOff } from "lucide-react";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
+  const { user } = useContext(AuthContext);
+  const userRole = user?.role?.name || "";
+
   const [formData, setFormData] = useState({
     gymId: "",
     branchId: "",
     fullName: "",
     email: "",
     phone: "",
+    role: "trainer",
+    password: "",
     designation: "",
     salary: "",
     joiningDate: "",
@@ -21,27 +30,34 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
 
   // Fetch Gyms on open
   useEffect(() => {
     if (isOpen) {
-      const fetchGyms = async () => {
+      const fetchInitial = async () => {
         try {
-          const res = await api.get("/gyms", { params: { limit: 1000 } });
-          setGyms(res.data.data.gyms || []);
+          if (userRole === "system-admin") {
+            const res = await api.get("/gyms", { params: { limit: 1000 } });
+            setGyms(res.data.data.gyms || []);
+          }
+          if (userRole === "system-admin" || userRole === "super-admin") {
+            const resBranches = await api.get("/branches", { params: { limit: 1000 } });
+            setBranches(resBranches.data.data.branches || []);
+          }
         } catch (err) {
-          console.error("Failed to fetch gyms", err);
+          console.error("Failed to fetch gyms/branches", err);
         }
       };
-      fetchGyms();
+      fetchInitial();
     }
-  }, [isOpen]);
+  }, [isOpen, userRole]);
 
   // Fetch branches when Gym is selected or loaded
   useEffect(() => {
-    if (formData.gymId) {
+    if (formData.gymId && userRole === "system-admin") {
       const fetchBranches = async () => {
         try {
           const res = await api.get("/branches", { 
@@ -53,10 +69,8 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         }
       };
       fetchBranches();
-    } else {
-      setBranches([]);
     }
-  }, [formData.gymId]);
+  }, [formData.gymId, userRole]);
 
   // Fetch Staff Details
   useEffect(() => {
@@ -75,10 +89,12 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
             fullName: staff.full_name || "",
             email: staff.email || "",
             phone: staff.phone || "",
+            role: staff.role_name ? staff.role_name.toLowerCase() : "trainer",
+            password: "",
             designation: staff.designation || "",
             salary: staff.salary || "",
             joiningDate: staff.joining_date ? staff.joining_date.split('T')[0] : "",
-            isActive: staff.is_active,
+            isActive: Boolean(staff.is_active),
           });
         } catch (err) {
           console.error("Failed to fetch staff details:", err);
@@ -92,6 +108,16 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
   }, [isOpen, staffId]);
 
   if (!isOpen) return null;
+
+  const validatePassword = (pwd) => {
+    if (!pwd) return null; // Optional on edit
+    if (pwd.length < 8) return "Password must be at least 8 characters long";
+    if (!/[A-Z]/.test(pwd)) return "Password must contain at least one uppercase letter (A-Z)";
+    if (!/[a-z]/.test(pwd)) return "Password must contain at least one lowercase letter (a-z)";
+    if (!/[0-9]/.test(pwd)) return "Password must contain at least one number (0-9)";
+    if (!/[^A-Za-z0-9]/.test(pwd)) return "Password must contain at least one special character (!@#$%^&*)";
+    return null;
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -112,10 +138,23 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         });
       }
     }
+
+    if (name === "password") {
+      const pwdError = validatePassword(value);
+      if (pwdError) {
+        setErrors((prev) => ({ ...prev, password: pwdError }));
+      } else {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.password;
+          return next;
+        });
+      }
+    }
+
     setFormData((prev) => ({
       ...prev,
       [name]: finalValue,
-      // If gym changes, reset branch
       ...(name === "gymId" ? { branchId: "" } : {})
     }));
   };
@@ -129,6 +168,12 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
       } else if (!isValidPhone(value)) {
         setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
+      }
+    }
+    if (name === "password" && value) {
+      const pwdError = validatePassword(value);
+      if (pwdError) {
+        setErrors((prev) => ({ ...prev, password: pwdError }));
       }
     }
   };
@@ -172,6 +217,13 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
       }
     }
 
+    if (formData.password) {
+      const pwdError = validatePassword(formData.password);
+      if (pwdError) {
+        newErrors.password = pwdError;
+      }
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       setError("Please fix the validation error(s) below");
@@ -184,8 +236,10 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
       await api.put(`/staff/${staffId}`, {
         branchId: formData.branchId,
         fullName: formData.fullName.trim(),
-        email: formData.email.trim() || null,
+        email: formData.email.trim() ? formData.email.trim().toLowerCase() : null,
         phone: cleanPhone,
+        role: formData.role,
+        password: formData.password ? formData.password : undefined,
         designation: formData.designation.trim() || null,
         salary: formData.salary || null,
         joiningDate: formData.joiningDate || null,
@@ -213,7 +267,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         <div className="side-panel-header">
           <div>
             <h2>Edit Staff</h2>
-            <p>Update staff details</p>
+            <p>Update staff details and access roles</p>
           </div>
           <button className="close-panel-btn" onClick={onClose}>✕</button>
         </div>
@@ -227,36 +281,42 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
 
               <div className="form-grid">
                 
-                <div className="form-group full-width">
-                  <label>Gym <span>*</span></label>
-                  <select 
-                    name="gymId" 
-                    value={formData.gymId} 
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="">Select a Gym</option>
-                    {gyms.map(g => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                </div>
+                {userRole === "system-admin" && (
+                  <div className="form-group full-width">
+                    <label>Gym <span>*</span></label>
+                    <select 
+                      name="gymId" 
+                      value={formData.gymId} 
+                      onChange={handleChange}
+                      className="form-select"
+                    >
+                      <option value="">Select a Gym</option>
+                      {gyms.map(g => (
+                        <option key={g.id} value={g.id}>{g.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
-                <div className="form-group full-width">
-                  <label>Branch <span>*</span></label>
-                  <select 
-                    name="branchId" 
-                    value={formData.branchId} 
-                    onChange={handleChange}
-                    className="form-select"
-                    disabled={!formData.gymId}
-                  >
-                    <option value="">{formData.gymId ? "Select a Branch" : "Select Gym First"}</option>
-                    {branches.map(b => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
+                {(userRole === "system-admin" || userRole === "super-admin") && (
+                  <div className="form-group full-width">
+                    <label>Branch <span>*</span></label>
+                    <select 
+                      name="branchId" 
+                      value={formData.branchId} 
+                      onChange={handleChange}
+                      className="form-select"
+                      disabled={userRole === "system-admin" && !formData.gymId}
+                    >
+                      <option value="">Select a Branch</option>
+                      {branches
+                        .filter(b => userRole === "system-admin" ? b.gym_id === formData.gymId : true)
+                        .map(b => (
+                          <option key={b.id} value={b.id}>{b.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 <div className="form-group full-width">
                   <label>Full Name <span>*</span></label>
@@ -270,7 +330,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                 </div>
 
                 <div className="form-group full-width">
-                  <label>Email</label>
+                  <label>Email (Login ID)</label>
                   <input
                     type="email"
                     name="email"
@@ -295,6 +355,56 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                   />
                   {errors.phone && <span className="field-error-message">{errors.phone}</span>}
                 </div>
+
+                <div className="form-group full-width">
+                  <label>Role</label>
+                  <select
+                    name="role"
+                    value={formData.role}
+                    onChange={handleChange}
+                    className="form-select"
+                  >
+                    <option value="trainer">Trainer</option>
+                    <option value="front-desk">Front-desk</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Reset Password (optional)</label>
+                  <div style={{ position: "relative" }}>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      name="password"
+                      value={formData.password}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      placeholder="Leave blank to keep existing password"
+                      className={errors.password ? "error" : ""}
+                      autoComplete="new-password"
+                      style={{ paddingRight: "40px" }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      style={{
+                        position: "absolute",
+                        right: "10px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        color: "var(--text-secondary, #64748b)",
+                        padding: "4px",
+                      }}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {errors.password && <span className="field-error-message">{errors.password}</span>}
+                </div>
                 
                 <div className="form-group full-width">
                   <label>Designation</label>
@@ -303,7 +413,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                     name="designation"
                     value={formData.designation}
                     onChange={handleChange}
-                    placeholder="e.g. Trainer, Manager"
+                    placeholder="e.g. Senior Trainer, Receptionist, Branch Manager"
                   />
                 </div>
 
@@ -347,7 +457,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
                       onChange={handleChange}
                       style={{ width: '18px', height: '18px' }}
                     />
-                    <span style={{ fontSize: '14px', fontWeight: '500', color: '#374151' }}>Staff is Active</span>
+                    <span style={{ fontSize: '14px', fontWeight: '500', color: 'var(--text-primary)' }}>Staff is Active (login enabled)</span>
                   </label>
                 </div>
 
@@ -357,7 +467,7 @@ const EditStaff = ({ isOpen, staffId, onClose, onSuccess }) => {
         </div>
 
         <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading || fetching}>
+          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
             Close
           </button>
           <button type="submit" form="edit-staff-form" className="submit-button" disabled={loading || fetching}>
