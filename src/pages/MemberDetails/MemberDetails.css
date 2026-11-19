@@ -469,3 +469,39 @@
   color: #ffffff;
 }
 
+/* Day 11 Prompt 4: Profile Card Dark Theme Support */
+[data-theme="dark"] .md-back-btn {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--border-subtle, #282e33);
+  color: var(--text-primary, #dee4ea);
+}
+
+[data-theme="dark"] .md-back-btn:hover {
+  background: var(--bg-subtle, #22272b);
+  color: var(--accent-blue, #579dff);
+  border-color: var(--accent-blue, #579dff);
+}
+
+[data-theme="dark"] .md-profile-card {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-profile-header {
+  background: var(--bg-surface, #1d2125);
+  border-bottom-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-details-grid {
+  background-color: var(--bg-surface, #1d2125);
+}
+
+[data-theme="dark"] .md-detail-item {
+  background: var(--bg-subtle, #22272b);
+  border-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-detail-value {
+  color: var(--text-primary, #dee4ea);
+}
+

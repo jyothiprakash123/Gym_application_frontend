@@ -1,5 +1,6 @@
 import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { Pencil, Trash2, Ban, MessageSquareText } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
@@ -139,10 +140,11 @@ const Leads = () => {
       setIsDeleting(true);
       await api.delete(`/leads/${deleteModal.leadId}`);
       setDeleteModal({ isOpen: false, leadId: null });
+      toast.success("Lead deleted successfully");
       fetchLeads(currentPage, limit, debouncedSearch, sortConfig);
     } catch (error) {
       console.error("Failed to delete lead", error);
-      alert("Failed to delete lead");
+      toast.error(error.response?.data?.message || "Failed to delete lead");
     } finally {
       setIsDeleting(false);
     }

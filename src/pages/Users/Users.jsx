@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext, useMemo } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
@@ -142,10 +143,11 @@ const Users = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.put(`/users/manage/${targetUser.id}`, { is_active: nextStatus });
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success(`User ${nextStatus ? "activated" : "deactivated"} successfully`);
           fetchUsers();
         } catch (err) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(err.response?.data?.message || `Failed to ${actionLabel} user`);
+          toast.error(err.response?.data?.message || `Failed to ${actionLabel} user`);
         }
       },
     });
@@ -165,11 +167,12 @@ const Users = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/users/manage/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("User deleted successfully");
           fetchUsers();
         } catch (err) {
           console.error("Delete failed", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(err.response?.data?.message || "Failed to delete user");
+          toast.error(err.response?.data?.message || "Failed to delete user");
         }
       },
     });
@@ -325,7 +328,7 @@ const Users = () => {
   const handleExportCSV = () => {
     const exportData = filteredUsers.length > 0 ? filteredUsers : users;
     if (exportData.length === 0) {
-      alert("No users available to export");
+      toast.error("No users available to export");
       return;
     }
 

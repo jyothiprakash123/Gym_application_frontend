@@ -878,6 +878,17 @@
   cursor: not-allowed;
 }
 
+/* Responsive Touch Targets (Day 11 Prompt 3) */
+@media (max-width: 768px) {
+  .bulk-btn-secondary,
+  .bulk-btn-primary,
+  .bulk-preset-btn {
+    min-height: 40px !important;
+    height: auto !important;
+    touch-action: manipulation;
+  }
+}
+
 .bulk-error-banner {
   margin: 8px 20px 0;
   padding: 8px 12px;

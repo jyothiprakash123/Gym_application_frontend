@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext, useRef } from "react";
+import toast from "react-hot-toast";
 import api from "../api/axios";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
@@ -9,6 +10,7 @@ import { AppContext } from "../context/AppContext";
 import { usePermissions } from "../context/PermissionContext";
 import defaultSidebarConfig from "../config/sidebar.json";
 import placeholderItems from "../config/placeholderItems.json";
+import useEscapeKey from "../hooks/useEscapeKey";
 import "./Layout.css";
 
 const Layout = () => {
@@ -56,7 +58,7 @@ const Layout = () => {
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
-      if (typeof window !== "undefined" && window.innerWidth <= 768) {
+      if (typeof window !== "undefined" && window.innerWidth <= 1024) {
         return false;
       }
       const saved = localStorage.getItem("fitzone_sidebar_open");
@@ -66,18 +68,24 @@ const Layout = () => {
     }
   });
 
-  // Automatically close sidebar on mobile when navigating
+  // Automatically close sidebar on mobile/tablet when navigating
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
       setSidebarOpen(false);
     }
   }, [location.pathname]);
+
+  // Close drawer on Escape key when open on mobile/tablet
+  useEscapeKey(
+    () => setSidebarOpen(false),
+    sidebarOpen && typeof window !== "undefined" && window.innerWidth <= 1024
+  );
 
   const toggleSidebar = () => {
     setSidebarOpen(prev => {
       const next = !prev;
       try {
-        if (typeof window !== "undefined" && window.innerWidth > 768) {
+        if (typeof window !== "undefined" && window.innerWidth > 1024) {
           localStorage.setItem("fitzone_sidebar_open", String(next));
         }
       } catch { }
@@ -458,7 +466,7 @@ const Layout = () => {
                   className={`nav-item ${isItemActive ? "active" : ""}`}
                   onClick={() => {
                     navigate(item.path);
-                    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+                    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
                       setSidebarOpen(false);
                     }
                   }}
@@ -1115,9 +1123,10 @@ const Layout = () => {
 
                     setUser(updatedUser);
                     setIsProfileModalOpen(false);
+                    toast.success("Profile updated successfully");
                   } catch (error) {
                     console.error("Failed to update profile", error);
-                    alert("Failed to update profile: " + (error.response?.data?.message || "Unknown error"));
+                    toast.error(error.response?.data?.message || "Failed to update profile");
                   } finally {
                     setIsSavingProfile(false);
                   }

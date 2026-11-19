@@ -1,4 +1,5 @@
 import { useEffect, useState, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -126,11 +127,12 @@ const Plans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/plans/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Plan deactivated successfully");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to deactivate plan:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to deactivate plan");
+          toast.error(error.response?.data?.message || "Failed to deactivate plan");
         }
       },
     });
@@ -149,11 +151,12 @@ const Plans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/plans/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Plan permanently deleted");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete plan:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete plan");
+          toast.error(error.response?.data?.message || "Failed to delete plan");
         }
       },
     });
@@ -219,9 +222,10 @@ const Plans = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      toast.success("Plans exported successfully");
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export plans");
+      toast.error("Failed to export plans");
     }
   };
 

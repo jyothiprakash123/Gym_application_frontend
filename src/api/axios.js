@@ -62,6 +62,13 @@ api.interceptors.response.use(
       }
     }
 
+    // Attach normalized user-friendly error message so components never show undefined
+    error.userMessage =
+      error.response?.data?.message ||
+      (error.code === "ERR_NETWORK"
+        ? "Unable to connect to the server. Please check your internet connection."
+        : error.message || "An unexpected error occurred. Please try again.");
+
     return Promise.reject(error);
   }
 );

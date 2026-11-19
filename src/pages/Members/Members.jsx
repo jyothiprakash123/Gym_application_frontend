@@ -1,5 +1,6 @@
 import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -151,11 +152,12 @@ const Members = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/members/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Member deactivated successfully");
           fetchMembers(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to deactivate member:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(
+          toast.error(
             error.response?.data?.message || "Failed to deactivate member"
           );
         }
@@ -176,11 +178,12 @@ const Members = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/members/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Member permanently deleted");
           fetchMembers(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete member:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(
+          toast.error(
             error.response?.data?.message || "Failed to delete member"
           );
         }
@@ -218,9 +221,10 @@ const Members = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      toast.success("Members exported successfully");
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export members");
+      toast.error("Failed to export members");
     }
   };
 

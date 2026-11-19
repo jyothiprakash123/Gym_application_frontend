@@ -1,5 +1,6 @@
 import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -139,10 +140,11 @@ const Staff = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.patch(`/staff/${id}/toggle-status`, { isActive: targetState });
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success(`Staff member ${actionText.toLowerCase()}d successfully`);
           fetchStaff(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || `Failed to ${actionText.toLowerCase()} staff`);
+          toast.error(error.response?.data?.message || `Failed to ${actionText.toLowerCase()} staff`);
         }
       },
     });
@@ -165,10 +167,11 @@ const Staff = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/staff/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Staff member permanently deleted");
           fetchStaff(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete staff");
+          toast.error(error.response?.data?.message || "Failed to delete staff");
         }
       },
     });

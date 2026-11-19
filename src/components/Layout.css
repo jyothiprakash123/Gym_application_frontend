@@ -1192,10 +1192,11 @@
 }
 
 /* ==========================================================
-   MOBILE & TABLET RESPONSIVE SYSTEM (<= 768px)
+   MOBILE & TABLET RESPONSIVE DRAWER SYSTEM (<= 1024px)
+   Day 11 Prompt 3: Sidebar drawer on tablet/mobile, 40px touch targets
    ========================================================== */
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   /* Layout container */
   .dashboard-layout {
     position: relative;
@@ -1222,7 +1223,7 @@
     top: 0 !important;
     left: 0 !important;
     bottom: 0 !important;
-    width: 270px !important;
+    width: 280px !important;
     max-width: 85vw !important;
     height: 100vh !important;
     height: 100dvh !important;
@@ -1238,15 +1239,17 @@
     filter: none !important;
     -webkit-filter: none !important;
     pointer-events: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
 
   /* Disable desktop hover-expand on touch screens */
   .sidebar.collapsed:hover {
-    width: 270px !important;
+    width: 280px !important;
     box-shadow: none !important;
   }
 
-  /* When open on mobile */
+  /* When open on mobile/tablet */
   .sidebar-wrapper.open .sidebar,
   .sidebar.open {
     transform: translateX(0) !important;
@@ -1254,8 +1257,12 @@
   }
 
   /* Show labels & content on mobile drawer even if collapsed was toggled */
+  .sidebar .logo-info,
+  .sidebar .nav-text,
   .sidebar.collapsed .logo-info,
-  .sidebar.collapsed .nav-text {
+  .sidebar.collapsed .nav-text,
+  .sidebar.open .logo-info,
+  .sidebar.open .nav-text {
     opacity: 1 !important;
     max-width: none !important;
     display: inline-block !important;
@@ -1266,25 +1273,33 @@
     display: none !important;
   }
 
-  /* Mobile close button in header */
+  /* Mobile close button in header (at least 40px tall for touch) */
   .sidebar-mobile-close-btn {
     display: flex !important;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    border-radius: 8px;
     border: 1px solid var(--border-subtle, #e2e8f0);
     background: #f8fafc;
     color: var(--text-secondary, #64748b);
     cursor: pointer;
     transition: all 0.15s ease;
+    touch-action: manipulation;
   }
 
   .sidebar-mobile-close-btn:hover {
     background: #fee2e2;
     color: #ef4444;
     border-color: #fca5a5;
+  }
+
+  /* Sidebar nav item touch targets (at least 44px for easy thumb tapping) */
+  .sidebar .nav-item {
+    min-height: 44px !important;
+    touch-action: manipulation;
   }
 
   /* Backdrop overlay - clean dim, NO blur */
@@ -1298,11 +1313,11 @@
     width: 100vw !important;
     height: 100vh !important;
     height: 100dvh !important;
-    background: rgba(15, 23, 42, 0.45) !important;
+    background: rgba(15, 23, 42, 0.5) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     filter: none !important;
-    z-index: 1100 !important;
+    z-index: 1200 !important;
     cursor: pointer;
     touch-action: none;
     animation: fadeIn 0.2s ease-out !important;
@@ -1330,7 +1345,7 @@
     padding: 0 10px !important;
     gap: 8px !important;
     height: auto !important;
-    min-height: 50px !important;
+    min-height: 52px !important;
     position: sticky !important;
     top: 0 !important;
     overflow: visible !important;
@@ -1342,9 +1357,16 @@
     flex-shrink: 1 !important;
   }
 
+  /* Topbar toggle button (at least 40px for touch) */
   .topbar-toggle-btn {
-    width: 34px !important;
-    height: 34px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    border-radius: 8px;
+    touch-action: manipulation;
   }
 
   .breadcrumb {
@@ -1662,97 +1684,8 @@
   text-overflow: ellipsis;
 }
 
-/* ======================================================
-   MOBILE DRAWER & RESPONSIVE POLISH (SCREEN <= 768px)
-   ====================================================== */
-
-.sidebar-mobile-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(3px);
-  z-index: 998;
-  opacity: 1;
-  transition: opacity 0.25s ease;
-  animation: fadeInBackdrop 0.2s ease;
-}
-
-@keyframes fadeInBackdrop {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
+/* Root desktop state for mobile close button */
 .sidebar-mobile-close-btn {
   display: none;
-}
-
-@media (max-width: 768px) {
-  .sidebar-wrapper {
-    width: 0 !important;
-    min-width: 0 !important;
-    position: static !important;
-  }
-
-  .sidebar {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    bottom: 0 !important;
-    height: 100vh !important;
-    width: 270px !important;
-    max-width: 84vw !important;
-    z-index: 999 !important;
-    background: var(--bg-sidebar, #ffffff);
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.5) !important;
-    transform: translateX(-100%);
-    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
-
-  .sidebar.open {
-    transform: translateX(0) !important;
-  }
-
-  .sidebar.collapsed {
-    transform: translateX(-100%) !important;
-  }
-
-  /* Show close button on mobile, hide desktop pin/collapse toggle */
-  .sidebar-mobile-close-btn {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background: var(--bg-hover, #f1f5f9);
-    border: 1px solid var(--border-subtle, #e2e8f0);
-    color: var(--text-secondary, #64748b);
-    cursor: pointer;
-    transition: all 0.15s ease;
-    flex-shrink: 0;
-  }
-
-  .sidebar-mobile-close-btn:hover {
-    background: var(--bg-card-hover, #e2e8f0);
-    color: var(--text-primary, #0f172a);
-  }
-
-  .sidebar-toggle-btn {
-    display: none !important;
-  }
-
-  .topbar-toggle-btn {
-    display: flex !important;
-  }
-
-  /* Ensure text is always visible inside the mobile slide-out drawer */
-  .sidebar.open .logo-info,
-  .sidebar.open .nav-text {
-    opacity: 1 !important;
-    max-width: 100% !important;
-    display: block !important;
-  }
 }
 

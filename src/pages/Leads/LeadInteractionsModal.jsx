@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { 
@@ -140,9 +141,10 @@ const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
     try {
       await api.delete(`/leads/${lead.id}/interactions/${interactionId}`);
       setInteractions((prev) => prev.filter((i) => i.id !== interactionId));
+      toast.success("Interaction note deleted");
     } catch (err) {
       console.error("Failed to delete interaction note", err);
-      alert(err.response?.data?.message || "Failed to delete note");
+      toast.error(err.response?.data?.message || "Failed to delete note");
     }
   };
 

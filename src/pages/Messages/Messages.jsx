@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -145,10 +146,11 @@ const Messages = () => {
   const handleToggleStatus = async (id) => {
     try {
       await api.patch(`/messages/${id}/status`);
+      toast.success("Broadcast status updated");
       fetchMessages(currentPage, limit, debouncedSearch);
     } catch (err) {
       console.error("Failed to toggle status:", err);
-      alert(err.response?.data?.message || "Failed to toggle status");
+      toast.error(err.response?.data?.message || "Failed to toggle status");
     }
   };
 
@@ -166,11 +168,12 @@ const Messages = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/messages/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Broadcast message deleted");
           fetchMessages(currentPage, limit, debouncedSearch);
         } catch (err) {
           console.error("Failed to delete message:", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(err.response?.data?.message || "Failed to delete message");
+          toast.error(err.response?.data?.message || "Failed to delete message");
         }
       },
     });

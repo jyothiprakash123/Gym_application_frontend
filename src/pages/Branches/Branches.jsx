@@ -1,4 +1,5 @@
 import { useEffect, useState, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -128,10 +129,11 @@ const Branches = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/branches/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Branch deactivated successfully");
           fetchBranches(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to deactivate branch");
+          toast.error(error.response?.data?.message || "Failed to deactivate branch");
         }
       },
     });
@@ -150,10 +152,11 @@ const Branches = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/branches/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Branch permanently deleted");
           fetchBranches(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete branch");
+          toast.error(error.response?.data?.message || "Failed to delete branch");
         }
       },
     });

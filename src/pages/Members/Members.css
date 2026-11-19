@@ -638,19 +638,21 @@
   }
 
   .members-page .btn-primary {
-    height: 32px !important;
-    padding: 0 12px !important;
-    font-size: 12.5px !important;
+    min-height: 40px !important;
+    height: auto !important;
+    padding: 0 16px !important;
+    font-size: 13px !important;
+    touch-action: manipulation;
   }
 
   .members-page .stats {
     grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
+    gap: 10px !important;
     margin-bottom: 14px !important;
   }
 
   .members-page .stat-card {
-    padding: 8px 10px !important;
+    padding: 10px 12px !important;
   }
 
   .members-page .stat-label {
@@ -680,8 +682,9 @@
   }
 
   .members-page .toolbar {
-    flex-wrap: wrap !important;
-    gap: 8px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
     padding: 10px 12px !important;
   }
 
@@ -689,13 +692,15 @@
     flex: 1 1 100% !important;
     display: flex !important;
     gap: 8px !important;
+    width: 100% !important;
   }
 
   .members-page .search-bar {
     max-width: 100% !important;
     flex: 1 !important;
     min-width: 120px !important;
-    height: 34px !important;
+    min-height: 40px !important;
+    height: 40px !important;
   }
 
   .members-page .search-bar:focus-within,
@@ -704,9 +709,11 @@
   }
 
   .members-page .tool-btn {
-    height: 34px !important;
-    padding: 0 10px !important;
-    font-size: 12px !important;
+    min-height: 40px !important;
+    height: auto !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    touch-action: manipulation;
   }
 
   /* Table horizontal scroll */
@@ -715,5 +722,11 @@
     -webkit-overflow-scrolling: touch !important;
     width: 100% !important;
     max-width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .members-page .stats {
+    grid-template-columns: 1fr !important;
   }
 }

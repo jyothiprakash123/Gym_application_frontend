@@ -1,5 +1,6 @@
 import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { Pencil, Trash2, Ban } from "lucide-react";
 import "../Members/Members.css"; // Reuse members design
@@ -126,10 +127,11 @@ const Gyms = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/gyms/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Gym deactivated successfully");
           fetchGyms(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to deactivate gym");
+          toast.error(error.response?.data?.message || "Failed to deactivate gym");
         }
       },
     });
@@ -148,10 +150,11 @@ const Gyms = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/gyms/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Gym permanently deleted");
           fetchGyms(currentPage, limit, debouncedSearch);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete gym");
+          toast.error(error.response?.data?.message || "Failed to delete gym");
         }
       },
     });

@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { Search, Trophy } from "lucide-react";
@@ -88,11 +89,12 @@ const Achievements = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/achievements/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Achievement deleted successfully");
           fetchAchievements(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete achievement:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert("Failed to delete achievement");
+          toast.error(error.response?.data?.message || "Failed to delete achievement");
         }
       },
     });

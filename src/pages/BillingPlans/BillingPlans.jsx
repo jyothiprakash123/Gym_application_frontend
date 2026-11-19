@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { Pencil, Trash2, Ban } from "lucide-react";
 import "../Members/Members.css";
@@ -75,10 +76,11 @@ const BillingPlans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/billing-plans/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Billing plan deactivated");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (err) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert("Failed to deactivate");
+          toast.error(err.response?.data?.message || "Failed to deactivate plan");
         }
       },
     });
@@ -97,10 +99,11 @@ const BillingPlans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/billing-plans/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Billing plan permanently deleted");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (err) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert("Failed to delete");
+          toast.error(err.response?.data?.message || "Failed to delete plan");
         }
       },
     });

@@ -35,7 +35,7 @@
 }
 
 .gyms-section-count {
-  background: white;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 8px 14px;
@@ -182,7 +182,7 @@
 .search-bar {
   display: flex;
   align-items: center;
-  background: white;
+  background: var(--bg-surface);
   border: 2px solid var(--border-subtle);
   border-radius: 4px;
   height: 32px;
@@ -271,7 +271,7 @@
 }
 
 .gyms-card {
-  background: white;
+  background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   overflow: visible;
 }
@@ -467,15 +467,15 @@
   justify-content: space-between;
   align-items: center;
   padding: 10px 16px;
-  border-top: 1px solid var(--bg-neutral);
-  background: #fff;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
   flex-wrap: wrap;
   gap: 12px;
 }
 
 .pagination-info {
   font-size: 14px;
-  color: #4b5563;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -486,22 +486,22 @@
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   outline: none;
-  background: white;
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 14px;
 }
 
 .pagination-buttons {
   display: flex;
-  border: 1px solid var(--bg-neutral);
+  border: 1px solid var(--border-subtle);
   border-radius: 6px;
   overflow: hidden;
 }
 
 .page-btn {
-  background: white;
+  background: var(--bg-surface);
   border: none;
-  border-right: 1px solid var(--bg-neutral);
+  border-right: 1px solid var(--border-subtle);
   padding: 8px 14px;
   font-size: 14px;
   color: var(--text-secondary);
@@ -517,20 +517,21 @@
 }
 
 .page-btn.active {
-  background: #ebf5ff;
+  background: var(--accent-blue-light);
   color: var(--accent-blue);
   font-weight: bold;
 }
 
 .page-btn:disabled {
-  color: #9ca3af;
+  color: var(--text-muted);
   cursor: not-allowed;
   background: var(--bg-surface);
 }
 
 .page-btn.dots {
   cursor: default;
-  background: white;
+  background: var(--bg-surface);
+  color: var(--text-muted);
 }
 /* Premium Name Cell Styles */
 .premium-name-cell {

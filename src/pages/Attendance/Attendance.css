@@ -48,6 +48,34 @@
   border-color: #fca5a5 !important;
 }
 
+/* Day 11 Prompt 4: Dark Theme Support for Attendance Filters */
+[data-theme="dark"] .clear-filter-btn {
+  background: #382224 !important;
+  color: #f87168 !important;
+  border-color: rgba(248, 113, 104, 0.35) !important;
+}
+
+[data-theme="dark"] .clear-filter-btn:hover {
+  background: #4a282b !important;
+}
+
+[data-theme="dark"] .attendance-branch-filter {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--border-subtle, #282e33);
+  color: var(--text-primary, #dee4ea);
+}
+
+[data-theme="dark"] .attendance-date-filter {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .attendance-date-filter:hover,
+[data-theme="dark"] .attendance-date-filter:focus-within {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--accent-blue, #579dff);
+}
+
 /* Toolbar Date Filter */
 .attendance-date-filter,
 .attendance-date-filter-picker {

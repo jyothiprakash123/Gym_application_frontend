@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext, useCallback } from "react";
+import toast from "react-hot-toast";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
@@ -230,12 +231,13 @@ const Expenses = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/expenses/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Expense deleted successfully");
           fetchExpenses();
           fetchCategoryBreakdown();
         } catch (err) {
           console.error("Delete error:", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert("Failed to delete expense");
+          toast.error(err.response?.data?.message || "Failed to delete expense");
         }
       },
     });

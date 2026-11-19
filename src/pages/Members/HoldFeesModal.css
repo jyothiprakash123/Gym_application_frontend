@@ -418,3 +418,26 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* ==========================================================
+   Responsive Small Screens (Day 11 Prompt 3)
+   Single-column form inputs and 40px touch buttons
+   ========================================================== */
+@media (max-width: 768px) {
+  .hold-dates-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .hold-btn-cancel,
+  .hold-btn-submit,
+  .hold-preset-btn {
+    min-height: 40px !important;
+    touch-action: manipulation;
+  }
+
+  .hold-input,
+  .hold-select {
+    min-height: 40px !important;
+  }
+}

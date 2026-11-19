@@ -823,3 +823,18 @@
     color: #000000 !important;
   }
 }
+
+/* Responsive Touch Targets (Day 11 Prompt 3) */
+@media (max-width: 768px) {
+  .receipt-btn {
+    min-height: 40px !important;
+    height: auto !important;
+    padding: 8px 16px !important;
+    touch-action: manipulation;
+  }
+
+  .format-toggle-btn {
+    min-height: 40px !important;
+    touch-action: manipulation;
+  }
+}

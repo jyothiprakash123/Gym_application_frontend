@@ -1,4 +1,5 @@
 import { useEffect, useState, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import { Ban, Trash2, Printer } from "lucide-react";
@@ -106,11 +107,12 @@ const Payments = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/payments/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Payment cancelled successfully");
           fetchPayments(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to cancel payment:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to cancel payment");
+          toast.error(error.response?.data?.message || "Failed to cancel payment");
         }
       },
     });
@@ -129,11 +131,12 @@ const Payments = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/payments/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Payment permanently deleted");
           fetchPayments(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete payment:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete payment");
+          toast.error(error.response?.data?.message || "Failed to delete payment");
         }
       },
     });

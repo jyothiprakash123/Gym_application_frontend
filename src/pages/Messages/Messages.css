@@ -677,4 +677,76 @@
   z-index: 10;
 }
 
+/* ======================================================
+   DAY 11 PROMPT 4: MESSAGES DARK THEME SUPPORT
+   ====================================================== */
+[data-theme="dark"] .messages-stat-card {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .status-pill.active {
+  background: #1c3329 !important;
+  color: #4bce97 !important;
+}
+
+[data-theme="dark"] .status-pill.inactive {
+  background: #382224 !important;
+  color: #f87168 !important;
+}
+
+[data-theme="dark"] .stat-icon-blue {
+  background: #1c2b41 !important;
+  color: #579dff !important;
+}
+
+[data-theme="dark"] .stat-icon-green {
+  background: #1c3329 !important;
+  color: #4bce97 !important;
+}
+
+[data-theme="dark"] .stat-icon-amber {
+  background: #3d2e1c !important;
+  color: #faa53d !important;
+}
+
+[data-theme="dark"] .stat-icon-purple {
+  background: #2b2438 !important;
+  color: #9f8fef !important;
+}
+
+[data-theme="dark"] .branch-badge-common {
+  background: rgba(87, 157, 255, 0.12) !important;
+  color: #579dff !important;
+}
+
+[data-theme="dark"] .branch-scope-option {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .branch-scope-option.selected {
+  background: rgba(87, 157, 255, 0.15) !important;
+  border-color: var(--accent-blue) !important;
+  color: var(--accent-blue) !important;
+}
+
+[data-theme="dark"] .suggestion-chip {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .test-email-input {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .send-modal-footer {
+  background: var(--bg-subtle) !important;
+  border-top-color: var(--border-subtle) !important;
+}
+
 

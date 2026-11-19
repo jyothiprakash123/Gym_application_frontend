@@ -1228,6 +1228,64 @@
     width: 100%;
     min-width: 100%;
     border-right: none;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border-subtle, #e2e8f0);
   }
+}
+
+/* ======================================================
+   DAY 11 PROMPT 4: SETTINGS DARK THEME SUPPORT
+   ====================================================== */
+[data-theme="dark"] .zoho-settings-container {
+  background-color: var(--bg-main) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .zoho-topbar {
+  background-color: var(--bg-surface) !important;
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar {
+  background-color: var(--bg-surface) !important;
+  border-right-color: var(--border-subtle) !important;
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .zoho-tab-item {
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .zoho-tab-item:hover {
+  background-color: var(--bg-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .zoho-tab-item.active {
+  background-color: var(--bg-sidebar-active) !important;
+  color: var(--accent-blue) !important;
+}
+
+[data-theme="dark"] .zoho-main-content {
+  background-color: var(--bg-main) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .settings-card,
+[data-theme="dark"] .master-card,
+[data-theme="dark"] .settings-section-card {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .zoho-btn-back {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .zoho-app-icon-box {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--accent-blue) !important;
 }
