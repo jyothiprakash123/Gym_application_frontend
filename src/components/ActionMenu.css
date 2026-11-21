@@ -6,6 +6,32 @@
   gap: 4px;
 }
 
+.action-menu-container.open,
+.action-menu-container.is-open {
+  z-index: 100 !important;
+}
+
+/* Elevate parent table cell and row stacking contexts so open dropdowns float above sibling rows & sticky columns */
+td.has-open-dropdown,
+td:has(.action-dropdown-menu),
+td:has(.action-menu-container.open) {
+  z-index: 60 !important;
+}
+
+tr.has-open-dropdown,
+tr:has(.action-dropdown-menu),
+tr:has(.action-menu-container.open) {
+  position: relative !important;
+  z-index: 50 !important;
+}
+
+tr.has-open-dropdown td:last-child,
+tr.has-open-dropdown td.col-actions,
+tr:has(.action-dropdown-menu) td:last-child,
+tr:has(.action-dropdown-menu) td.col-actions {
+  z-index: 65 !important;
+}
+
 .action-menu-container .ra-btn {
   display: inline-flex;
   align-items: center;

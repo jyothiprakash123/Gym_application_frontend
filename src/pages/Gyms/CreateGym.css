@@ -98,7 +98,7 @@
 .form-group label {
   font-size: 12px;
   font-weight: 500;
-  color: #3e3e3c; /* Salesforce-like label color */
+  color: var(--text-secondary, #3e3e3c); /* Salesforce-like label color */
 }
 
 .form-group label span {
@@ -111,13 +111,18 @@
   width: 100%;
   box-sizing: border-box;
   padding: 6px 12px;
-  border: 1px solid #dddbda; /* Salesforce border color */
+  border: 1px solid var(--border-subtle, #dddbda); /* Salesforce border color */
   border-radius: 4px;
   font-size: 13px;
   outline: none;
-  background-color: white;
-  color: #080707;
+  background-color: var(--bg-surface, white);
+  color: var(--text-primary, #080707);
   transition: border-color 0.1s linear, box-shadow 0.1s linear;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: var(--text-muted, #9ca3af);
 }
 
 .form-group input[type="checkbox"] {
@@ -235,29 +240,109 @@
 
 /* Dark Theme Support */
 [data-theme="dark"] .side-panel-container {
-  background: var(--bg-surface, #1e222d);
-  color: var(--text-primary, #f8fafc);
+  background: var(--bg-surface, #1d2125);
+  color: var(--text-primary, #dee4ea);
+  border-left: 1px solid var(--border-subtle, #282e33);
   box-shadow: -4px 0 25px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme="dark"] .side-panel-header {
-  background: var(--bg-surface, #1e222d);
-  border-bottom-color: var(--border-subtle, #2e3545);
+  background: var(--bg-surface, #1d2125);
+  border-bottom: 1px solid var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .side-panel-header h2 {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .side-panel-header p {
+  color: var(--text-muted, #738496) !important;
+}
+
+[data-theme="dark"] .close-panel-btn {
+  color: var(--text-muted, #738496);
+}
+
+[data-theme="dark"] .close-panel-btn:hover {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .side-panel-content {
+  background: var(--bg-surface, #1d2125);
+}
+
+[data-theme="dark"] .form-group label {
+  color: var(--text-secondary, #9fadbc) !important;
+}
+
+[data-theme="dark"] .form-group input,
+[data-theme="dark"] .form-group select,
+[data-theme="dark"] .form-group textarea {
+  background-color: #22272b !important;
+  color: var(--text-primary, #dee4ea) !important;
+  border-color: var(--border-subtle, #282e33) !important;
+}
+
+[data-theme="dark"] .form-group select option {
+  background-color: #22272b;
+  color: #dee4ea;
+}
+
+[data-theme="dark"] .form-group input:focus,
+[data-theme="dark"] .form-group select:focus,
+[data-theme="dark"] .form-group textarea:focus {
+  background-color: #22272b !important;
+  color: #ffffff !important;
+  border-color: var(--accent-blue, #579dff) !important;
+  box-shadow: 0 0 0 2px rgba(87, 157, 255, 0.25) !important;
+}
+
+[data-theme="dark"] .form-group input:disabled,
+[data-theme="dark"] .form-group select:disabled,
+[data-theme="dark"] .form-group textarea:disabled {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: var(--text-muted, #738496) !important;
+  border-color: #282e33 !important;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .form-group input::placeholder,
+[data-theme="dark"] .form-group textarea::placeholder {
+  color: var(--text-muted, #738496) !important;
+}
+
+[data-theme="dark"] .checkbox-group label {
+  color: var(--text-primary, #dee4ea);
 }
 
 [data-theme="dark"] .side-panel-footer {
-  background: var(--bg-subtle, #181b22);
-  border-top-color: var(--border-subtle, #2e3545);
+  background: var(--bg-surface, #1d2125);
+  border-top: 1px solid var(--border-subtle, #282e33);
 }
 
 [data-theme="dark"] .cancel-button {
-  background: var(--bg-surface, #1e222d);
-  border-color: var(--border-subtle, #2e3545);
-  color: var(--text-primary, #f8fafc);
+  background: #22272b;
+  border-color: var(--border-subtle, #282e33);
+  color: var(--text-primary, #dee4ea);
 }
 
 [data-theme="dark"] .cancel-button:hover {
-  background: var(--bg-hover, #2a303f);
+  background: var(--bg-hover, #282e38);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .form-error {
+  background: rgba(222, 53, 11, 0.15);
+  color: #f87168;
+  border-color: rgba(222, 53, 11, 0.3);
+}
+
+[data-theme="dark"] .field-error-message {
+  color: #f87168;
+}
+
+[data-theme="dark"] .fetching-msg {
+  color: var(--text-muted, #738496);
 }
 
 /* ==========================================================

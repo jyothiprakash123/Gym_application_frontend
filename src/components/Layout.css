@@ -20,7 +20,7 @@
   flex-shrink: 0;
   transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
-  z-index: 20;
+  z-index: 120;
 }
 
 .sidebar-wrapper.collapsed {
@@ -239,6 +239,23 @@
   color: var(--text-primary, #0f172a);
 }
 
+.nav-item:hover .nav-icon {
+  color: var(--accent-blue, #2563eb);
+}
+
+[data-theme="dark"] .nav-item:hover,
+.dark .nav-item:hover,
+.dark-theme .nav-item:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .nav-item:hover .nav-icon,
+.dark .nav-item:hover .nav-icon,
+.dark-theme .nav-item:hover .nav-icon {
+  color: #818cf8 !important;
+}
+
 .nav-item.active {
   background: rgba(99, 102, 241, 0.08);
   color: #4f46e5;
@@ -408,7 +425,7 @@
   border-bottom: 1px solid var(--border-subtle);
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 100;
 }
 
 .topbar-left {
@@ -562,7 +579,7 @@
   box-shadow: var(--shadow-lg);
   min-width: 190px;
   max-width: calc(100vw - 16px);
-  z-index: 100;
+  z-index: 1000 !important;
   overflow: visible;
   animation: fadeInDown 0.2s ease forwards;
   transform-origin: top right;
@@ -985,7 +1002,7 @@
   font-size: 14px;
   transition: var(--transition-smooth);
   color: var(--text-dark);
-  background: #fff;
+  background: var(--bg-surface, #fff);
 }
 
 .form-group input:focus,
@@ -993,6 +1010,13 @@
   outline: none;
   border-color: var(--accent-color, var(--border-focus));
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+[data-theme="dark"] .form-group input,
+[data-theme="dark"] .form-group select {
+  background: #22272b !important;
+  color: var(--text-primary, #dee4ea) !important;
+  border-color: var(--border-subtle, #282e33) !important;
 }
 
 .modal-actions {
@@ -1015,13 +1039,24 @@
 }
 
 .btn-cancel {
-  background: white;
+  background: var(--bg-surface, white);
   color: var(--text-dark);
   border: 1px solid var(--border-subtle) !important;
 }
 
 .btn-cancel:hover:not(:disabled) {
   background: var(--bg-main, #f1f5f9);
+}
+
+[data-theme="dark"] .btn-cancel {
+  background: #22272b !important;
+  color: var(--text-primary, #dee4ea) !important;
+  border-color: var(--border-subtle, #282e33) !important;
+}
+
+[data-theme="dark"] .btn-cancel:hover:not(:disabled) {
+  background: var(--bg-hover, #282e38) !important;
+  color: #ffffff !important;
 }
 
 .btn-save {
@@ -1348,6 +1383,7 @@
     min-height: 52px !important;
     position: sticky !important;
     top: 0 !important;
+    z-index: 100 !important;
     overflow: visible !important;
   }
 
@@ -1511,10 +1547,11 @@
   right: -10px;
   padding: 0;
   border-radius: 10px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.18), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface, #ffffff);
   overflow: hidden;
+  z-index: 1000 !important;
 }
 
 .notification-header {

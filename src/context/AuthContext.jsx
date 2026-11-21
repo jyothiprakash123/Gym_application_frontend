@@ -16,7 +16,9 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
       }
     } catch (error) {
-      console.error("Failed to fetch session:", error);
+      if (error.response?.status !== 401) {
+        console.error("Failed to fetch session:", error);
+      }
       setUser(null);
     } finally {
       setIsLoading(false);

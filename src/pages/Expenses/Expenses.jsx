@@ -10,6 +10,7 @@ import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { exportToExcel } from "../../utils/excelExport";
 import "../Members/Members.css"; // Reuse existing UI styles
 
 const Expenses = () => {
@@ -123,6 +124,61 @@ const Expenses = () => {
 
   const handleSearch = (value) => {
     setDebouncedSearch(value);
+  };
+
+  const handleExport = async () => {
+    try {
+      const params = {
+        page: 1,
+        limit: 1000,
+        search,
+        sortKey: sortConfig.key,
+        sortDirection: sortConfig.direction,
+      };
+      if (selectedGym && selectedGym !== "All Gyms") {
+        params.gymId = selectedGym;
+      }
+      if (selectedBranch && selectedBranch !== "All Branches") {
+        params.branchId = selectedBranch;
+      }
+      const response = await api.get("/expenses", { params });
+      const exportExpenses = response.data.data?.expenses || expenses;
+
+      if (!exportExpenses || exportExpenses.length === 0) {
+        toast.error("No expenses found to export");
+        return;
+      }
+
+      exportToExcel({
+        data: exportExpenses,
+        fileName: "FitZone_Expenses_Export",
+        sheetName: "Expenses",
+        columns: [
+          { header: "Title", key: "title" },
+          { header: "Category", key: "category" },
+          {
+            header: "Amount (₹)",
+            key: "amount",
+            formatter: (val) => Number(val || 0).toFixed(2),
+          },
+          {
+            header: "Expense Date",
+            key: "expense_date",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+          { header: "Payment Method", key: "payment_method" },
+          { header: "Vendor", key: "vendor" },
+          { header: "Gym", key: "gym_name" },
+          { header: "Branch", key: "branch_name" },
+          { header: "Notes", key: "notes" },
+        ],
+      });
+
+      toast.success("Expenses exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export expenses to Excel");
+    }
   };
 
   const toggleDropdown = (id) => {
@@ -736,7 +792,7 @@ const Expenses = () => {
               />
             </div>
           </div>
-          <button className="tool-btn">
+          <button className="tool-btn" onClick={handleExport} title="Download as Excel">
             <i className="fa-solid fa-download"></i> Export
           </button>
         </div>

@@ -12,6 +12,7 @@ import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import { formatCurrencyINR } from "../../utils/validation";
+import { exportCsvTextToExcel } from "../../utils/excelExport";
 
 const Plans = () => {
   const { user } = useContext(AuthContext);
@@ -203,29 +204,34 @@ const Plans = () => {
   const handleExport = async () => {
     try {
       const params = {
-        search: debouncedSearch
+        search: debouncedSearch,
       };
-      
+
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
 
-      const response = await api.get("/plans/export", { 
-        params, 
-        responseType: "blob" 
+      const response = await api.get("/plans/export", {
+        params,
+        responseType: "text",
       });
 
-      const blob = new Blob([response.data], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", `Plans_Export_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success("Plans exported successfully");
+      const csvText =
+        typeof response.data === "string"
+          ? response.data
+          : response.data instanceof Blob
+          ? await response.data.text()
+          : String(response.data);
+
+      exportCsvTextToExcel({
+        csvText,
+        fileName: "Plans_Export",
+        sheetName: "Plans",
+      });
+
+      toast.success("Plans exported to Excel successfully");
     } catch (err) {
       console.error("Export failed:", err);
-      toast.error("Failed to export plans");
+      toast.error("Failed to export plans to Excel");
     }
   };
 
@@ -278,7 +284,7 @@ const Plans = () => {
             </div>
           </div>
           
-          <button className="tool-btn" onClick={handleExport}><i className="fa-solid fa-download"></i> Export</button>
+          <button className="tool-btn" onClick={handleExport} title="Download as Excel"><i className="fa-solid fa-download"></i> Export</button>
         </div>
 
         {loading && plans.length === 0 ? (

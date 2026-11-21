@@ -295,6 +295,24 @@
   border-left: 1px solid var(--border, #e5e5e4);
 }
 
+/* Elevated stacking context when ActionMenu dropdown is open to ensure
+   it floats cleanly above sibling rows and sticky columns without text overlap */
+.members-page tr.has-open-dropdown,
+.members-page tr:has(.action-dropdown-menu),
+.members-page tr:has(.action-menu-container.open) {
+  position: relative !important;
+  z-index: 50 !important;
+}
+
+.members-page td.has-open-dropdown,
+.members-page tr.has-open-dropdown td:last-child,
+.members-page tr.has-open-dropdown td.col-actions,
+.members-page td:has(.action-dropdown-menu),
+.members-page tr:has(.action-dropdown-menu) td:last-child,
+.members-page tr:has(.action-dropdown-menu) td.col-actions {
+  z-index: 60 !important;
+}
+
 .members-page thead th:last-child,
 .members-page thead th.col-actions {
   background: #f3f4f6;
@@ -333,6 +351,15 @@
 [data-theme="dark"] .members-page tbody tr:hover td:last-child,
 [data-theme="dark"] .members-page tbody tr:hover td.col-actions {
   background: var(--bg-hover, #2a303f);
+}
+
+[data-theme="dark"] .members-page td.has-open-dropdown,
+[data-theme="dark"] .members-page tr.has-open-dropdown td:last-child,
+[data-theme="dark"] .members-page tr.has-open-dropdown td.col-actions,
+[data-theme="dark"] .members-page td:has(.action-dropdown-menu),
+[data-theme="dark"] .members-page tr:has(.action-dropdown-menu) td:last-child,
+[data-theme="dark"] .members-page tr:has(.action-dropdown-menu) td.col-actions {
+  z-index: 60 !important;
 }
 
 .members-page .cb {

@@ -134,8 +134,9 @@ p {
   --bg-neutral: #2c333a;
   
   --bg-sidebar: #1d2125;
-  --bg-sidebar-hover: #22272b;
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
   --bg-sidebar-active: #1c2b41;
+  --bg-hover: #282e38;
   
   /* Jira Dark Text */
   --text-primary: #dee4ea;
@@ -179,12 +180,26 @@ p {
   color: var(--text-primary);
 }
 
-[data-theme="dark"] input,
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
   background-color: var(--bg-subtle);
   color: var(--text-primary);
   border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] input:disabled,
+[data-theme="dark"] select:disabled,
+[data-theme="dark"] textarea:disabled {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: var(--text-muted, #738496) !important;
+  border-color: var(--border-subtle, #282e33) !important;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] select option {
+  background-color: var(--bg-subtle, #22272b);
+  color: var(--text-primary, #dee4ea);
 }
 
 [data-theme="dark"] input::placeholder,

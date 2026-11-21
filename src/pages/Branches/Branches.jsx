@@ -11,6 +11,7 @@ import CreateBranch from "./CreateBranch";
 import EditBranch from "./EditBranch";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { exportToExcel } from "../../utils/excelExport";
 
 const Branches = () => {
   const { user } = useContext(AuthContext);
@@ -177,6 +178,64 @@ const Branches = () => {
     setSortConfig({ key, direction });
   };
 
+  const handleExport = async () => {
+    try {
+      const params = {
+        page: 1,
+        limit: 1000,
+        search: debouncedSearch,
+      };
+      if (selectedGym) params.gymId = selectedGym;
+      if (sortConfig.key) {
+        params.sort_by = sortConfig.key;
+        params.sort_dir = sortConfig.direction;
+      }
+      const response = await api.get("/branches", { params });
+      let exportBranches = response.data.data?.branches || branches;
+
+      if (filters.status === "active") {
+        exportBranches = exportBranches.filter((b) => b.is_active);
+      } else if (filters.status === "inactive") {
+        exportBranches = exportBranches.filter((b) => !b.is_active);
+      }
+
+      if (!exportBranches || exportBranches.length === 0) {
+        toast.error("No branches found to export");
+        return;
+      }
+
+      exportToExcel({
+        data: exportBranches,
+        fileName: "FitZone_Branches_Export",
+        sheetName: "Branches",
+        columns: [
+          { header: "Branch Name", key: "name" },
+          { header: "Gym Name", key: "gym_name" },
+          { header: "Email", key: "email" },
+          { header: "Phone", key: "phone" },
+          { header: "Address", key: "address" },
+          { header: "City", key: "city" },
+          { header: "State", key: "state" },
+          {
+            header: "Status",
+            key: "is_active",
+            formatter: (val) => (val ? "Active" : "Inactive"),
+          },
+          {
+            header: "Created Date",
+            key: "created_at",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+        ],
+      });
+
+      toast.success("Branches exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export branches to Excel");
+    }
+  };
+
   const SortableHeader = ({ label, sortKey }) => (
     <th className="sortable" onClick={() => handleSort(sortKey)}>
       {label}
@@ -256,7 +315,9 @@ const Branches = () => {
               </div>
             </div>
 
-            <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+            <button className="tool-btn" onClick={handleExport} title="Download as Excel">
+              <i className="fa-solid fa-download"></i> Export
+            </button>
           </div>
 
           {loading ? (

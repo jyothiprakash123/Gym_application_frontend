@@ -485,6 +485,7 @@
 [data-theme="dark"] .md-profile-card {
   background: var(--bg-surface, #1d2125);
   border-color: var(--border-subtle, #282e33);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 [data-theme="dark"] .md-profile-header {
@@ -492,8 +493,37 @@
   border-bottom-color: var(--border-subtle, #282e33);
 }
 
+[data-theme="dark"] .md-profile-title h1 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .md-sub-text {
+  color: var(--text-secondary, #9fadbc);
+}
+
 [data-theme="dark"] .md-details-grid {
   background-color: var(--bg-surface, #1d2125);
+}
+
+[data-theme="dark"] .md-section-title {
+  color: var(--text-secondary, #9fadbc);
+  border-bottom-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-info-item:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="dark"] .md-icon {
+  color: #818cf8;
+}
+
+[data-theme="dark"] .md-label {
+  color: var(--text-muted, #738496);
+}
+
+[data-theme="dark"] .md-value {
+  color: var(--text-primary, #dee4ea);
 }
 
 [data-theme="dark"] .md-detail-item {
