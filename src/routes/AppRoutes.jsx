@@ -5,6 +5,7 @@ import { AppProvider } from "../context/AppContext";
 import { PermissionProvider, usePermissions } from "../context/PermissionContext";
 
 import Login from "../pages/Login/Login";
+import LandingPage from "../pages/Landing/LandingPage";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import Gyms from "../pages/Gyms/Gyms";
 import Branches from "../pages/Branches/Branches";
@@ -100,7 +101,9 @@ const AppRoutes = () => {
         <PermissionProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Route */}
+              {/* Public Routes */}
+              <Route path="/index" element={<LandingPage />} />
+              <Route path="/" element={<Navigate to="/index" replace />} />
               <Route path="/login" element={<Login />} />
 
               {/* Protected Routes Wrapped in Layout */}

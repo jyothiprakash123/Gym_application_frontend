@@ -73,8 +73,51 @@ export const ActionMenu = ({
     };
   }, [isOpen, onClose]);
 
+  // Elevate parent table cell (td) and row (tr) stacking context when dropdown is open
+  // This prevents sticky action columns or sibling rows below from rendering on top of the menu
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const td = containerRef.current.closest("td");
+    const tr = containerRef.current.closest("tr");
+
+    if (isOpen) {
+      if (td) {
+        td.classList.add("has-open-dropdown");
+        td.style.zIndex = "60";
+      }
+      if (tr) {
+        tr.classList.add("has-open-dropdown");
+        tr.style.zIndex = "50";
+      }
+    } else {
+      if (td) {
+        td.classList.remove("has-open-dropdown");
+        td.style.zIndex = "";
+      }
+      if (tr) {
+        tr.classList.remove("has-open-dropdown");
+        tr.style.zIndex = "";
+      }
+    }
+
+    return () => {
+      if (td) {
+        td.classList.remove("has-open-dropdown");
+        td.style.zIndex = "";
+      }
+      if (tr) {
+        tr.classList.remove("has-open-dropdown");
+        tr.style.zIndex = "";
+      }
+    };
+  }, [isOpen]);
+
   return (
-    <div className={`row-actions action-menu-container ${className}`} ref={containerRef}>
+    <div
+      className={`row-actions action-menu-container ${isOpen ? "open is-open" : ""} ${className}`}
+      ref={containerRef}
+      style={{ zIndex: isOpen ? 100 : undefined }}
+    >
       {onEdit && (
         <button
           type="button"

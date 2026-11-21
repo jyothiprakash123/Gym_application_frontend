@@ -53,8 +53,15 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch (refreshError) {
-        // If refresh fails, log out the user
-        if (window.location.pathname !== '/login') {
+        // If refresh fails, only redirect to /login if user is attempting to access a protected route
+        const currentPath = window.location.pathname;
+        const isPublicPath =
+          currentPath === "/login" ||
+          currentPath === "/index" ||
+          currentPath === "/" ||
+          currentPath.startsWith("/index");
+
+        if (!isPublicPath) {
           window.location.href = "/login";
         }
       } finally {

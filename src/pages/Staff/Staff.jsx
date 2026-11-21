@@ -13,6 +13,7 @@ import EditStaff from "./EditStaff";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { exportToExcel } from "../../utils/excelExport";
 
 const Staff = () => {
   const navigate = useNavigate();
@@ -190,6 +191,64 @@ const Staff = () => {
     setSortConfig({ key, direction });
   };
 
+  const handleExport = async () => {
+    try {
+      const params = {
+        page: 1,
+        limit: 1000,
+        search: debouncedSearch,
+      };
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+      if (sortConfig.key) {
+        params.sort_by = sortConfig.key;
+        params.sort_dir = sortConfig.direction;
+      }
+      const response = await api.get("/staff", { params });
+      let exportStaff = response.data.data?.staff || staffList;
+
+      if (filters.status === "active") {
+        exportStaff = exportStaff.filter((s) => s.is_active);
+      } else if (filters.status === "inactive") {
+        exportStaff = exportStaff.filter((s) => !s.is_active);
+      }
+
+      if (!exportStaff || exportStaff.length === 0) {
+        toast.error("No staff found to export");
+        return;
+      }
+
+      exportToExcel({
+        data: exportStaff,
+        fileName: "FitZone_Staff_Export",
+        sheetName: "Staff",
+        columns: [
+          { header: "Staff Name", key: "full_name" },
+          { header: "Email", key: "email" },
+          { header: "Phone", key: "phone" },
+          { header: "Role", key: "role" },
+          { header: "Gym", key: "gym_name" },
+          { header: "Branch", key: "branch_name" },
+          {
+            header: "Status",
+            key: "is_active",
+            formatter: (val) => (val ? "Active" : "Inactive"),
+          },
+          {
+            header: "Joining Date",
+            key: "joining_date",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+        ],
+      });
+
+      toast.success("Staff exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export staff to Excel");
+    }
+  };
+
   const SortableHeader = ({ label, sortKey }) => (
     <th className="sortable" onClick={() => handleSort(sortKey)}>
       {label}
@@ -276,7 +335,9 @@ const Staff = () => {
               </div>
             </div>
             
-            <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+            <button className="tool-btn" onClick={handleExport} title="Download as Excel">
+              <i className="fa-solid fa-download"></i> Export
+            </button>
           </div>
 
           {loading ? (

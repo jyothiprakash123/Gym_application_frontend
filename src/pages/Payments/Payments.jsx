@@ -11,6 +11,7 @@ import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import ReceiptModal from "../../components/ReceiptModal";
 import { formatCurrencyINR } from "../../utils/validation";
+import { exportToExcel } from "../../utils/excelExport";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -91,6 +92,60 @@ const Payments = () => {
   const handlePageChange = (page) => {
     if (page >= 1 && page <= totalPages) {
       setCurrentPage(page);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const params = {
+        page: 1,
+        limit: 1000,
+        search: debouncedSearch,
+      };
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+
+      const response = await api.get("/payments", { params });
+      const exportPayments = response.data.data?.payments || payments;
+
+      if (!exportPayments || exportPayments.length === 0) {
+        toast.error("No payments found to export");
+        return;
+      }
+
+      exportToExcel({
+        data: exportPayments,
+        fileName: "FitZone_Payments_Export",
+        sheetName: "Payments",
+        columns: [
+          { header: "Invoice #", key: "invoice_number" },
+          { header: "Member Name", key: "member_name" },
+          { header: "Phone", key: "member_phone" },
+          {
+            header: "Amount (₹)",
+            key: "amount",
+            formatter: (val) => Number(val || 0).toFixed(2),
+          },
+          {
+            header: "Payment Method",
+            key: "payment_method",
+            formatter: (val) => (val || "").toUpperCase(),
+          },
+          { header: "Status", key: "payment_status" },
+          {
+            header: "Payment Date",
+            key: "payment_date",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+          { header: "Gym", key: "gym_name" },
+          { header: "Branch", key: "branch_name" },
+        ],
+      });
+
+      toast.success("Payments exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export payments to Excel");
     }
   };
 
@@ -188,7 +243,9 @@ const Payments = () => {
             />
           </div>
           <button className="tool-btn"><i className="fa-solid fa-filter"></i> Filter</button>
-          <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+          <button className="tool-btn" onClick={handleExport} title="Download as Excel">
+            <i className="fa-solid fa-download"></i> Export
+          </button>
         </div>
 
 

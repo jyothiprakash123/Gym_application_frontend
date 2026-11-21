@@ -10,6 +10,7 @@ import CreateGym from "./CreateGym";
 import EditGym from "./EditGym";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { exportToExcel } from "../../utils/excelExport";
 
 import { AppContext } from "../../context/AppContext";
 
@@ -175,6 +176,62 @@ const Gyms = () => {
     setSortConfig({ key, direction });
   };
 
+  const handleExport = async () => {
+    try {
+      let url = `/gyms?page=1&limit=1000&search=${encodeURIComponent(debouncedSearch || "")}`;
+      if (selectedGym && selectedGym !== "all") {
+        url += `&gymId=${selectedGym}`;
+      }
+      if (sortConfig.key) {
+        url += `&sort_by=${sortConfig.key}&sort_dir=${sortConfig.direction}`;
+      }
+      const response = await api.get(url);
+      let exportGyms = response.data.data?.gyms || gyms;
+
+      if (filters.status === "active") {
+        exportGyms = exportGyms.filter((g) => g.is_active);
+      } else if (filters.status === "inactive") {
+        exportGyms = exportGyms.filter((g) => !g.is_active);
+      }
+
+      if (!exportGyms || exportGyms.length === 0) {
+        toast.error("No gyms found to export");
+        return;
+      }
+
+      exportToExcel({
+        data: exportGyms,
+        fileName: "FitZone_Gyms_Export",
+        sheetName: "Gyms",
+        columns: [
+          { header: "Gym Name", key: "name" },
+          { header: "Email", key: "email" },
+          { header: "Phone", key: "phone" },
+          { header: "Address", key: "address" },
+          { header: "City", key: "city" },
+          { header: "State", key: "state" },
+          { header: "Country", key: "country" },
+          { header: "Billing Plan", key: "billing_plan_name" },
+          {
+            header: "Status",
+            key: "is_active",
+            formatter: (val) => (val ? "Active" : "Inactive"),
+          },
+          {
+            header: "Created Date",
+            key: "created_at",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+        ],
+      });
+
+      toast.success("Gyms exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export gyms to Excel");
+    }
+  };
+
   const SortableHeader = ({ label, sortKey }) => (
     <th className="sortable" onClick={() => handleSort(sortKey)}>
       {label}
@@ -254,7 +311,9 @@ const Gyms = () => {
               </div>
             </div>
             
-            <button className="tool-btn"><i className="fa-solid fa-download"></i> Export</button>
+            <button className="tool-btn" onClick={handleExport} title="Download as Excel">
+              <i className="fa-solid fa-download"></i> Export
+            </button>
           </div>
 
           {loading ? (

@@ -10,6 +10,7 @@ import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
 import toast from "react-hot-toast";
+import { exportToExcel } from "../../utils/excelExport";
 import "../Members/Members.css";
 import "./Attendance.css";
 
@@ -193,6 +194,39 @@ const Attendance = () => {
     setSortConfig({ key, direction });
   };
 
+  const handleExport = () => {
+    if (!attendance || attendance.length === 0) {
+      toast.error("No attendance records to export");
+      return;
+    }
+
+    try {
+      exportToExcel({
+        data: attendance,
+        fileName: "FitZone_Attendance_Export",
+        sheetName: "Attendance",
+        columns: [
+          { header: "Gym", key: "gym_name" },
+          { header: "Branch", key: "branch_name" },
+          {
+            header: "Date",
+            key: "attendance_date",
+            formatter: (val) =>
+              val ? new Date(val + "T00:00:00").toLocaleDateString() : "",
+          },
+          { header: "Total Count", key: "total_count" },
+          { header: "Present Count", key: "present_count" },
+          { header: "Absent Count", key: "absent_count" },
+        ],
+      });
+
+      toast.success("Attendance exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export attendance to Excel");
+    }
+  };
+
   const SortableHeader = ({ label, sortKey }) => (
     <th className="sortable" onClick={() => handleSort(sortKey)}>
       {label}
@@ -307,6 +341,15 @@ const Attendance = () => {
               <i className="fa-solid fa-xmark"></i> Clear Date
             </button>
           )}
+
+          <button
+            type="button"
+            className="tool-btn"
+            onClick={handleExport}
+            title="Download as Excel"
+          >
+            <i className="fa-solid fa-download"></i> Export
+          </button>
         </div>
         {loading && attendance.length === 0 ? (
           <div className="gyms-message">Loading attendance...</div>

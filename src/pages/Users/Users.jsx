@@ -10,6 +10,7 @@ import CreateUser from "./CreateUser";
 import EditUser from "./EditUser";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { exportToExcel } from "../../utils/excelExport";
 
 const Users = () => {
   const { user } = useContext(AuthContext);
@@ -324,7 +325,7 @@ const Users = () => {
   const isAllPageSelected =
     paginatedUsers.length > 0 && paginatedUsers.every((u) => selectedUserIds.includes(u.id));
 
-  // CSV Export
+  // Excel Export
   const handleExportCSV = () => {
     const exportData = filteredUsers.length > 0 ? filteredUsers : users;
     if (exportData.length === 0) {
@@ -332,27 +333,44 @@ const Users = () => {
       return;
     }
 
-    const headers = ["Full Name", "Email", "Phone", "Role", "Gym", "Branch", "Status", "Created At"];
-    const rows = exportData.map((u) => [
-      `"${(u.full_name || "").replace(/"/g, '""')}"`,
-      `"${(u.email || "").replace(/"/g, '""')}"`,
-      `"${(u.phone || "").replace(/"/g, '""')}"`,
-      `"${(u.role_name || "").replace(/"/g, '""')}"`,
-      `"${(u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || "").replace(/"/g, '""')}"`,
-      `"${(u.branch_name || branches.find((b) => b.id === u.branch_id)?.name || "").replace(/"/g, '""')}"`,
-      u.is_active ? "Active" : "Inactive",
-      u.created_at ? new Date(u.created_at).toLocaleDateString() : "",
-    ]);
+    try {
+      exportToExcel({
+        data: exportData,
+        fileName: "FitZone_Users_Export",
+        sheetName: "Users",
+        columns: [
+          { header: "Full Name", key: "full_name" },
+          { header: "Email", key: "email" },
+          { header: "Phone", key: "phone" },
+          { header: "Role", key: "role_name" },
+          {
+            header: "Gym",
+            getter: (u) =>
+              u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || "",
+          },
+          {
+            header: "Branch",
+            getter: (u) =>
+              u.branch_name || branches.find((b) => b.id === u.branch_id)?.name || "",
+          },
+          {
+            header: "Status",
+            key: "is_active",
+            formatter: (val) => (val ? "Active" : "Inactive"),
+          },
+          {
+            header: "Created Date",
+            key: "created_at",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+        ],
+      });
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `users_export_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      toast.success("Users exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export users to Excel");
+    }
   };
 
   // Avatar Color Rotation

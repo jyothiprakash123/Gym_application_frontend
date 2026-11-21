@@ -13,6 +13,7 @@ import LeadInteractionsModal from "./LeadInteractionsModal";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { exportToExcel } from "../../utils/excelExport";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "—";
@@ -154,6 +155,51 @@ const Leads = () => {
     setActiveDropdownId(prev => prev === id ? null : id);
   };
 
+  const handleExport = async () => {
+    try {
+      let url = `/leads?page=1&limit=1000&search=${encodeURIComponent(debouncedSearch || "")}`;
+      if (selectedGym && selectedGym !== "all") url += `&gymId=${selectedGym}`;
+      if (selectedBranch && selectedBranch !== "all") url += `&branchId=${selectedBranch}`;
+      if (selectedStatus) url += `&status=${encodeURIComponent(selectedStatus)}`;
+      if (sortConfig.key) url += `&sort_by=${sortConfig.key}&sort_dir=${sortConfig.direction}`;
+
+      const response = await api.get(url);
+      const exportLeads = response.data.data?.leads || leads;
+
+      if (!exportLeads || exportLeads.length === 0) {
+        toast.error("No leads found to export");
+        return;
+      }
+
+      exportToExcel({
+        data: exportLeads,
+        fileName: "FitZone_Leads_Export",
+        sheetName: "Leads",
+        columns: [
+          { header: "Lead Name", key: "name" },
+          { header: "Email", key: "email" },
+          { header: "Phone", key: "phone" },
+          { header: "Status", key: "status" },
+          { header: "Source", key: "source" },
+          { header: "Interested Plan", key: "interested_plan" },
+          { header: "Assigned To", key: "assigned_to_name" },
+          { header: "Gym", key: "gym_name" },
+          { header: "Branch", key: "branch_name" },
+          {
+            header: "Created Date",
+            key: "created_at",
+            formatter: (val) => (val ? new Date(val).toLocaleDateString() : ""),
+          },
+        ],
+      });
+
+      toast.success("Leads exported to Excel successfully");
+    } catch (err) {
+      console.error("Export failed:", err);
+      toast.error("Failed to export leads to Excel");
+    }
+  };
+
   const userRole = user?.role?.name || "";
 
   return (
@@ -204,7 +250,7 @@ const Leads = () => {
               </select>
             </div>
           </div>
-          <button className="tool-btn">
+          <button className="tool-btn" onClick={handleExport} title="Download as Excel">
             <i className="fa-solid fa-download"></i> Export
           </button>
         </div>
