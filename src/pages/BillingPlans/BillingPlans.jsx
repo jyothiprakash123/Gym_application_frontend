@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { Pencil, Trash2, Ban } from "lucide-react";
 import "../Members/Members.css";
@@ -6,6 +7,7 @@ import EmptyState from "../../components/EmptyState";
 import CreateBillingPlan from "./CreateBillingPlan";
 import EditBillingPlan from "./EditBillingPlan";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const BillingPlans = () => {
   const [plans, setPlans] = useState([]);
@@ -50,8 +52,9 @@ const BillingPlans = () => {
       const pagination = response.data.data.pagination;
       if (pagination) {
         setTotalPages(pagination.totalPages || 1);
-        setTotalItems(pagination.totalItems || 0);
-        setCurrentPage(pagination.currentPage || 1);
+        setTotalItems(pagination.totalItems ?? pagination.total ?? 0);
+        const resolvedPage = pagination.currentPage ?? pagination.page ?? page;
+        setCurrentPage(resolvedPage);
       }
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load plans");
@@ -73,10 +76,11 @@ const BillingPlans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/billing-plans/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Billing plan deactivated");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (err) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert("Failed to deactivate");
+          toast.error(err.response?.data?.message || "Failed to deactivate plan");
         }
       },
     });
@@ -95,10 +99,11 @@ const BillingPlans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/billing-plans/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Billing plan permanently deleted");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (err) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert("Failed to delete");
+          toast.error(err.response?.data?.message || "Failed to delete plan");
         }
       },
     });
@@ -147,16 +152,41 @@ const BillingPlans = () => {
                       {plan.is_active ? <span className="badge b-active">Active</span> : <span className="badge b-inactive">Inactive</span>}
                     </td>
                     <td>
-                      <div className="row-actions action-menu-container">
-                        <button className="ra-btn" onClick={() => setEditPlanId(plan.id)}><i className="fa-solid fa-pen"></i></button>
-                        <button className="ra-btn" onClick={() => setActiveDropdownId(activeDropdownId === plan.id ? null : plan.id)}><i className="fa-solid fa-ellipsis-vertical"></i></button>
-                        {activeDropdownId === plan.id && (
-                          <div className="action-dropdown-menu">
-                            {plan.is_active && <button className="dropdown-item" onClick={() => { handleDelete(plan.id); setActiveDropdownId(null); }}><Ban size={16} /><span>Deactivate</span></button>}
-                            <button className="dropdown-item delete" onClick={() => { handleHardDelete(plan.id); setActiveDropdownId(null); }}><Trash2 size={16} /><span>Delete</span></button>
-                          </div>
+                      <ActionMenu
+                        isOpen={activeDropdownId === plan.id}
+                        onToggle={() =>
+                          setActiveDropdownId(
+                            activeDropdownId === plan.id ? null : plan.id
+                          )
+                        }
+                        onClose={() => setActiveDropdownId(null)}
+                        rowIndex={index}
+                        rowCount={plans.length}
+                        onEdit={() => setEditPlanId(plan.id)}
+                      >
+                        {plan.is_active && (
+                          <ActionMenuItem
+                            icon={Ban}
+                            onClick={() => {
+                              handleDelete(plan.id);
+                              setActiveDropdownId(null);
+                            }}
+                          >
+                            Deactivate
+                          </ActionMenuItem>
                         )}
-                      </div>
+                        <ActionMenuDivider />
+                        <ActionMenuItem
+                          icon={Trash2}
+                          danger
+                          onClick={() => {
+                            handleHardDelete(plan.id);
+                            setActiveDropdownId(null);
+                          }}
+                        >
+                          Delete
+                        </ActionMenuItem>
+                      </ActionMenu>
                     </td>
                   </tr>
                 ))}

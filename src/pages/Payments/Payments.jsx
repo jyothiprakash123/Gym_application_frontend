@@ -1,12 +1,16 @@
 import { useEffect, useState, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
-import { Ban, Trash2 } from "lucide-react";
+import { Ban, Trash2, Printer } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import CreatePayment from "./CreatePayment";
 import EditPayment from "./EditPayment";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import ReceiptModal from "../../components/ReceiptModal";
+import { formatCurrencyINR } from "../../utils/validation";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -23,6 +27,7 @@ const Payments = () => {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editPaymentId, setEditPaymentId] = useState(null);
+  const [receiptPaymentId, setReceiptPaymentId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -102,11 +107,12 @@ const Payments = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/payments/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Payment cancelled successfully");
           fetchPayments(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to cancel payment:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to cancel payment");
+          toast.error(error.response?.data?.message || "Failed to cancel payment");
         }
       },
     });
@@ -125,11 +131,12 @@ const Payments = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/payments/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Payment permanently deleted");
           fetchPayments(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete payment:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete payment");
+          toast.error(error.response?.data?.message || "Failed to delete payment");
         }
       },
     });
@@ -197,7 +204,7 @@ const Payments = () => {
         ) : (
           <>
             <div className="table-wrapper">
-              <table>
+              <table className="table-payments">
                 <thead>
                   <tr>
                     <th>S.No</th>
@@ -208,88 +215,118 @@ const Payments = () => {
                     <th>Mode</th>
                     <th>Ref #</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    <th>Receipt</th>
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {payments.map((payment, index) => (
-                    <tr key={payment.id}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="c-email">{new Date(payment.payment_date).toLocaleDateString()}</div>
-                      </td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-green">
-                            {payment.member_name ? payment.member_name.charAt(0).toUpperCase() : '?'}
+                  {payments.map((payment, index) => {
+                    const isNearBottom = index >= Math.max(1, payments.length - 3);
+                    return (
+                      <tr key={payment.id}>
+                        <td>{(currentPage - 1) * limit + index + 1}</td>
+                        <td>
+                          <div className="c-email">{new Date(payment.payment_date).toLocaleDateString()}</div>
+                        </td>
+                        <td>
+                          <div className="member-cell">
+                            <div className="av av-green">
+                              {payment.member_name ? payment.member_name.charAt(0).toUpperCase() : '?'}
+                            </div>
+                            <button
+                              className="m-name"
+                              onClick={() => setEditPaymentId(payment.id)}
+                            >
+                              {payment.member_name}
+                            </button>
                           </div>
+                        </td>
+                        <td>
+                          <span className="gym-cell">
+                            {payment.gym_name || "-"} {payment.branch_name ? `· ${payment.branch_name}` : ""}
+                          </span>
+                        </td>
+                        <td><div style={{fontWeight: 600}}>{formatCurrencyINR(payment.amount)}</div></td>
+                        <td><span className="badge b-plan">{payment.payment_mode || "-"}</span></td>
+                        <td>{payment.payment_ref || "-"}</td>
+                        <td>
+                          <span className={`badge ${payment.status === 'completed' ? "b-active" : "b-expired"}`}>
+                            {payment.status}
+                          </span>
+                        </td>
+                        <td>
                           <button
-                            className="m-name"
-                            onClick={() => setEditPaymentId(payment.id)}
+                            type="button"
+                            className="btn-icon-receipt"
+                            onClick={() => setReceiptPaymentId(payment.id)}
+                            title="Print Receipt / View Invoice"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              background: "rgba(37, 99, 235, 0.08)",
+                              border: "1px solid rgba(37, 99, 235, 0.2)",
+                              color: "var(--accent-blue, #2563eb)",
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              cursor: "pointer",
+                            }}
                           >
-                            {payment.member_name}
+                            <Printer size={13} />
+                            <span>Receipt</span>
                           </button>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="gym-cell">
-                          {payment.gym_name || "-"} {payment.branch_name ? `· ${payment.branch_name}` : ""}
-                        </span>
-                      </td>
-                      <td><div style={{fontWeight: 600}}>₹{payment.amount}</div></td>
-                      <td><span className="badge b-plan">{payment.payment_mode || "-"}</span></td>
-                      <td>{payment.payment_ref || "-"}</td>
-                      <td>
-                        <span className={`badge ${payment.status === 'completed' ? "b-active" : "b-expired"}`}>
-                          {payment.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditPaymentId(payment.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button
-                            className="ra-btn"
-                            title="More"
-                            onClick={() =>
+                        </td>
+                        <td className="col-actions">
+                          <ActionMenu
+                            isOpen={activeDropdownId === payment.id}
+                            onToggle={() =>
                               setActiveDropdownId(
                                 activeDropdownId === payment.id ? null : payment.id
                               )
                             }
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={payments.length}
+                            onEdit={() => setEditPaymentId(payment.id)}
                           >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-                          {activeDropdownId === payment.id && (
-                            <div className="action-dropdown-menu">
-                              {payment.status === 'completed' && (
-                                <button
-                                  className="dropdown-item"
-                                  onClick={() => {
-                                    handleDelete(payment.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Ban size={16} />
-                                  <span>Cancel</span>
-                                </button>
-                              )}
-                              <button
-                                className="dropdown-item delete"
+                            <ActionMenuItem
+                              icon={Printer}
+                              onClick={() => {
+                                setReceiptPaymentId(payment.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Print Receipt / Invoice
+                            </ActionMenuItem>
+                            {payment.status === 'completed' && (
+                              <ActionMenuItem
+                                icon={Ban}
                                 onClick={() => {
-                                  handleHardDelete(payment.id);
+                                  handleDelete(payment.id);
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                                Cancel
+                              </ActionMenuItem>
+                            )}
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleHardDelete(payment.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -353,6 +390,12 @@ const Payments = () => {
         isLoading={confirmModal.isLoading}
         onConfirm={confirmModal.onConfirm}
         onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
+
+      <ReceiptModal
+        isOpen={Boolean(receiptPaymentId)}
+        paymentId={receiptPaymentId}
+        onClose={() => setReceiptPaymentId(null)}
       />
     </div>
   );

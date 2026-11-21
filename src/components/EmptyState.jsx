@@ -14,6 +14,7 @@ const EmptyState = ({
         <i className={`fa-solid ${icon}`}></i>
       </div>
       <h3>{title}</h3>
+      <p>{searchQuery ? `No records found matching "${searchQuery}". Try a different keyword.` : message}</p>
 
       {!searchQuery && buttonText && onButtonClick && (
         <button

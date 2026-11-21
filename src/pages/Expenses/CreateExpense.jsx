@@ -3,10 +3,14 @@ import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
+import { validateMoneyAmount } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
+  const userRole = user?.role?.name || "";
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
   const [gyms, setGyms] = useState([]);
@@ -17,7 +21,7 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
     branch_id: "",
     expense_date: new Date().toISOString().split('T')[0],
     amount: "",
-    category: "Utilities",
+    category: "Rent",
     description: "",
     receipt_url: ""
   });
@@ -25,22 +29,18 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch gyms and branches for dropdowns
+  // Fetch gyms and branches for dropdowns (like Members)
   useEffect(() => {
     if (isOpen) {
       const fetchOptions = async () => {
         try {
-          if (user?.role?.name === "system-admin" || user?.role?.name === "super-admin") {
+          if (userRole === "system-admin" || userRole === "super-admin") {
             const resBranches = await api.get("/branches", { params: { limit: 1000 } });
             setBranches(resBranches.data.data.branches || []);
-            
+          }
+          if (userRole === "system-admin") {
             const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
             setGyms(resGyms.data.data.gyms || []);
-
-            // Set default gym if applicable
-            if (selectedGym && selectedGym !== "All Gyms") {
-              setSelectedGymForBranch(selectedGym);
-            }
           }
         } catch (err) {
           console.error("Failed to fetch options", err);
@@ -48,21 +48,44 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
       };
       fetchOptions();
     }
-  }, [isOpen, user?.role?.name, selectedGym]);
+  }, [isOpen, userRole]);
 
-  // Handle branch_id initialization for non-admins or when context changes
+  // Reset or initialize form when modal opens
   useEffect(() => {
     if (isOpen) {
-      if (user?.role?.name !== "system-admin" && user?.role?.name !== "super-admin") {
-        setFormData(prev => ({ ...prev, branch_id: user?.branch_id }));
-      } else if (selectedBranch && selectedBranch !== "All Branches") {
-        setFormData(prev => ({ ...prev, branch_id: selectedBranch }));
-      }
-    }
-  }, [isOpen, user, selectedBranch]);
+      const initialGym =
+        userRole === "system-admin"
+          ? selectedGym && selectedGym !== "All Gyms"
+            ? selectedGym
+            : ""
+          : "";
+      setSelectedGymForBranch(initialGym);
 
-  // Filter branches by selected gym for admins
-  const filteredBranches = branches.filter(b => selectedGymForBranch ? b.gym_id === selectedGymForBranch : true);
+      let initialBranch = "";
+      if (userRole !== "system-admin" && userRole !== "super-admin") {
+        initialBranch = user?.branch_id || "";
+      } else if (selectedBranch && selectedBranch !== "All Branches") {
+        if (userRole !== "system-admin" || initialGym) {
+          initialBranch = selectedBranch;
+        }
+      }
+
+      setFormData({
+        branch_id: initialBranch,
+        expense_date: new Date().toISOString().split('T')[0],
+        amount: "",
+        category: "Rent",
+        description: "",
+        receipt_url: ""
+      });
+      setError("");
+    }
+  }, [isOpen, userRole, selectedGym, selectedBranch, user]);
+
+  // Filter branches by selected gym for system-admin (like Members)
+  const filteredBranches = branches.filter((b) =>
+    userRole === "system-admin" ? b.gym_id === selectedGymForBranch : true
+  );
 
   if (!isOpen) return null;
 
@@ -71,12 +94,37 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleGymChange = (e) => {
+    const newGym = e.target.value;
+    setSelectedGymForBranch(newGym);
+    setFormData(prev => ({ ...prev, branch_id: "" })); // Reset branch when gym changes
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!formData.branch_id || !formData.amount || !formData.category) {
-      setError("Please fill in all required fields.");
+    if (userRole === "system-admin" && !selectedGymForBranch) {
+      setError("Please select a gym");
+      return;
+    }
+
+    if (
+      (userRole === "system-admin" || userRole === "super-admin") &&
+      !formData.branch_id
+    ) {
+      setError("Please select a branch");
+      return;
+    }
+
+    const moneyCheck = validateMoneyAmount(formData.amount, { fieldName: "Expense amount" });
+    if (!moneyCheck.isValid) {
+      setError(moneyCheck.error);
+      return;
+    }
+
+    if (!formData.category) {
+      setError("Please select a category");
       return;
     }
 
@@ -121,10 +169,15 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
           {error && <div className="form-error">{error}</div>}
           <form id="create-expense-form" onSubmit={handleSubmit}>
             <div className="form-grid">
-            {(user?.role?.name === "system-admin" || user?.role?.name === "super-admin") && (
+            {userRole === "system-admin" && (
               <div className="form-group full-width">
                 <label>Gym <span>*</span></label>
-                <select className="form-select" value={selectedGymForBranch} onChange={(e) => setSelectedGymForBranch(e.target.value)} required>
+                <select 
+                  className="form-select" 
+                  value={selectedGymForBranch} 
+                  onChange={handleGymChange} 
+                  required
+                >
                   <option value="">Select a Gym</option>
                   {gyms.map((g) => (
                     <option key={g.id} value={g.id}>{g.name}</option>
@@ -133,20 +186,29 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
               </div>
             )}
 
-            <div className="form-group full-width">
-              <label>Branch <span>*</span></label>
-              <select className="form-select" name="branch_id" value={formData.branch_id} onChange={handleChange} required>
-                <option value="">Select a Branch</option>
-                {filteredBranches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </select>
-            </div>
+            {(userRole === "system-admin" || userRole === "super-admin") && (
+              <div className="form-group full-width">
+                <label>Branch <span>*</span></label>
+                <select 
+                  className="form-select" 
+                  name="branch_id" 
+                  value={formData.branch_id} 
+                  onChange={handleChange} 
+                  disabled={userRole === "system-admin" && !selectedGymForBranch}
+                  required
+                >
+                  <option value="">Select a Branch</option>
+                  {filteredBranches.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: '15px' }}>
               <div className="form-group" style={{ flex: 1 }}>
                 <label>Amount (₹) <span>*</span></label>
-                <input type="number" step="0.01" name="amount" value={formData.amount} onChange={handleChange} placeholder="e.g. 1500" required />
+                <input type="number" step="0.01" min="0.01" max="10000000" name="amount" value={formData.amount} onChange={handleChange} placeholder="e.g. 1500" required />
               </div>
               <div className="form-group" style={{ flex: 1 }}>
                 <label>Date <span>*</span></label>
@@ -167,19 +229,17 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
             <div className="form-group full-width">
               <label>Category <span>*</span></label>
               <select className="form-select" name="category" value={formData.category} onChange={handleChange} required>
-                <option value="Utilities">Utilities</option>
                 <option value="Rent">Rent</option>
+                <option value="Electricity">Electricity</option>
                 <option value="Maintenance">Maintenance</option>
-                <option value="Equipment">Equipment</option>
-                <option value="Salary">Salary</option>
-                <option value="Marketing">Marketing</option>
+                <option value="Salaries">Salaries</option>
                 <option value="Other">Other</option>
               </select>
             </div>
 
             <div className="form-group full-width">
-              <label>Description <span>*</span></label>
-              <input type="text" name="description" value={formData.description} onChange={handleChange} placeholder="Enter expense details" required />
+              <label>Notes / Description <span>*</span></label>
+              <input type="text" name="description" value={formData.description} onChange={handleChange} placeholder="Enter expense notes or details" required />
             </div>
 
             <div className="form-group full-width">

@@ -117,6 +117,14 @@ p {
   z-index: 9999 !important;
 }
 
+.action-dropdown-menu.dropdown-up {
+  top: auto !important;
+  bottom: 100% !important;
+  margin-top: 0 !important;
+  margin-bottom: 4px !important;
+  transform-origin: bottom right !important;
+}
+
 /* Jira Dark Theme Palette */
 [data-theme="dark"] {
   /* Jira Dark Backgrounds */
@@ -186,6 +194,12 @@ p {
 
 [data-theme="dark"] .table-card,
 [data-theme="dark"] .gyms-card,
+[data-theme="dark"] .staff-card,
+[data-theme="dark"] .branches-card,
+[data-theme="dark"] .notifications-container,
+[data-theme="dark"] .module-card,
+[data-theme="dark"] .plan-tabs,
+[data-theme="dark"] .dummy-card,
 [data-theme="dark"] .stat-card,
 [data-theme="dark"] .side-panel-container,
 [data-theme="dark"] .filter-side-panel,
@@ -196,7 +210,14 @@ p {
 [data-theme="dark"] .advanced-pagination,
 [data-theme="dark"] .page-btn,
 [data-theme="dark"] .limit-select,
-[data-theme="dark"] .action-dropdown-menu {
+[data-theme="dark"] .action-dropdown-menu,
+[data-theme="dark"] .zoho-settings-container,
+[data-theme="dark"] .zoho-topbar,
+[data-theme="dark"] .zoho-sidebar,
+[data-theme="dark"] .zoho-main-content,
+[data-theme="dark"] .zoho-card,
+[data-theme="dark"] .zoho-app-icon-box,
+[data-theme="dark"] .messages-stat-card {
   background-color: var(--bg-surface) !important;
   color: var(--text-primary) !important;
   border-color: var(--border-subtle) !important;
@@ -204,6 +225,8 @@ p {
 
 [data-theme="dark"] .table-card thead,
 [data-theme="dark"] .gyms-table thead,
+[data-theme="dark"] .staff-table thead,
+[data-theme="dark"] .branches-table thead,
 [data-theme="dark"] .members-page thead,
 [data-theme="dark"] .side-panel-footer,
 [data-theme="dark"] .modal-footer {
@@ -213,6 +236,8 @@ p {
 
 [data-theme="dark"] .table-card th,
 [data-theme="dark"] .gyms-table th,
+[data-theme="dark"] .staff-table th,
+[data-theme="dark"] .branches-table th,
 [data-theme="dark"] .members-page th {
   background-color: transparent !important;
   color: var(--text-secondary) !important;
@@ -221,6 +246,8 @@ p {
 
 [data-theme="dark"] .table-card td,
 [data-theme="dark"] .gyms-table td,
+[data-theme="dark"] .staff-table td,
+[data-theme="dark"] .branches-table td,
 [data-theme="dark"] .members-page td {
   border-color: var(--border-subtle) !important;
   color: var(--text-primary) !important;
@@ -228,6 +255,8 @@ p {
 
 [data-theme="dark"] .table-card tbody tr:hover,
 [data-theme="dark"] .gyms-table tbody tr:hover,
+[data-theme="dark"] .staff-table tbody tr:hover,
+[data-theme="dark"] .branches-table tbody tr:hover,
 [data-theme="dark"] .members-page tbody tr:hover {
   background-color: var(--bg-subtle) !important;
 }
@@ -235,7 +264,9 @@ p {
 [data-theme="dark"] .tool-btn,
 [data-theme="dark"] .filter-chip,
 [data-theme="dark"] .btn-cancel,
-[data-theme="dark"] .cancel-button {
+[data-theme="dark"] .cancel-button,
+[data-theme="dark"] .zoho-btn-back,
+[data-theme="dark"] .suggestion-chip {
   background-color: var(--bg-subtle) !important;
   color: var(--text-primary) !important;
   border-color: var(--border-subtle) !important;
@@ -244,25 +275,36 @@ p {
 [data-theme="dark"] .tool-btn:hover,
 [data-theme="dark"] .filter-chip:hover,
 [data-theme="dark"] .btn-cancel:hover,
-[data-theme="dark"] .cancel-button:hover {
+[data-theme="dark"] .cancel-button:hover,
+[data-theme="dark"] .zoho-btn-back:hover {
   background-color: var(--bg-neutral) !important;
 }
 
-[data-theme="dark"] .gym-name-link.premium-link {
+[data-theme="dark"] .gym-name-link.premium-link,
+[data-theme="dark"] .staff-name-link,
+[data-theme="dark"] .branch-name-link {
   color: var(--text-primary) !important;
 }
 
-[data-theme="dark"] .gym-name-link.premium-link:hover {
+[data-theme="dark"] .gym-name-link.premium-link:hover,
+[data-theme="dark"] .staff-name-link:hover,
+[data-theme="dark"] .branch-name-link:hover {
   color: var(--accent-blue) !important;
 }
 
 /* Specific elements dark theme alignment */
-[data-theme="dark"] .gyms-section-bar {
+[data-theme="dark"] .gyms-section-bar,
+[data-theme="dark"] .staff-section-bar,
+[data-theme="dark"] .branches-section-bar,
+[data-theme="dark"] .staff-header-container,
+[data-theme="dark"] .branches-header-container {
   background: var(--bg-surface) !important;
   border-color: var(--border-subtle) !important;
 }
 
-[data-theme="dark"] .gyms-section-count {
+[data-theme="dark"] .gyms-section-count,
+[data-theme="dark"] .staff-section-count,
+[data-theme="dark"] .branches-section-count {
   background: var(--bg-subtle) !important;
   border-color: var(--border-subtle) !important;
   color: var(--text-secondary) !important;
@@ -316,16 +358,84 @@ p {
 }
 
 [data-theme="dark"] .status-badge.active,
+[data-theme="dark"] .status-pill.active,
 [data-theme="dark"] .b-active {
   background: #1c3329 !important;
   color: #4bce97 !important;
+  border-color: rgba(75, 206, 151, 0.3) !important;
 }
 
 [data-theme="dark"] .status-badge.inactive,
+[data-theme="dark"] .status-pill.inactive,
 [data-theme="dark"] .b-inactive,
 [data-theme="dark"] .b-expired {
   background: #382224 !important;
   color: #f87168 !important;
+  border-color: rgba(248, 113, 104, 0.3) !important;
+}
+
+[data-theme="dark"] .clear-filter-btn {
+  background: #382224 !important;
+  color: #f87168 !important;
+  border-color: rgba(248, 113, 104, 0.35) !important;
+}
+
+/* Dark Mode Role Badges (Users Page) */
+[data-theme="dark"] .members-page .role-badge.role-system-admin {
+  background: #2b2438 !important;
+  color: #9f8fef !important;
+}
+
+[data-theme="dark"] .members-page .role-badge.role-super-admin {
+  background: #1c2b41 !important;
+  color: #579dff !important;
+}
+
+[data-theme="dark"] .members-page .role-badge.role-admin {
+  background: #1c2b41 !important;
+  color: #85b8ff !important;
+}
+
+[data-theme="dark"] .members-page .role-badge.role-trainer {
+  background: #1c3329 !important;
+  color: #4bce97 !important;
+}
+
+[data-theme="dark"] .members-page .role-badge.role-front-desk,
+[data-theme="dark"] .members-page .role-badge.role-accountant,
+[data-theme="dark"] .members-page .role-badge.role-default {
+  background: #282e33 !important;
+  color: #dee4ea !important;
+}
+
+/* Dark Mode Message Badges & Selects */
+[data-theme="dark"] .branch-badge-common {
+  background: rgba(87, 157, 255, 0.12) !important;
+  color: #579dff !important;
+}
+
+[data-theme="dark"] .branch-scope-option {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .branch-scope-option.selected {
+  background: rgba(87, 157, 255, 0.15) !important;
+  border-color: var(--accent-blue) !important;
+  color: var(--accent-blue) !important;
+}
+
+[data-theme="dark"] .messages-page .filter-select {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .attendance-branch-filter {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-subtle) !important;
 }
 
 [data-theme="dark"] .b-plan {
@@ -373,6 +483,180 @@ p {
   background: #1c2b41 !important;
 }
 
+/* ==========================================================
+   DAY 11 PROMPT 4: UNIFIED LOADING, EMPTY & ERROR STATES
+   ========================================================== */
+
+/* Consistent Loading State across all tables & pages */
+.gyms-message,
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  gap: 14px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-md, 8px);
+  min-height: 200px;
+}
+
+.gyms-message::before,
+.loading-state::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--border-subtle, #e5e5e4);
+  border-top-color: var(--accent-blue, #2563eb);
+  border-radius: 50%;
+  animation: fitzone-spin 0.75s linear infinite;
+}
+
+@keyframes fitzone-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Error State across all tables & pages */
+.gyms-message.error,
+.loading-state.error,
+.table-error-banner {
+  color: var(--accent-red, #DE350B) !important;
+  background: var(--accent-red-light, #FFEBE6) !important;
+  border: 1px solid rgba(222, 53, 11, 0.25) !important;
+  border-radius: var(--radius-md, 8px);
+  padding: 24px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  margin: 16px 0;
+  min-height: auto;
+}
+
+.gyms-message.error::before,
+.loading-state.error::before {
+  display: none !important;
+}
+
+/* Unified Empty State across all tables & pages */
+.gyms-empty,
+.ui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 20px;
+  text-align: center;
+  background: var(--bg-surface);
+  border-radius: var(--radius-md, 8px);
+  color: var(--text-primary);
+}
+
+.gyms-empty .empty-icon,
+.ui-empty-state-icon {
+  font-size: 36px;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gyms-empty h3,
+.ui-empty-state-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 6px 0;
+}
+
+.gyms-empty p,
+.ui-empty-state-desc {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin: 0 0 20px 0;
+  max-width: 360px;
+  line-height: 1.5;
+}
+
+/* Toasts using design tokens */
+.fitzone-toast {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .gyms-message.error,
+[data-theme="dark"] .loading-state.error,
+[data-theme="dark"] .table-error-banner {
+  background: #382224 !important;
+  color: #f87168 !important;
+  border-color: rgba(248, 113, 104, 0.3) !important;
+}
+
+[data-theme="dark"] .gyms-empty .empty-icon,
+[data-theme="dark"] .ui-empty-state-icon {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-muted) !important;
+}
+
+/* Shared Skeleton Loader */
+.ui-skeleton {
+  display: block;
+  border-radius: var(--radius-sm, 4px);
+  background: linear-gradient(
+    90deg,
+    var(--bg-neutral, #e5e5e4) 25%,
+    #f0f0ef 50%,
+    var(--bg-neutral, #e5e5e4) 75%
+  );
+  background-size: 200% 100%;
+  animation: ui-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.ui-skeleton.variant-circular {
+  border-radius: 9999px;
+}
+
+.ui-skeleton.variant-text {
+  height: 1em;
+  border-radius: var(--radius-sm, 4px);
+}
+
+[data-theme="dark"] .ui-skeleton {
+  background: linear-gradient(
+    90deg,
+    #282e33 25%,
+    #323940 50%,
+    #282e33 75%
+  );
+  background-size: 200% 100%;
+}
+
+@keyframes ui-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton {
+    animation: none;
+  }
+}
+
 /* Global Mobile Responsive Safeguards */
 .table-wrapper {
   overflow-x: auto !important;
@@ -392,5 +676,53 @@ p {
   .notifications-page,
   .achievements-page {
     padding: 12px 10px !important;
+  }
+
+  /* DAY 11 PROMPT 3: Buttons at least 40px tall for touch */
+  button,
+  [role="button"],
+  .btn-primary,
+  .btn-secondary,
+  .btn-cancel,
+  .tool-btn,
+  .cancel-button,
+  .submit-button,
+  .action-btn,
+  .page-btn,
+  .dashboard-retry-btn,
+  .dashboard-banner-retry-btn,
+  .chart-period-btn,
+  .topbar-toggle-btn,
+  .sidebar-mobile-close-btn,
+  .confirm-btn,
+  .receipt-btn,
+  .bulk-btn-primary,
+  .bulk-btn-secondary,
+  .bulk-preset-btn,
+  .hold-btn-cancel,
+  .hold-btn-submit,
+  .hold-preset-btn,
+  .nav-item {
+    min-height: 40px !important;
+    touch-action: manipulation;
+  }
+
+  /* Form inputs touch accessibility */
+  input[type="text"],
+  input[type="number"],
+  input[type="email"],
+  input[type="password"],
+  input[type="tel"],
+  input[type="date"],
+  select {
+    min-height: 40px;
+  }
+
+  /* Single-column forms safeguard on small screens */
+  .form-row,
+  .form-grid-2,
+  .grid-cols-2 {
+    grid-template-columns: 1fr !important;
+    flex-direction: column !important;
   }
 }

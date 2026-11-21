@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import { validateEmail, validatePhone } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "./CreateGym.css";
 
 const CreateGym = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     name: "",
     email: "",

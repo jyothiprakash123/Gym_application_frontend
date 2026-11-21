@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import { updateAttendance } from "../../api/attendance";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditAttendanceModal = ({ isOpen, onClose, onSuccess, record }) => {
+  useEscapeKey(onClose, isOpen);
   const [members, setMembers] = useState([]);
   const [branches, setBranches] = useState([]);
   const [selectedMember, setSelectedMember] = useState("");

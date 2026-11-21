@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css"; // Reuse the side panel styles
 
 const CreateBranch = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     gymId: "",
     name: "",

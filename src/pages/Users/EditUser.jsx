@@ -1,9 +1,11 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 
@@ -59,9 +61,9 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
         setFormData(prev => ({ ...prev, branch_id: filtered.length > 0 ? filtered[0].id : "" }));
       }
     } else {
-      setFilteredBranches(branches);
+      setFilteredBranches(userRole === "system-admin" ? [] : branches);
     }
-  }, [formData.gym_id, branches]);
+  }, [formData.gym_id, branches, userRole]);
 
   useEffect(() => {
     if (isOpen && userToEdit) {

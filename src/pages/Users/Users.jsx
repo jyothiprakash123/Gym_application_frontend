@@ -1,4 +1,5 @@
 import { useState, useEffect, useContext, useMemo } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
@@ -8,6 +9,7 @@ import EmptyState from "../../components/EmptyState";
 import CreateUser from "./CreateUser";
 import EditUser from "./EditUser";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const Users = () => {
   const { user } = useContext(AuthContext);
@@ -141,10 +143,11 @@ const Users = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.put(`/users/manage/${targetUser.id}`, { is_active: nextStatus });
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success(`User ${nextStatus ? "activated" : "deactivated"} successfully`);
           fetchUsers();
         } catch (err) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(err.response?.data?.message || `Failed to ${actionLabel} user`);
+          toast.error(err.response?.data?.message || `Failed to ${actionLabel} user`);
         }
       },
     });
@@ -164,11 +167,12 @@ const Users = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/users/manage/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("User deleted successfully");
           fetchUsers();
         } catch (err) {
           console.error("Delete failed", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(err.response?.data?.message || "Failed to delete user");
+          toast.error(err.response?.data?.message || "Failed to delete user");
         }
       },
     });
@@ -324,7 +328,7 @@ const Users = () => {
   const handleExportCSV = () => {
     const exportData = filteredUsers.length > 0 ? filteredUsers : users;
     if (exportData.length === 0) {
-      alert("No users available to export");
+      toast.error("No users available to export");
       return;
     }
 
@@ -487,6 +491,7 @@ const Users = () => {
                 </thead>
                 <tbody>
                   {paginatedUsers.map((u, index) => {
+                    const isNearBottom = index >= Math.max(1, paginatedUsers.length - 3);
                     const gymDisplayName =
                       u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || "-";
                     const branchDisplayName =
@@ -551,62 +556,51 @@ const Users = () => {
                           )}
                         </td>
                         <td>
-                          <div className="row-actions action-menu-container">
-                            <button
-                              className="ra-btn"
-                              title="Edit user"
-                              onClick={() => setUserToEdit(u)}
-                            >
-                              <i className="fa-solid fa-pen"></i>
-                            </button>
-                            <button
-                              className="ra-btn"
-                              title="More options"
-                              onClick={() =>
-                                setActiveDropdownId(activeDropdownId === u.id ? null : u.id)
-                              }
-                            >
-                              <i className="fa-solid fa-ellipsis-vertical"></i>
-                            </button>
-
-                            {activeDropdownId === u.id && (
-                              <div className="action-dropdown-menu">
-                                {u.is_active ? (
-                                  <button
-                                    className="dropdown-item"
-                                    onClick={() => {
-                                      handleToggleStatus(u);
-                                      setActiveDropdownId(null);
-                                    }}
-                                  >
-                                    <Ban size={15} />
-                                    <span>Deactivate</span>
-                                  </button>
-                                ) : (
-                                  <button
-                                    className="dropdown-item"
-                                    onClick={() => {
-                                      handleToggleStatus(u);
-                                      setActiveDropdownId(null);
-                                    }}
-                                  >
-                                    <CheckCircle size={15} />
-                                    <span>Activate</span>
-                                  </button>
-                                )}
-                                <button
-                                  className="dropdown-item delete"
-                                  onClick={() => {
-                                    handleDelete(u.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  <Trash2 size={15} />
-                                  <span>Delete</span>
-                                </button>
-                              </div>
+                          <ActionMenu
+                            isOpen={activeDropdownId === u.id}
+                            onToggle={() =>
+                              setActiveDropdownId(activeDropdownId === u.id ? null : u.id)
+                            }
+                            onClose={() => setActiveDropdownId(null)}
+                            rowIndex={index}
+                            rowCount={paginatedUsers.length}
+                            onEdit={() => setUserToEdit(u)}
+                            editTitle="Edit user"
+                            moreTitle="More options"
+                          >
+                            {u.is_active ? (
+                              <ActionMenuItem
+                                icon={Ban}
+                                onClick={() => {
+                                  handleToggleStatus(u);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Deactivate
+                              </ActionMenuItem>
+                            ) : (
+                              <ActionMenuItem
+                                icon={CheckCircle}
+                                onClick={() => {
+                                  handleToggleStatus(u);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Activate
+                              </ActionMenuItem>
                             )}
-                          </div>
+                            <div className="dropdown-divider"></div>
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                handleDelete(u.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </ActionMenu>
                         </td>
                       </tr>
                     );

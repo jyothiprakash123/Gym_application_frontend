@@ -20,6 +20,11 @@
   color: var(--text-primary);
   font-size: 14px;
   padding: 24px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
 }
 
 .members-page * {
@@ -103,7 +108,10 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
-  overflow: visible; /* to allow dropdowns */
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  position: relative;
 }
 
 /* Toolbar */
@@ -186,13 +194,56 @@
 /* Table */
 .members-page .table-wrapper {
   overflow-x: auto;
+  overflow-y: visible;
   -webkit-overflow-scrolling: touch;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  position: relative;
+  min-height: 280px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong, #cbd5e1) transparent;
+}
+.members-page .table-wrapper::-webkit-scrollbar {
+  height: 6px;
+}
+.members-page .table-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+.members-page .table-wrapper::-webkit-scrollbar-thumb {
+  background: var(--border-strong, #cbd5e1);
+  border-radius: 4px;
+}
+.members-page .table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted, #94a3b8);
 }
 .members-page table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 780px;
 }
+
+/* Sensible per-page table min-widths preventing column squeeze */
+.members-page .table-members {
+  min-width: 880px;
+}
+.members-page .table-payments {
+  min-width: 920px;
+}
+.members-page .table-attendance {
+  min-width: 680px;
+}
+.members-page .table-staff {
+  min-width: 820px;
+}
+.members-page .table-leads {
+  min-width: 880px;
+}
+.members-page .table-expenses {
+  min-width: 820px;
+}
+
 .members-page thead {
   background: #f3f4f6;
 }
@@ -225,6 +276,63 @@
 }
 .members-page tbody tr:hover {
   background: var(--surface-alt);
+}
+
+/* Sticky Action Column across all tables */
+.members-page th:last-child,
+.members-page td:last-child,
+.members-page th.col-actions,
+.members-page td.col-actions {
+  position: sticky;
+  right: 0;
+  background: var(--surface, #ffffff);
+  z-index: 5;
+  text-align: right;
+  white-space: nowrap;
+  width: 80px;
+  min-width: 80px;
+  box-shadow: -4px 0 8px -2px rgba(0, 0, 0, 0.06);
+  border-left: 1px solid var(--border, #e5e5e4);
+}
+
+.members-page thead th:last-child,
+.members-page thead th.col-actions {
+  background: #f3f4f6;
+  z-index: 6;
+  font-weight: 700;
+  color: #374151;
+}
+
+.members-page tbody tr:hover td:last-child,
+.members-page tbody tr:hover td.col-actions {
+  background: var(--surface-alt, #fafaf9);
+}
+
+.members-page .col-actions .row-actions {
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+/* Dark Theme Support for Sticky Action Column */
+[data-theme="dark"] .members-page th:last-child,
+[data-theme="dark"] .members-page td:last-child,
+[data-theme="dark"] .members-page th.col-actions,
+[data-theme="dark"] .members-page td.col-actions {
+  background: var(--bg-surface, #1e222d);
+  box-shadow: -4px 0 8px -2px rgba(0, 0, 0, 0.4);
+  border-left-color: var(--border, #2e3545);
+}
+
+[data-theme="dark"] .members-page thead th:last-child,
+[data-theme="dark"] .members-page thead th.col-actions {
+  background: var(--bg-subtle, #181b22);
+  color: var(--text-primary, #f8fafc);
+}
+
+[data-theme="dark"] .members-page tbody tr:hover td:last-child,
+[data-theme="dark"] .members-page tbody tr:hover td.col-actions {
+  background: var(--bg-hover, #2a303f);
 }
 
 .members-page .cb {
@@ -303,9 +411,87 @@
 .members-page .b-expired { background: #fef2f2; color: #991b1b; }
 .members-page .b-inactive { background: #fef2f2; color: #991b1b; } /* Custom */
 
+.members-page .member-expiry-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .members-page .expiry-text { font-size: 13px; }
 .members-page .expiry-text.warn { color: #d97706; font-weight: 500; }
 .members-page .expiry-none { font-size: 13px; color: var(--text-muted); }
+
+.members-page .b-expiring-tag {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+}
+
+[data-theme="dark"] .members-page .b-expiring-tag {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.members-page .b-expiring-tag.urgent {
+  background: rgba(239, 68, 68, 0.15);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+[data-theme="dark"] .members-page .b-expiring-tag.urgent {
+  background: rgba(239, 68, 68, 0.25);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.members-page .b-expired-tag {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+}
+
+[data-theme="dark"] .members-page .b-expired-tag {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.members-page .b-hold-sub {
+  background: rgba(100, 116, 139, 0.15);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+}
+
+[data-theme="dark"] .members-page .b-hold-sub {
+  background: rgba(148, 163, 184, 0.15);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.3);
+}
 
 .members-page .gym-cell { font-size: 13px; color: var(--text-secondary); }
 
@@ -334,46 +520,7 @@
   color: var(--text-primary);
 }
 
-.members-page .action-menu-container {
-  position: relative;
-}
-.members-page .action-dropdown-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 4px;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  min-width: 160px;
-  z-index: 50;
-  padding: 4px;
-}
-.members-page .dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  text-align: left;
-}
-.members-page .dropdown-item:hover {
-  background: var(--bg);
-  color: var(--text-primary);
-}
-.members-page .dropdown-item.delete {
-  color: #dc2626;
-}
-.members-page .dropdown-item.delete:hover {
-  background: #fef2f2;
-}
+/* Reusable action menu styles are consolidated in components/ActionMenu.css */
 
 /* Footer */
 .members-page .table-footer {
@@ -491,19 +638,21 @@
   }
 
   .members-page .btn-primary {
-    height: 32px !important;
-    padding: 0 12px !important;
-    font-size: 12.5px !important;
+    min-height: 40px !important;
+    height: auto !important;
+    padding: 0 16px !important;
+    font-size: 13px !important;
+    touch-action: manipulation;
   }
 
   .members-page .stats {
     grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
+    gap: 10px !important;
     margin-bottom: 14px !important;
   }
 
   .members-page .stat-card {
-    padding: 8px 10px !important;
+    padding: 10px 12px !important;
   }
 
   .members-page .stat-label {
@@ -533,8 +682,9 @@
   }
 
   .members-page .toolbar {
-    flex-wrap: wrap !important;
-    gap: 8px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
     padding: 10px 12px !important;
   }
 
@@ -542,13 +692,15 @@
     flex: 1 1 100% !important;
     display: flex !important;
     gap: 8px !important;
+    width: 100% !important;
   }
 
   .members-page .search-bar {
     max-width: 100% !important;
     flex: 1 !important;
     min-width: 120px !important;
-    height: 34px !important;
+    min-height: 40px !important;
+    height: 40px !important;
   }
 
   .members-page .search-bar:focus-within,
@@ -557,9 +709,11 @@
   }
 
   .members-page .tool-btn {
-    height: 34px !important;
-    padding: 0 10px !important;
-    font-size: 12px !important;
+    min-height: 40px !important;
+    height: auto !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+    touch-action: manipulation;
   }
 
   /* Table horizontal scroll */
@@ -569,8 +723,10 @@
     width: 100% !important;
     max-width: 100% !important;
   }
+}
 
-  .members-page table {
-    min-width: 650px !important;
+@media (max-width: 480px) {
+  .members-page .stats {
+    grid-template-columns: 1fr !important;
   }
 }

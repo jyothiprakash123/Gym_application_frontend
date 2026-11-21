@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
+import ReceiptModal from "../../components/ReceiptModal";
+import { validateMoneyAmount } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
 const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     gymId: "",
     branchId: "",
@@ -13,6 +17,7 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
     notes: "",
   });
 
+  const [receiptData, setReceiptData] = useState(null);
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
   const [filteredBranches, setFilteredBranches] = useState([]);
@@ -85,11 +90,12 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
         paymentRef: "",
         notes: "",
       });
+      setReceiptData(null);
       setError("");
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen && !receiptData) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -108,15 +114,16 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
       return;
     }
 
-    if (!formData.amount) {
-      setError("Amount is required");
+    const moneyCheck = validateMoneyAmount(formData.amount, { fieldName: "Payment amount", allowZero: false });
+    if (!moneyCheck.isValid) {
+      setError(moneyCheck.error);
       return;
     }
 
     try {
       setLoading(true);
 
-      await api.post("/payments", {
+      const response = await api.post("/payments", {
         memberId: formData.memberId,
         branchId: formData.branchId,
         amount: parseFloat(formData.amount),
@@ -125,8 +132,18 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
         notes: formData.notes.trim() || null,
       });
 
-      onSuccess();
-      onClose();
+      const createdPayment = response.data?.data?.payment;
+      const createdInvoice = response.data?.data?.invoice;
+
+      if (createdInvoice || createdPayment) {
+        setReceiptData({
+          invoice: createdInvoice,
+          paymentId: createdPayment?.id,
+        });
+      } else {
+        onSuccess();
+        onClose();
+      }
     } catch (error) {
       console.error("Failed to create payment:", error);
       setError(
@@ -138,11 +155,13 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <>
+      {isOpen && (
+        <div className="side-panel-overlay" onClick={onClose}>
+          <div 
+            className={`side-panel-container ${isOpen ? 'open' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="side-panel-header">
           <div>
             <h2>Record Payment</h2>
@@ -209,6 +228,8 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
                   <input
                     type="number"
                     step="0.01"
+                    min="0.01"
+                    max="10000000"
                     name="amount"
                     value={formData.amount}
                     onChange={handleChange}
@@ -267,6 +288,19 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
         </div>
       </div>
     </div>
+    )}
+
+    <ReceiptModal
+      isOpen={Boolean(receiptData)}
+      invoice={receiptData?.invoice}
+      paymentId={receiptData?.paymentId}
+      onClose={() => {
+        setReceiptData(null);
+        onSuccess();
+        onClose();
+      }}
+    />
+  </>
   );
 };
 

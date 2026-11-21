@@ -23,8 +23,8 @@
   width: 96vw;
   max-width: 980px;
   height: 88vh;
-  max-height: 840px;
-  min-height: 520px;
+  max-height: calc(100vh - 32px);
+  min-height: 0;
   display: flex;
   flex-direction: column;
   box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
@@ -348,6 +348,77 @@
   color: #475569;
   letter-spacing: 0.2px;
   pointer-events: none;
+}
+
+.bulk-search-clear-btn {
+  position: absolute;
+  right: 80px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.bulk-search-clear-btn:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+.bulk-name-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.bulk-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bulk-pill-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+}
+
+.bulk-pill-tag.frozen {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.bulk-pill-tag.expired {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.bulk-pill-tag.no-plan,
+.bulk-pill-tag.inactive {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+}
+
+.bulk-pill-btn.present.blocked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: line-through;
 }
 
 /* Filter Tabs */
@@ -719,6 +790,9 @@
   justify-content: space-between;
   background: var(--bg-surface, #ffffff);
   flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
 }
 
 .bulk-summary-bar {
@@ -802,6 +876,17 @@
 .bulk-btn-primary:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+/* Responsive Touch Targets (Day 11 Prompt 3) */
+@media (max-width: 768px) {
+  .bulk-btn-secondary,
+  .bulk-btn-primary,
+  .bulk-preset-btn {
+    min-height: 40px !important;
+    height: auto !important;
+    touch-action: manipulation;
+  }
 }
 
 .bulk-error-banner {

@@ -1,8 +1,9 @@
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef, useCallback } from "react";
 import api from "../../api/axios";
 import { markBulkAttendance, getAttendance } from "../../api/attendance";
 import { AppContext } from "../../context/AppContext";
 import DatePicker from "../../components/ui/DatePicker";
+import toast from "react-hot-toast";
 import "./BulkAttendanceModal.css";
 
 const getTodayDateString = () => {
@@ -24,12 +25,9 @@ const formatIsoToTimeInput = (isoStr) => {
   const d = new Date(isoStr);
   if (isNaN(d.getTime())) return "";
   const hours = String(d.getHours()).padStart(2, "0");
-  const minutes = String(dateToLocal(d).getMinutes()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
   return `${hours}:${minutes}`;
 };
-
-// Helper for local time formatting from ISO string
-const dateToLocal = (date) => date;
 
 const timeToIso = (dateStr, timeStr) => {
   if (!timeStr) return null;
@@ -62,6 +60,42 @@ const CheckInModal = ({
 
   const searchInputRef = useRef(null);
 
+  // Close on Escape key (if not saving)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && isOpen && !saving) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, saving, onClose]);
+
+  // Trigger floating quick notice
+  const triggerNotice = useCallback((msg) => {
+    setQuickNotice(msg);
+    const timer = setTimeout(() => {
+      setQuickNotice("");
+    }, 2400);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const fetchBranches = useCallback(async () => {
+    try {
+      setLoadingBranches(true);
+      const url = selectedGym
+        ? `/branches?gymId=${selectedGym}&limit=100`
+        : "/branches?limit=100";
+      const res = await api.get(url);
+      setBranches(res.data.data?.branches || []);
+    } catch (err) {
+      console.error("Failed to fetch branches", err);
+      toast.error("Failed to load branches");
+    } finally {
+      setLoadingBranches(false);
+    }
+  }, [selectedGym]);
+
   // Initialize modal state on open
   useEffect(() => {
     if (isOpen) {
@@ -77,22 +111,7 @@ const CheckInModal = ({
       setSelectedBranch(branchToSet);
       fetchBranches();
     }
-  }, [isOpen, initialBranch, initialDate, contextBranch, selectedGym]);
-
-  const fetchBranches = async () => {
-    try {
-      setLoadingBranches(true);
-      const url = selectedGym
-        ? `/branches?gymId=${selectedGym}&limit=100`
-        : "/branches?limit=100";
-      const res = await api.get(url);
-      setBranches(res.data.data?.branches || []);
-    } catch (err) {
-      console.error("Failed to fetch branches", err);
-    } finally {
-      setLoadingBranches(false);
-    }
-  };
+  }, [isOpen, initialBranch, initialDate, contextBranch, fetchBranches]);
 
   // Fetch members and existing attendance when branch or date changes
   useEffect(() => {
@@ -131,15 +150,37 @@ const CheckInModal = ({
 
         const currentTimeStr = getLocalTimeString();
 
-        // Build member rows with status and times
+        // Build member rows with status, plan/freeze check, and times
         const mappedMembers = branchMembers.map((m) => {
           const existing = attendanceMap.get(m.id);
+
+          // Status & Eligibility checks (cannot mark Present if expired/frozen/no-plan/inactive)
+          const isFrozen = m.membership_status === "on_hold";
+          const isExpired =
+            m.membership_status === "expired" ||
+            (m.expiry_date && m.expiry_date < attendanceDate);
+          const hasNoPlan = !m.plan_name;
+          const isInactive = m.is_active === false;
+
+          let blockReason = "";
+          if (isFrozen) blockReason = "Frozen";
+          else if (isExpired) blockReason = "Expired";
+          else if (hasNoPlan) blockReason = "No Plan";
+          else if (isInactive) blockReason = "Inactive";
+
+          const isBlockedFromPresent = Boolean(blockReason);
+
           if (existing) {
             return {
               id: m.id,
               full_name: m.full_name,
               email: m.email,
               phone: m.phone,
+              membership_status: m.membership_status,
+              expiry_date: m.expiry_date,
+              plan_name: m.plan_name,
+              isBlockedFromPresent,
+              blockReason,
               status: existing.status === 0 ? 0 : 1,
               checkIn: formatIsoToTimeInput(existing.check_in),
               checkOut: formatIsoToTimeInput(existing.check_out),
@@ -150,8 +191,13 @@ const CheckInModal = ({
               full_name: m.full_name,
               email: m.email,
               phone: m.phone,
-              status: 1, // Default Present
-              checkIn: currentTimeStr,
+              membership_status: m.membership_status,
+              expiry_date: m.expiry_date,
+              plan_name: m.plan_name,
+              isBlockedFromPresent,
+              blockReason,
+              status: isBlockedFromPresent ? 0 : 1, // Default Present only if active & valid
+              checkIn: isBlockedFromPresent ? "" : currentTimeStr,
               checkOut: "",
             };
           }
@@ -162,10 +208,11 @@ const CheckInModal = ({
       } catch (err) {
         console.error("Failed to load members or attendance", err);
         if (isMounted) {
-          setError(
+          const msg =
             err.response?.data?.message ||
-              "Failed to load members for selected branch."
-          );
+            "Failed to load members for selected branch.";
+          setError(msg);
+          toast.error(msg);
           setMembers([]);
         }
       } finally {
@@ -182,17 +229,39 @@ const CheckInModal = ({
     };
   }, [selectedBranch, attendanceDate, isOpen]);
 
-  // Bulk Quick Action: Mark All Present
+  // Bulk Quick Action: Mark All Present (respects freeze/expiry restrictions)
   const handleMarkAllPresent = () => {
     const defaultTime = getLocalTimeString();
+    let markedCount = 0;
+    let blockedCount = 0;
+
     setMembers((prev) =>
-      prev.map((m) => ({
-        ...m,
-        status: 1,
-        checkIn: m.checkIn || defaultTime,
-      }))
+      prev.map((m) => {
+        if (m.isBlockedFromPresent) {
+          blockedCount++;
+          return { ...m, status: 0, checkIn: "", checkOut: "" };
+        }
+        markedCount++;
+        return {
+          ...m,
+          status: 1,
+          checkIn: m.checkIn || defaultTime,
+        };
+      })
     );
-    triggerNotice(`✓ Marked all ${members.length} members as Present`);
+
+    if (blockedCount > 0) {
+      toast(
+        `Marked ${markedCount} Present (${blockedCount} ${
+          blockedCount === 1 ? "member" : "members"
+        } kept Absent: expired/frozen)`,
+        { icon: "ℹ️" }
+      );
+      triggerNotice(`Marked ${markedCount} Present (${blockedCount} kept Absent)`);
+    } else {
+      toast.success(`Marked all ${markedCount} members as Present`);
+      triggerNotice(`✓ Marked all ${markedCount} members as Present`);
+    }
   };
 
   // Bulk Quick Action: Mark All Absent
@@ -205,6 +274,7 @@ const CheckInModal = ({
         checkOut: "",
       }))
     );
+    toast.success(`Marked all ${members.length} members as Absent`);
     triggerNotice(`✕ Marked all ${members.length} members as Absent`);
   };
 
@@ -212,12 +282,15 @@ const CheckInModal = ({
   const handleSyncSelectedTime = () => {
     if (selectedIds.size === 0) {
       triggerNotice("Just select the members to sync the time");
+      toast("Select members first to sync check-in time", { icon: "👆" });
       return;
     }
     const nowStr = getLocalTimeString();
+    let synced = 0;
     setMembers((prev) =>
       prev.map((m) => {
-        if (!selectedIds.has(m.id)) return m;
+        if (!selectedIds.has(m.id) || m.isBlockedFromPresent) return m;
+        synced++;
         return {
           ...m,
           status: 1,
@@ -225,13 +298,20 @@ const CheckInModal = ({
         };
       })
     );
-    triggerNotice(
-      `✓ Synced check-in time (${nowStr}) for ${selectedIds.size} selected member(s)`
-    );
+    toast.success(`Synced check-in time (${nowStr}) for ${synced} member(s)`);
+    triggerNotice(`✓ Synced check-in time (${nowStr}) for ${synced} member(s)`);
   };
 
   // Toggle individual status
   const handleStatusChange = (memberId, newStatus) => {
+    const target = members.find((m) => m.id === memberId);
+    if (target && target.isBlockedFromPresent && newStatus === 1) {
+      toast.error(
+        `Cannot mark Present: Member is ${target.blockReason.toLowerCase()}`
+      );
+      return;
+    }
+
     const defaultTime = getLocalTimeString();
     setMembers((prev) =>
       prev.map((m) => {
@@ -251,15 +331,23 @@ const CheckInModal = ({
 
   // Quick 1-click flip for a single member
   const handleToggleSingle = (memberId) => {
+    const target = members.find((m) => m.id === memberId);
+    if (!target) return;
+    const nextStatus = target.status === 1 ? 0 : 1;
+    if (nextStatus === 1 && target.isBlockedFromPresent) {
+      toast.error(
+        `Cannot mark Present: Member is ${target.blockReason.toLowerCase()}`
+      );
+      return;
+    }
     const defaultTime = getLocalTimeString();
     setMembers((prev) =>
       prev.map((m) => {
         if (m.id !== memberId) return m;
-        const nextStatus = m.status === 1 ? 0 : 1;
         return {
           ...m,
           status: nextStatus,
-          checkIn: nextStatus === 1 ? (m.checkIn || defaultTime) : "",
+          checkIn: nextStatus === 1 ? m.checkIn || defaultTime : "",
           checkOut: nextStatus === 1 ? m.checkOut : "",
         };
       })
@@ -292,29 +380,37 @@ const CheckInModal = ({
 
   const handleBulkMarkSelected = (newStatus) => {
     const defaultTime = getLocalTimeString();
+    let marked = 0;
+    let blocked = 0;
+
     setMembers((prev) =>
       prev.map((m) => {
         if (!selectedIds.has(m.id)) return m;
+        if (newStatus === 1 && m.isBlockedFromPresent) {
+          blocked++;
+          return m;
+        }
+        marked++;
         return {
           ...m,
           status: newStatus,
-          checkIn: newStatus === 1 ? (m.checkIn || defaultTime) : "",
+          checkIn: newStatus === 1 ? m.checkIn || defaultTime : "",
           checkOut: newStatus === 1 ? m.checkOut : "",
         };
       })
     );
-    triggerNotice(
-      `Marked ${selectedIds.size} selected as ${newStatus === 1 ? "Present" : "Absent"}`
-    );
-    setSelectedIds(new Set());
-  };
 
-  // Trigger floating quick notice
-  const triggerNotice = (msg) => {
-    setQuickNotice(msg);
-    setTimeout(() => {
-      setQuickNotice("");
-    }, 2400);
+    if (blocked > 0) {
+      toast(
+        `Marked ${marked} selected as Present (${blocked} skipped: expired/frozen)`,
+        { icon: "ℹ️" }
+      );
+    } else {
+      toast.success(
+        `Marked ${marked} selected as ${newStatus === 1 ? "Present" : "Absent"}`
+      );
+    }
+    setSelectedIds(new Set());
   };
 
   // Filtered members for search and tab
@@ -337,8 +433,14 @@ const CheckInModal = ({
       e.preventDefault();
       if (filteredMembers.length > 0) {
         const target = filteredMembers[0];
+        if (target.isBlockedFromPresent) {
+          toast.error(
+            `Cannot mark Present: ${target.full_name} is ${target.blockReason.toLowerCase()}`
+          );
+          return;
+        }
         handleStatusChange(target.id, 1);
-        triggerNotice(`✓ Marked ${target.full_name} as Present`);
+        toast.success(`Marked ${target.full_name} as Present`);
         setSearch("");
       }
     }
@@ -364,7 +466,8 @@ const CheckInModal = ({
 
   const presentCount = members.filter((m) => m.status === 1).length;
   const absentCount = members.filter((m) => m.status === 0).length;
-  const attendanceRate = members.length > 0 ? Math.round((presentCount / members.length) * 100) : 0;
+  const attendanceRate =
+    members.length > 0 ? Math.round((presentCount / members.length) * 100) : 0;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -372,11 +475,32 @@ const CheckInModal = ({
 
     if (!selectedBranch) {
       setError("Please select a branch.");
+      toast.error("Please select a branch");
       return;
     }
 
     if (members.length === 0) {
       setError("No members to record attendance for.");
+      toast.error("No members to record attendance for");
+      return;
+    }
+
+    const todayStr = getTodayDateString();
+    if (attendanceDate > todayStr) {
+      setError("Attendance date cannot be in the future.");
+      toast.error("Attendance date cannot be in the future");
+      return;
+    }
+
+    // Safety check: ensure no expired/frozen members are marked present
+    const invalidPresents = members.filter(
+      (m) => m.status === 1 && m.isBlockedFromPresent
+    );
+    if (invalidPresents.length > 0) {
+      const names = invalidPresents.map((m) => m.full_name).join(", ");
+      const msg = `Cannot mark present for ${names} (${invalidPresents[0].blockReason}). Please change to Absent before saving.`;
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -396,10 +520,16 @@ const CheckInModal = ({
         records: recordsPayload,
       });
 
+      toast.success(
+        `Attendance recorded successfully for ${recordsPayload.length} member(s)!`
+      );
       onSuccess();
       onClose();
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to save attendance.");
+      const errMsg =
+        err.response?.data?.message || "Failed to save attendance.";
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setSaving(false);
     }
@@ -408,7 +538,10 @@ const CheckInModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="bulk-modal-overlay" onClick={onClose}>
+    <div
+      className="bulk-modal-overlay"
+      onClick={saving ? undefined : onClose}
+    >
       <div
         className="bulk-modal-container"
         onClick={(e) => e.stopPropagation()}
@@ -423,7 +556,12 @@ const CheckInModal = ({
               </span>
             )}
           </div>
-          <button className="bulk-close-btn" onClick={onClose} title="Close">
+          <button
+            className="bulk-close-btn"
+            onClick={onClose}
+            disabled={saving}
+            title="Close"
+          >
             ✕
           </button>
         </div>
@@ -456,6 +594,10 @@ const CheckInModal = ({
                   onChange={(val) => {
                     const dateStr =
                       typeof val === "string" ? val : val?.startDate || "";
+                    if (dateStr > getTodayDateString()) {
+                      toast.error("Attendance date cannot be in the future");
+                      return;
+                    }
                     setAttendanceDate(dateStr);
                   }}
                   asString={true}
@@ -475,7 +617,7 @@ const CheckInModal = ({
               className="bulk-preset-btn present-all"
               onClick={handleMarkAllPresent}
               disabled={!selectedBranch || members.length === 0 || saving}
-              title="Mark all as Present with check-in time"
+              title="Mark all eligible active members as Present"
             >
               <i className="fa-solid fa-check"></i> All Present
             </button>
@@ -489,8 +631,10 @@ const CheckInModal = ({
               <i className="fa-solid fa-xmark"></i> All Absent
             </button>
             <div
-              className={`bulk-tooltip-wrapper ${selectedIds.size === 0 ? "has-tooltip" : ""}`}
-              data-tooltip="Just select the members to sync the time"
+              className={`bulk-tooltip-wrapper ${
+                selectedIds.size === 0 ? "has-tooltip" : ""
+              }`}
+              data-tooltip="Select members to sync time"
               title={
                 selectedIds.size === 0
                   ? "Just select the members to sync the time"
@@ -498,7 +642,8 @@ const CheckInModal = ({
               }
               onClick={
                 selectedIds.size === 0
-                  ? () => triggerNotice("Just select the members to sync the time")
+                  ? () =>
+                      triggerNotice("Just select the members to sync the time")
                   : undefined
               }
             >
@@ -507,7 +652,9 @@ const CheckInModal = ({
                 className={`bulk-preset-btn sync-time ${
                   selectedIds.size === 0 ? "disabled" : ""
                 }`}
-                onClick={selectedIds.size > 0 ? handleSyncSelectedTime : undefined}
+                onClick={
+                  selectedIds.size > 0 ? handleSyncSelectedTime : undefined
+                }
                 disabled={!selectedBranch || saving || selectedIds.size === 0}
               >
                 <i className="fa-regular fa-clock"></i> Sync Time
@@ -529,6 +676,7 @@ const CheckInModal = ({
                   type="button"
                   className="bulk-selection-btn present"
                   onClick={() => handleBulkMarkSelected(1)}
+                  disabled={saving}
                 >
                   <i className="fa-solid fa-check"></i> Mark Present
                 </button>
@@ -536,6 +684,7 @@ const CheckInModal = ({
                   type="button"
                   className="bulk-selection-btn absent"
                   onClick={() => handleBulkMarkSelected(0)}
+                  disabled={saving}
                 >
                   <i className="fa-solid fa-xmark"></i> Mark Absent
                 </button>
@@ -543,6 +692,7 @@ const CheckInModal = ({
                   type="button"
                   className="bulk-selection-btn sync-time-btn"
                   onClick={handleSyncSelectedTime}
+                  disabled={saving}
                   title="Sync check-in time to current time for selected"
                 >
                   <i className="fa-regular fa-clock"></i> Sync Time
@@ -551,6 +701,7 @@ const CheckInModal = ({
                   type="button"
                   className="bulk-selection-btn clear"
                   onClick={() => setSelectedIds(new Set())}
+                  disabled={saving}
                 >
                   Deselect
                 </button>
@@ -562,11 +713,22 @@ const CheckInModal = ({
                   ref={searchInputRef}
                   type="text"
                   className="bulk-search-field"
-                  placeholder="Search name or phone... (Press Enter to mark)"
+                  placeholder="Search name, phone, or email... (Press Enter to mark)"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
+                  disabled={saving}
                 />
+                {search && (
+                  <button
+                    type="button"
+                    className="bulk-search-clear-btn"
+                    onClick={() => setSearch("")}
+                    title="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
                 <span className="bulk-search-hint">↵ Enter to Mark</span>
               </div>
             )}
@@ -574,8 +736,11 @@ const CheckInModal = ({
             <div className="bulk-tabs">
               <button
                 type="button"
-                className={`bulk-tab-btn ${filterTab === "all" ? "active" : ""}`}
+                className={`bulk-tab-btn ${
+                  filterTab === "all" ? "active" : ""
+                }`}
                 onClick={() => setFilterTab("all")}
+                disabled={saving}
               >
                 All <span className="bulk-tab-badge">{members.length}</span>
               </button>
@@ -585,6 +750,7 @@ const CheckInModal = ({
                   filterTab === "present" ? "active" : ""
                 }`}
                 onClick={() => setFilterTab("present")}
+                disabled={saving}
               >
                 Present <span className="bulk-tab-badge">{presentCount}</span>
               </button>
@@ -594,6 +760,7 @@ const CheckInModal = ({
                   filterTab === "absent" ? "active" : ""
                 }`}
                 onClick={() => setFilterTab("absent")}
+                disabled={saving}
               >
                 Absent <span className="bulk-tab-badge">{absentCount}</span>
               </button>
@@ -641,6 +808,7 @@ const CheckInModal = ({
                       className="bulk-cb"
                       checked={allFilteredSelected}
                       onChange={toggleSelectAllFiltered}
+                      disabled={saving}
                       title="Select / deselect all visible"
                     />
                   </th>
@@ -669,6 +837,7 @@ const CheckInModal = ({
                           className="bulk-cb"
                           checked={isChecked}
                           onChange={() => toggleSelectMember(m.id)}
+                          disabled={saving}
                         />
                       </td>
                       <td>
@@ -685,14 +854,32 @@ const CheckInModal = ({
                               ? m.full_name.charAt(0).toUpperCase()
                               : "?"}
                           </div>
-                          <span className="bulk-name-text" title={m.full_name}>
-                            {m.full_name}
-                          </span>
-                          {m.phone && (
-                            <span className="bulk-phone-muted">
-                              • {m.phone}
-                            </span>
-                          )}
+                          <div className="bulk-name-wrapper">
+                            <div className="bulk-name-line">
+                              <span
+                                className="bulk-name-text"
+                                title={m.full_name}
+                              >
+                                {m.full_name}
+                              </span>
+                              {m.isBlockedFromPresent && (
+                                <span
+                                  className={`bulk-pill-tag ${m.blockReason
+                                    .toLowerCase()
+                                    .replace(/\s+/g, "-")}`}
+                                  title={`Cannot mark Present: ${m.blockReason}`}
+                                >
+                                  {m.blockReason}
+                                </span>
+                              )}
+                            </div>
+                            {m.phone && (
+                              <span className="bulk-phone-muted">
+                                {m.phone}
+                                {m.plan_name ? ` · ${m.plan_name}` : ""}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td>
@@ -701,9 +888,14 @@ const CheckInModal = ({
                             type="button"
                             className={`bulk-pill-btn present ${
                               isPresent ? "active" : ""
-                            }`}
+                            } ${m.isBlockedFromPresent ? "blocked" : ""}`}
                             onClick={() => handleStatusChange(m.id, 1)}
-                            title="Mark Present"
+                            disabled={m.isBlockedFromPresent || saving}
+                            title={
+                              m.isBlockedFromPresent
+                                ? `Cannot mark Present: ${m.blockReason}`
+                                : "Mark Present"
+                            }
                           >
                             Present
                           </button>
@@ -713,6 +905,7 @@ const CheckInModal = ({
                               !isPresent ? "active" : ""
                             }`}
                             onClick={() => handleStatusChange(m.id, 0)}
+                            disabled={saving}
                             title="Mark Absent"
                           >
                             Absent
@@ -728,7 +921,9 @@ const CheckInModal = ({
                             handleCheckInChange(m.id, e.target.value)
                           }
                           disabled={!isPresent || saving}
-                          title={isPresent ? "Check-in time" : "Disabled (Absent)"}
+                          title={
+                            isPresent ? "Check-in time" : "Disabled (Absent)"
+                          }
                         />
                       </td>
                       <td>
@@ -740,7 +935,9 @@ const CheckInModal = ({
                             handleCheckOutChange(m.id, e.target.value)
                           }
                           disabled={!isPresent || saving}
-                          title={isPresent ? "Check-out time" : "Disabled (Absent)"}
+                          title={
+                            isPresent ? "Check-out time" : "Disabled (Absent)"
+                          }
                         />
                       </td>
                       <td style={{ textAlign: "center" }}>
@@ -748,7 +945,12 @@ const CheckInModal = ({
                           type="button"
                           className="bulk-quick-flip-btn"
                           onClick={() => handleToggleSingle(m.id)}
-                          title="Toggle Present / Absent"
+                          disabled={saving}
+                          title={
+                            m.isBlockedFromPresent && !isPresent
+                              ? `Cannot mark Present: ${m.blockReason}`
+                              : "Toggle Present / Absent"
+                          }
                         >
                           <i className="fa-solid fa-repeat"></i>
                         </button>

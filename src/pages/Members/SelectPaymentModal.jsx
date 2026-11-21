@@ -1,32 +1,60 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../api/axios';
 import DatePicker from '../../components/ui/DatePicker';
+import ReceiptModal from '../../components/ReceiptModal';
+import useEscapeKey from '../../hooks/useEscapeKey';
+import {
+  toLocalDateStr,
+  getNextDayStr,
+  formatDisplayDate,
+  getExpiryDiffDays,
+  calculatePlanEndDate
+} from '../../utils/dateUtils';
+import { validateMoneyAmount } from '../../utils/validation';
 import '../Gyms/CreateGym.css';
+import './SelectPaymentModal.css';
 
-const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, onClose, onSuccess }) => {
+const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, activeExpiryDate, activeMembershipStatus, onClose, onSuccess }) => {
+  useEscapeKey(onClose, isOpen);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [receiptData, setReceiptData] = useState(null);
   
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [paymentMode, setPaymentMode] = useState('cash');
   const [paymentRef, setPaymentRef] = useState('');
   const [amount, setAmount] = useState('');
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(toLocalDateStr(new Date()));
+  const [startDatePreset, setStartDatePreset] = useState('continuous');
   const [notes, setNotes] = useState('');
+
+  const todayStr = toLocalDateStr(new Date());
+  const continuousStartStr = activeExpiryDate ? getNextDayStr(activeExpiryDate) : todayStr;
+  const diffDays = activeExpiryDate ? getExpiryDiffDays(activeExpiryDate) : 0;
+  const isExpired = diffDays > 0;
 
   useEffect(() => {
     if (isOpen) {
+      setReceiptData(null);
       fetchPlans();
-      // Reset form or pre-fill with activePlanId
       setPaymentMode('cash');
       setPaymentRef('');
       
       if (activeExpiryDate) {
-        // If renewing, start date should default to current expiry date
-        setStartDate(new Date(activeExpiryDate).toISOString().split('T')[0]);
+        // If expired, default to today
+        if (diffDays > 0) {
+          setStartDate(todayStr);
+          setStartDatePreset('today');
+        } else {
+          // If not yet expired, continuous renewal from next day
+          const nextDay = getNextDayStr(activeExpiryDate);
+          setStartDate(nextDay);
+          setStartDatePreset('continuous');
+        }
       } else {
-        setStartDate(new Date().toISOString().split('T')[0]);
+        setStartDate(todayStr);
+        setStartDatePreset('today');
       }
       
       setNotes('');
@@ -62,7 +90,6 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
     const planId = e.target.value;
     setSelectedPlanId(planId);
     
-    // Auto-fill amount based on selected plan
     const selectedPlan = plans.find((p) => p.id === planId);
     if (selectedPlan) {
       setAmount(selectedPlan.price);
@@ -71,16 +98,56 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
     }
   };
 
+  // Calculate projected new expiry date based on selected plan and start date
+  const getProjectedExpiry = () => {
+    if (!startDate || !selectedPlanId) return null;
+    const plan = plans.find((p) => p.id === selectedPlanId);
+    if (!plan || !plan.duration_days) return null;
+
+    const calculatedEndStr = calculatePlanEndDate(startDate, plan.duration_days, plan.name);
+    if (!calculatedEndStr) return null;
+
+    return {
+      displayDate: formatDisplayDate(calculatedEndStr),
+      endDateStr: calculatedEndStr,
+      days: plan.duration_days,
+    };
+  };
+
+  const projectedExpiry = getProjectedExpiry();
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+
     if (!selectedPlanId || !amount) {
       setError('Please select a plan and specify an amount.');
       return;
     }
 
+    const moneyCheck = validateMoneyAmount(amount, { fieldName: 'Payment amount', allowZero: false });
+    if (!moneyCheck.isValid) {
+      setError(moneyCheck.error);
+      return;
+    }
+
+    // Check if trying to start renewal on or before active unexpired plan ends
+    if (activeExpiryDate && !isExpired) {
+      const cleanStartDate = toLocalDateStr(startDate);
+      const cleanActiveExpiry = toLocalDateStr(activeExpiryDate);
+      if (cleanStartDate <= cleanActiveExpiry) {
+        setError(
+          `Renewal start date must be after current active membership expiry (${formatDisplayDate(activeExpiryDate)}). Next valid start date is ${formatDisplayDate(continuousStartStr)}.`
+        );
+        return;
+      }
+    }
+
+    const isRenewal = Boolean(activePlanId || (activeExpiryDate && diffDays <= 0));
+
     try {
       setLoading(true);
-      await api.post('/payments', {
+      const response = await api.post('/payments', {
         memberId,
         planId: selectedPlanId,
         branchId,
@@ -89,10 +156,22 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
         paymentMode,
         paymentRef,
         startDate,
-        notes
+        notes,
+        isRenewal
       });
-      onSuccess();
-      onClose();
+
+      const createdPayment = response.data?.data?.payment;
+      const createdInvoice = response.data?.data?.invoice;
+
+      if (createdInvoice || createdPayment) {
+        setReceiptData({
+          invoice: createdInvoice,
+          paymentId: createdPayment?.id,
+        });
+      } else {
+        onSuccess();
+        onClose();
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to process payment');
     } finally {
@@ -100,14 +179,16 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen && !receiptData) return null;
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <>
+      {isOpen && (
+        <div className="side-panel-overlay" onClick={onClose}>
+          <div 
+            className={`side-panel-container ${isOpen ? 'open' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="side-panel-header">
           <div>
             <h2>{activePlanId ? 'Renew Membership' : 'Select Payment'}</h2>
@@ -119,6 +200,30 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
         <div className="side-panel-content">
           <form id="select-payment-form" onSubmit={handleSubmit}>
             {error && <div className="form-error">{error}</div>}
+
+            {activeMembershipStatus === 'on_hold' && (
+              <div className="renewal-alert-banner warning">
+                <div className="alert-icon">⏸️</div>
+                <div className="alert-text">
+                  <strong>Membership Currently on Hold</strong>
+                  <span>This member's fees are currently paused. Processing a payment or renewal will assign the selected plan and update their membership.</span>
+                </div>
+              </div>
+            )}
+
+            {activeExpiryDate && (
+              <div className={`renewal-alert-banner ${isExpired ? 'warning' : 'info'}`}>
+                <div className="alert-icon">{isExpired ? '⚠️' : 'ℹ️'}</div>
+                <div className="alert-text">
+                  <strong>{isExpired ? 'Membership Expired' : 'Active Membership'}</strong>
+                  <span>
+                    {isExpired
+                      ? `Expired on ${formatDisplayDate(activeExpiryDate)} (${diffDays} ${diffDays === 1 ? 'day' : 'days'} ago). Choose whether to continue from the previous expiry or start a fresh term from today.`
+                      : `Current plan expires on ${formatDisplayDate(activeExpiryDate)}. Renewal will automatically continue from the next day.`}
+                  </span>
+                </div>
+              </div>
+            )}
 
             <div className="form-grid">
               <div className="form-group full-width">
@@ -134,21 +239,72 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
               </div>
 
               <div className="form-group full-width">
-                <label>Amount <span>*</span></label>
+                <label>Amount (₹) <span>*</span></label>
                 <input 
                   type="number" 
+                  step="0.01"
+                  min="0.01"
+                  max="10000000"
                   value={amount} 
                   onChange={(e) => setAmount(e.target.value)} 
                   required 
-                  min="0"
                 />
               </div>
 
               <div className="form-group full-width">
                 <label>Start Date <span>*</span></label>
+
+                {activeExpiryDate && (
+                  <div className="start-date-presets-wrapper">
+                    <span className="start-date-presets-label">Choose Renewal Starting Option:</span>
+                    <div className="start-date-presets-grid">
+                      <button
+                        type="button"
+                        className={`preset-btn ${startDatePreset === 'continuous' ? 'active' : ''}`}
+                        onClick={() => {
+                          setStartDate(continuousStartStr);
+                          setStartDatePreset('continuous');
+                        }}
+                      >
+                        <div className="preset-btn-title">
+                          <i className="fa-solid fa-link" style={{ fontSize: '11px' }}></i>
+                          Continue from Expiry
+                        </div>
+                        <div className="preset-btn-subtitle">
+                          {formatDisplayDate(continuousStartStr)} ({isExpired ? 'covers gap days' : 'no gap'})
+                        </div>
+                      </button>
+
+                      {isExpired && (
+                        <button
+                          type="button"
+                          className={`preset-btn ${startDatePreset === 'today' ? 'active' : ''}`}
+                          onClick={() => {
+                            setStartDate(todayStr);
+                            setStartDatePreset('today');
+                          }}
+                        >
+                          <div className="preset-btn-title">
+                            <i className="fa-regular fa-calendar-check" style={{ fontSize: '11px' }}></i>
+                            Start from Today
+                          </div>
+                          <div className="preset-btn-subtitle">
+                            {formatDisplayDate(todayStr)} (fresh start)
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <DatePicker
                   value={startDate}
-                  onChange={(val) => setStartDate(val)}
+                  onChange={(val) => {
+                    setStartDate(val);
+                    if (val === continuousStartStr) setStartDatePreset('continuous');
+                    else if (val === todayStr) setStartDatePreset('today');
+                    else setStartDatePreset('custom');
+                  }}
                   allowRange={false}
                   allowClear={false}
                   asString={true}
@@ -156,6 +312,15 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
                   displayFormat="DD-MM-YYYY"
                   placeholder="dd-mm-yyyy"
                 />
+
+                {projectedExpiry && (
+                  <div className="new-expiry-preview">
+                    <span className="preview-label">Projected Expiry Date:</span>
+                    <span className="preview-val">
+                      <strong>{projectedExpiry.displayDate}</strong> ({projectedExpiry.days} days)
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="form-group full-width">
@@ -165,6 +330,7 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
                   <option value="card">Card</option>
                   <option value="upi">UPI</option>
                   <option value="bank_transfer">Bank Transfer</option>
+                  <option value="on_hold">Hold Fees / Pay Later</option>
                 </select>
               </div>
 
@@ -202,6 +368,19 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
         </div>
       </div>
     </div>
+    )}
+
+    <ReceiptModal
+      isOpen={Boolean(receiptData)}
+      invoice={receiptData?.invoice}
+      paymentId={receiptData?.paymentId}
+      onClose={() => {
+        setReceiptData(null);
+        onSuccess();
+        onClose();
+      }}
+    />
+  </>
   );
 };
 

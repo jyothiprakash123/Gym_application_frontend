@@ -1,11 +1,16 @@
 import { useState, useEffect, useContext, useRef } from "react";
+import toast from "react-hot-toast";
 import api from "../api/axios";
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check } from "lucide-react";
+import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check, RotateCw, Lock, Sliders, Building, Building2, CreditCard, UserCog } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
+import { usePermissions } from "../context/PermissionContext";
+import defaultSidebarConfig from "../config/sidebar.json";
+import placeholderItems from "../config/placeholderItems.json";
+import useEscapeKey from "../hooks/useEscapeKey";
 import "./Layout.css";
 
 const Layout = () => {
@@ -13,14 +18,47 @@ const Layout = () => {
   const location = useLocation();
 
   const { user, logout, setUser } = useContext(AuthContext);
-  const { selectedGym, setSelectedGym, selectedBranch, setSelectedBranch, theme, setTheme } = useContext(AppContext);
+  const { isModuleEnabled, hasPermission } = usePermissions();
+  const {
+    selectedGym,
+    setSelectedGym,
+    selectedBranch,
+    setSelectedBranch,
+    gyms,
+    branches,
+    isGymFixed,
+    isBranchFixed,
+    theme,
+    setTheme,
+    masterConfigs
+  } = useContext(AppContext);
 
-  const [gyms, setGyms] = useState([]);
-  const [branches, setBranches] = useState([]);
+  // Beta features visibility (controlled by system-admin in settings)
+  const [showBetaFeatures, setShowBetaFeatures] = useState(() => {
+    try {
+      return localStorage.getItem("fitzone_show_beta") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const handleBetaSync = () => {
+      try {
+        setShowBetaFeatures(localStorage.getItem("fitzone_show_beta") === "true");
+      } catch { }
+    };
+    window.addEventListener("fitzone-beta-toggle", handleBetaSync);
+    window.addEventListener("storage", handleBetaSync);
+    return () => {
+      window.removeEventListener("fitzone-beta-toggle", handleBetaSync);
+      window.removeEventListener("storage", handleBetaSync);
+    };
+  }, []);
 
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
-      if (typeof window !== "undefined" && window.innerWidth <= 768) {
+      if (typeof window !== "undefined" && window.innerWidth <= 1024) {
         return false;
       }
       const saved = localStorage.getItem("fitzone_sidebar_open");
@@ -30,18 +68,24 @@ const Layout = () => {
     }
   });
 
-  // Automatically close sidebar on mobile when navigating
+  // Automatically close sidebar on mobile/tablet when navigating
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
       setSidebarOpen(false);
     }
   }, [location.pathname]);
+
+  // Close drawer on Escape key when open on mobile/tablet
+  useEscapeKey(
+    () => setSidebarOpen(false),
+    sidebarOpen && typeof window !== "undefined" && window.innerWidth <= 1024
+  );
 
   const toggleSidebar = () => {
     setSidebarOpen(prev => {
       const next = !prev;
       try {
-        if (typeof window !== "undefined" && window.innerWidth > 768) {
+        if (typeof window !== "undefined" && window.innerWidth > 1024) {
           localStorage.setItem("fitzone_sidebar_open", String(next));
         }
       } catch { }
@@ -67,11 +111,32 @@ const Layout = () => {
     };
 
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
     };
   }, []);
   const [notifications, setNotifications] = useState([]);
+  const [isRefreshingNotifs, setIsRefreshingNotifs] = useState(false);
+
+  const handleRefreshNotifications = async () => {
+    try {
+      setIsRefreshingNotifs(true);
+      const res = await api.post('/notifications/refresh', { gymId: selectedGym || null, limit: 100 });
+      setNotifications(res.data.data.notifications || []);
+    } catch (err) {
+      console.error("Failed to refresh notifications", err);
+      try {
+        const fallbackRes = await api.get(`/notifications?limit=100${selectedGym ? `&gymId=${selectedGym}` : ''}`);
+        setNotifications(fallbackRes.data.data.notifications || []);
+      } catch (fallbackErr) {
+        console.error("Fallback notification fetch failed", fallbackErr);
+      }
+    } finally {
+      setIsRefreshingNotifs(false);
+    }
+  };
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isQuickAddModalOpen, setIsQuickAddModalOpen] = useState(false);
@@ -96,50 +161,27 @@ const Layout = () => {
   }, [isProfileModalOpen, user]);
 
   const [roles, setRoles] = useState([]);
-  const [sidebarConfig, setSidebarConfig] = useState([]);
+  const [sidebarConfig, setSidebarConfig] = useState(defaultSidebarConfig);
 
   useEffect(() => {
-    // Fetch sidebar from backend
+    // Fetch sidebar from backend (filtered by role and module config)
     api.get('/settings/sidebar')
-      .then(res => setSidebarConfig(res.data.data.menu_items))
-      .catch(err => console.error("Failed to fetch sidebar", err));
+      .then(res => {
+        const items = res.data?.data?.menu_items;
+        if (items && Array.isArray(items) && items.length > 0) {
+          const clientItems = items.filter(i => !i.is_placeholder);
+          if (clientItems.length > 0) {
+            setSidebarConfig(clientItems);
+          }
+        }
+      })
+      .catch(err => console.error("Failed to fetch sidebar, using sidebar.json", err));
 
     // Fetch notifications
-    api.get('/notifications')
+    api.get('/notifications?limit=100')
       .then(res => setNotifications(res.data.data.notifications || []))
       .catch(err => console.error("Failed to fetch notifications", err));
-
-    // Fetch gyms (up to 100 for the dropdown)
-    api.get('/gyms?limit=100')
-      .then(res => {
-        const activeGyms = (res.data.data.gyms || []).filter(g => g.is_active);
-        setGyms(activeGyms);
-      })
-      .catch(err => console.error("Failed to fetch gyms", err));
   }, []);
-
-  useEffect(() => {
-    if (user && user.role?.name !== "system-admin" && gyms.length > 0) {
-      const userGym = gyms.find(g => g.id === user.gym_id) || gyms[0];
-      if (userGym && selectedGym !== userGym.id) {
-        setSelectedGym(userGym.id);
-      }
-    }
-  }, [user, gyms, selectedGym]);
-
-  useEffect(() => {
-    if (selectedGym) {
-      api.get(`/branches?gymId=${selectedGym}&limit=100`)
-        .then(res => {
-          const activeBranches = (res.data.data.branches || []).filter(b => b.is_active);
-          setBranches(activeBranches);
-        })
-        .catch(err => console.error("Failed to fetch branches", err));
-    } else {
-      setBranches([]);
-      setSelectedBranch("");
-    }
-  }, [selectedGym]);
 
   const handleMarkAsRead = async (id) => {
     try {
@@ -205,27 +247,133 @@ const Layout = () => {
     logout();
   };
 
-  // Filter sidebar items based on subscription level and required role
-  const filteredSidebar = sidebarConfig.reduce((acc, item) => {
-    const isSystemAdmin = user?.role?.name === "system-admin";
+  // Route to required roles mapping
+  const ROUTE_REQUIRED_ROLES = {
+    "/dashboard": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
+    "/gyms": ["system-admin", "super-admin"],
+    "/branches": ["system-admin", "super-admin"],
+    "/members": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
+    "/staff": ["system-admin", "super-admin", "admin"],
+    "/leads-crm": ["system-admin", "super-admin", "admin", "front-desk"],
+    "/attendance": ["system-admin", "super-admin", "admin", "front-desk", "trainer"],
+    "/membership-plans": ["system-admin", "super-admin", "admin"],
+    "/payments": ["system-admin", "super-admin", "admin", "front-desk", "accountant"],
+    "/expenses": ["system-admin", "super-admin", "admin", "accountant"],
+    "/settings": ["system-admin", "super-admin"],
+    "/notifications": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
+    "/users": ["system-admin"],
+    "/billing-plans": ["system-admin"]
+  };
 
-    // If item requires a specific role (e.g. system-admin), enforce it unless user has that role
-    if (item.required_role && item.required_role !== user?.role?.name && !isSystemAdmin) {
+  // Route to permission matrix key mapping
+  const ROUTE_PERMISSIONS = {
+    "/members": "members:view",
+    "/staff": "staff:view",
+    "/leads-crm": "leads:view",
+    "/attendance": "attendance:view",
+    "/membership-plans": "plans:view",
+    "/payments": "payments:view",
+    "/expenses": "expenses:view",
+    "/settings": "settings:general"
+  };
+
+  // Filter sidebar items based on subscription level, required role, and master settings
+  const rawRole = user?.role?.name || user?.role_name || user?.roleName || user?.role || "";
+  const userRoleName = String(rawRole).toLowerCase().trim().replace(/[\s_]+/g, "-");
+  const isSystemAdmin = userRoleName === "system-admin";
+
+  const filteredSidebar = sidebarConfig.reduce((acc, rawItem) => {
+    let item = { ...rawItem };
+
+    // Exclude placeholder items from client build
+    if (item.is_placeholder || item.is_beta) {
+      return acc;
+    }
+
+    if (item.type !== "heading") {
+      // 1. Role-based check (supports required_roles array, required_role string, or route mapping)
+      const allowedRoles = item.required_roles || (item.path ? ROUTE_REQUIRED_ROLES[item.path] : null);
+      if (allowedRoles && Array.isArray(allowedRoles) && !isSystemAdmin) {
+        const normalizedAllowed = allowedRoles.map((r) =>
+          String(r).toLowerCase().trim().replace(/[\s_]+/g, "-")
+        );
+        if (!normalizedAllowed.includes(userRoleName)) {
+          return acc;
+        }
+      } else if (item.required_role && !isSystemAdmin) {
+        const normalizedRequired = String(item.required_role).toLowerCase().trim().replace(/[\s_]+/g, "-");
+        if (normalizedRequired !== userRoleName) {
+          return acc;
+        }
+      }
+
+      // 2. Granular permission check from permission matrix
+      const permKey = item.path ? ROUTE_PERMISSIONS[item.path] : null;
+      if (permKey && !isSystemAdmin && typeof hasPermission === "function" && !hasPermission(permKey)) {
+        return acc;
+      }
+    }
+
+    // Rename "System Administration" heading to "Masters" for System Admin
+    if (item.type === "heading" && (item.text === "System Administration" || item.text === "Masters")) {
+      if (!isSystemAdmin) return acc;
+      acc.push({ ...item, text: "Masters" });
+      acc.push({
+        id: "master-settings-link",
+        type: "link",
+        path: "/settings?tab=masters",
+        icon: "Sliders",
+        text: "Master Settings",
+        plan: "Starter",
+        required_role: "system-admin"
+      });
       return acc;
     }
 
     if (item.type === "heading") {
       acc.push(item);
     } else {
-      const itemLevel = planLevels[item.plan] || 1;
+      // Check if module is disabled by admin settings
+      if (item.path && !isModuleEnabled(item.path)) {
+        return acc;
+      }
 
-      // ONLY system-admin bypasses plan restrictions. All other roles follow gym's subscription level
-      if (isSystemAdmin || itemLevel <= subscription_type) {
+      const itemLevel = planLevels[item.plan] || 1;
+      const isPlanFilterActive = masterConfigs?.plan_sidebar_visibility !== false;
+
+      // 1. Plan-Based Sidebar Visibility:
+      // When enabled: only modules with itemLevel <= subscription_type (or system-admin) are shown.
+      // When disabled: plan restrictions are bypassed and all modules are shown!
+      if (!isPlanFilterActive || isSystemAdmin || itemLevel <= subscription_type) {
         acc.push(item);
       }
     }
     return acc;
   }, []);
+
+  // Ensure Masters section is present for System Admin even if not in backend sidebarConfig
+  if (isSystemAdmin && !filteredSidebar.some(i => i.text === "Masters")) {
+    filteredSidebar.push(
+      { type: "heading", text: "Masters" },
+      { id: "master-settings-link", type: "link", path: "/settings?tab=masters", icon: "Sliders", text: "Master Settings", required_role: "system-admin" },
+      { id: "master-gyms-link", type: "link", path: "/gyms", icon: "Building", text: "Gyms", required_role: "system-admin" },
+      { id: "master-branches-link", type: "link", path: "/branches", icon: "Building2", text: "Branches", required_role: "system-admin" },
+      { id: "master-users-link", type: "link", path: "/users", icon: "UserCog", text: "Manage Users", required_role: "system-admin" },
+      { id: "master-billing-link", type: "link", path: "/billing-plans", icon: "CreditCard", text: "Billing Plans", required_role: "system-admin" }
+    );
+  }
+
+  // Reveal Beta Features to System Admin when toggled on
+  if (isSystemAdmin && showBetaFeatures) {
+    filteredSidebar.push({ type: "heading", text: "Beta Features", id: "heading-beta" });
+    placeholderItems.forEach((p) => {
+      filteredSidebar.push({
+        ...p,
+        is_beta_revealed: true,
+        required_role: "system-admin"
+      });
+    });
+  }
 
   // Prune headings with no visible links under them
   const visibleSidebar = [];
@@ -305,14 +453,20 @@ const Layout = () => {
                 );
               }
 
+              const isTabMasters = location.pathname === "/settings" && (location.search.includes("tab=masters") || location.search.includes("section=masters"));
+              const isItemActive = item.path === "/settings?tab=masters"
+                ? isTabMasters
+                : item.path === "/settings"
+                  ? (location.pathname === "/settings" && !isTabMasters)
+                  : (location.pathname === item.path || (location.pathname.startsWith(item.path + '/') && item.path !== '/'));
+
               return (
                 <button
                   key={index}
-                  className={`nav-item ${location.pathname === item.path || location.pathname.startsWith(item.path + '/') ? "active" : ""
-                    }`}
+                  className={`nav-item ${isItemActive ? "active" : ""}`}
                   onClick={() => {
                     navigate(item.path);
-                    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+                    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
                       setSidebarOpen(false);
                     }
                   }}
@@ -320,9 +474,16 @@ const Layout = () => {
                 >
                   {item.icon && (() => {
                     const IconComponent = Icons[item.icon] || Icons.Circle;
-                    return <span className="nav-icon"><IconComponent size={16} strokeWidth={2} /></span>;
+                    return (
+                      <span className="nav-icon">
+                        <IconComponent size={18} strokeWidth={isItemActive ? 2.2 : 1.8} />
+                      </span>
+                    );
                   })()}
                   <span className="nav-text">{item.text}</span>
+                  {(item.is_beta || item.is_beta_revealed) && sidebarOpen && (
+                    <span className="nav-beta-badge">BETA</span>
+                  )}
                 </button>
               );
             })}
@@ -372,23 +533,31 @@ const Layout = () => {
           </div>
 
           <div className="topbar-filters">
-            <Select
-              className="topbar-select-item gym-select"
-              classNamePrefix="react-select"
-              options={
-                user?.role?.name === "system-admin"
-                  ? [{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]
-                  : gyms.map(gym => ({ value: gym.id, label: gym.name }))
-              }
-              value={{
+            {(() => {
+              const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
+              const isSysAdmin = userRoleName === "system-admin";
+              const gymOptions = isSysAdmin
+                ? [{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]
+                : gyms.map(gym => ({ value: gym.id, label: gym.name }));
+              const selectedGymObj = {
                 value: selectedGym,
-                label: gyms.find(g => g.id === selectedGym)?.name || (user?.role?.name === "system-admin" ? "All Gyms" : gyms[0]?.name || "Select Gym")
-              }}
-              onChange={(selectedOption) => {
-                setSelectedGym(selectedOption?.value || "");
-                setSelectedBranch(""); // Reset branch when gym changes
-              }}
-              isDisabled={user?.role?.name !== "system-admin" && gyms.length <= 1}
+                label:
+                  gyms.find(g => g.id === selectedGym)?.name ||
+                  user?.gym_name ||
+                  (isSysAdmin ? "All Gyms" : gyms[0]?.name || "Select Gym")
+              };
+
+              return (
+                <Select
+                  className="topbar-select-item gym-select"
+                  classNamePrefix="react-select"
+                  options={gymOptions}
+                  value={selectedGymObj}
+                  onChange={(selectedOption) => {
+                    setSelectedGym(selectedOption?.value || "");
+                    setSelectedBranch(""); // Reset branch when gym changes
+                  }}
+                  isDisabled={isGymFixed || (!isSysAdmin && gyms.length <= 1)}
               styles={{
                 control: (base, state) => ({
                   ...base,
@@ -400,9 +569,9 @@ const Layout = () => {
                   backgroundColor: 'var(--bg-surface)',
                   fontSize: '12px',
                   width: '100%',
-                  cursor: 'pointer',
+                  cursor: state.isDisabled ? 'not-allowed' : 'pointer',
                   '&:hover': {
-                    borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)'
+                    borderColor: state.isDisabled ? 'var(--border-subtle)' : (state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)')
                   }
                 }),
                 valueContainer: (base) => ({
@@ -464,15 +633,51 @@ const Layout = () => {
               isSearchable={true}
               placeholder="Select Gym"
             />
+              );
+            })()}
 
-            <Select
-              className="topbar-select-item branch-select"
-              classNamePrefix="react-select"
-              options={[{ value: "", label: "All Branches" }, ...branches.map(branch => ({ value: branch.id, label: branch.name }))]}
-              value={{ value: selectedBranch, label: branches.find(b => b.id === selectedBranch)?.name || "All Branches" }}
-              onChange={(selectedOption) => setSelectedBranch(selectedOption.value)}
-              isDisabled={!selectedGym}
-              styles={{
+            {(() => {
+              const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
+              const isSysAdmin = userRoleName === "system-admin";
+              const isSupAdmin = userRoleName === "super-admin";
+              const isBranchLocked = isBranchFixed;
+              const allowAllBranches =
+                isSysAdmin || (!isBranchLocked && branches.length > 1);
+
+              const branchOptions = allowAllBranches
+                ? [
+                    { value: "", label: "All Branches" },
+                    ...branches.map(branch => ({
+                      value: branch.id,
+                      label:
+                        isSysAdmin && !selectedGym && branch.gym_name
+                          ? `${branch.name} (${branch.gym_name})`
+                          : branch.name
+                    }))
+                  ]
+                : branches.map(branch => ({ value: branch.id, label: branch.name }));
+
+              const selectedBranchObj =
+                allowAllBranches && !selectedBranch
+                  ? { value: "", label: "All Branches" }
+                  : {
+                      value: selectedBranch,
+                      label:
+                        branches.find(b => b.id === selectedBranch)?.name ||
+                        user?.branch_name ||
+                        branches[0]?.name ||
+                        "Select Branch"
+                    };
+
+              return (
+                <Select
+                  className="topbar-select-item branch-select"
+                  classNamePrefix="react-select"
+                  options={branchOptions}
+                  value={selectedBranchObj}
+                  onChange={(selectedOption) => setSelectedBranch(selectedOption?.value || "")}
+                  isDisabled={isBranchLocked || (!isSysAdmin && branches.length <= 1)}
+                  styles={{
                 control: (base, state) => ({
                   ...base,
                   minHeight: '30px',
@@ -547,12 +752,16 @@ const Layout = () => {
               isSearchable={true}
               placeholder="Select Branch"
             />
+          );
+        })()}
           </div>
 
           <div className="topbar-right">
-            <button className="icon-btn" title="Quick Add" onClick={() => setIsQuickAddModalOpen(true)}>
-              <i className="fa-solid fa-plus"></i>
-            </button>
+            {masterConfigs?.quick_navigation !== false && (
+              <button className="icon-btn" title="Quick Navigation" onClick={() => setIsQuickAddModalOpen(true)}>
+                <i className="fa-solid fa-plus"></i>
+              </button>
+            )}
 
             <div className="profile-dropdown-container" ref={notificationMenuRef}>
               <button
@@ -560,9 +769,15 @@ const Layout = () => {
                 className="icon-btn"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setIsNotificationMenuOpen(prev => !prev);
+                  const willOpen = !isNotificationMenuOpen;
+                  setIsNotificationMenuOpen(willOpen);
                   setProfileMenuOpen(false);
                   setIsThemeFlyoutOpen(false);
+                  if (willOpen) {
+                    api.get(`/notifications?limit=100${selectedGym ? `&gymId=${selectedGym}` : ''}`)
+                      .then(res => setNotifications(res.data.data.notifications || []))
+                      .catch(err => console.error("Failed to fetch notifications", err));
+                  }
                 }}
               >
                 <i className="fa-solid fa-bell"></i>
@@ -573,7 +788,25 @@ const Layout = () => {
               {isNotificationMenuOpen && (
                 <div className="profile-dropdown-menu notification-menu">
                   <div className="notification-header">
-                    <h4>Notifications</h4>
+                    <div className="notification-title-wrap">
+                      <h4>Notifications</h4>
+                      {notifications.length > 0 && (
+                        <span className="notif-count-badge">{notifications.length}</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="notif-refresh-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRefreshNotifications();
+                      }}
+                      title="Refresh expiring memberships (next 5 days)"
+                      disabled={isRefreshingNotifs}
+                      aria-label="Refresh expiring memberships"
+                    >
+                      <RotateCw size={13} className={isRefreshingNotifs ? "spin" : ""} />
+                    </button>
                   </div>
                   <div className="notification-list">
                     {notifications.length === 0 ? (
@@ -583,8 +816,13 @@ const Layout = () => {
                         <div
                           key={n.id}
                           className={`notification-item ${n.status === 'unread' ? 'unread' : ''}`}
+                          title={n.body}
                           onClick={() => {
                             if (n.status === 'unread') handleMarkAsRead(n.id);
+                            if (n.type === 'expiring_membership' || n.member_id) {
+                              navigate('/members');
+                              setIsNotificationMenuOpen(false);
+                            }
                           }}
                         >
                           <div className="notif-title">{n.title}</div>
@@ -685,48 +923,57 @@ const Layout = () => {
                           <span className="theme-label">Light</span>
                         </button>
 
-                        <button
-                          type="button"
-                          className={`theme-option ${theme === 'dark' ? 'selected' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTheme('dark');
-                            setIsThemeFlyoutOpen(false);
-                            setProfileMenuOpen(false);
-                          }}
-                        >
-                          <div className="theme-radio">
-                            <span className={`radio-dot ${theme === 'dark' ? 'checked' : ''}`}></span>
-                          </div>
-                          <div className="theme-preview dark-preview">
-                            <div className="preview-header"></div>
-                            <div className="preview-lines">
-                              <span></span>
-                              <span></span>
-                            </div>
-                          </div>
-                          <span className="theme-label">Dark</span>
-                        </button>
+                        {masterConfigs?.dark_theme !== false ? (
+                          <>
+                            <button
+                              type="button"
+                              className={`theme-option ${theme === 'dark' ? 'selected' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTheme('dark');
+                                setIsThemeFlyoutOpen(false);
+                                setProfileMenuOpen(false);
+                              }}
+                            >
+                              <div className="theme-radio">
+                                <span className={`radio-dot ${theme === 'dark' ? 'checked' : ''}`}></span>
+                              </div>
+                              <div className="theme-preview dark-preview">
+                                <div className="preview-header"></div>
+                                <div className="preview-lines">
+                                  <span></span>
+                                  <span></span>
+                                </div>
+                              </div>
+                              <span className="theme-label">Dark</span>
+                            </button>
 
-                        <button
-                          type="button"
-                          className={`theme-option ${theme === 'system' ? 'selected' : ''}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTheme('system');
-                            setIsThemeFlyoutOpen(false);
-                            setProfileMenuOpen(false);
-                          }}
-                        >
-                          <div className="theme-radio">
-                            <span className={`radio-dot ${theme === 'system' ? 'checked' : ''}`}></span>
+                            <button
+                              type="button"
+                              className={`theme-option ${theme === 'system' ? 'selected' : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTheme('system');
+                                setIsThemeFlyoutOpen(false);
+                                setProfileMenuOpen(false);
+                              }}
+                            >
+                              <div className="theme-radio">
+                                <span className={`radio-dot ${theme === 'system' ? 'checked' : ''}`}></span>
+                              </div>
+                              <div className="theme-preview match-browser-preview">
+                                <div className="split-left"></div>
+                                <div className="split-right"></div>
+                              </div>
+                              <span className="theme-label">Match browser</span>
+                            </button>
+                          </>
+                        ) : (
+                          <div style={{ padding: "8px 12px", fontSize: "11px", color: "#64748b", borderTop: "1px solid var(--border-subtle, #e2e8f0)", marginTop: "4px" }}>
+                            <Lock size={11} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} />
+                            <span>Dark theme disabled by System Admin</span>
                           </div>
-                          <div className="theme-preview match-browser-preview">
-                            <div className="split-left"></div>
-                            <div className="split-right"></div>
-                          </div>
-                          <span className="theme-label">Match browser</span>
-                        </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -876,9 +1123,10 @@ const Layout = () => {
 
                     setUser(updatedUser);
                     setIsProfileModalOpen(false);
+                    toast.success("Profile updated successfully");
                   } catch (error) {
                     console.error("Failed to update profile", error);
-                    alert("Failed to update profile: " + (error.response?.data?.message || "Unknown error"));
+                    toast.error(error.response?.data?.message || "Failed to update profile");
                   } finally {
                     setIsSavingProfile(false);
                   }
@@ -894,25 +1142,31 @@ const Layout = () => {
       {/* QUICK ADD MODAL */}
       {isQuickAddModalOpen && (
         <div className="modal-overlay" onClick={() => setIsQuickAddModalOpen(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px' }}>
-            <div className="modal-header">
+          <div className="modal-content quick-add-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header quick-add-header">
               <div className="modal-header-left">
-                <div className="modal-header-icon">
+                <div className="modal-header-icon quick-add-icon">
                   <i className="fa-solid fa-bolt"></i>
                 </div>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '500', color: 'var(--text-primary)' }}>Quick Add</h3>
+                <h3 className="quick-add-title">Quick Add</h3>
               </div>
               <div className="modal-header-right">
-                <button onClick={() => setIsQuickAddModalOpen(false)}>
+                <button
+                  type="button"
+                  className="quick-add-close"
+                  onClick={() => setIsQuickAddModalOpen(false)}
+                  title="Close"
+                  aria-label="Close"
+                >
                   <i className="fa-solid fa-xmark"></i>
                 </button>
               </div>
             </div>
 
-            <div className="modal-body">
-              <p style={{ color: "var(--text-secondary)", marginBottom: "16px", fontSize: "14px" }}>Add a description or type / for actions</p>
+            <div className="modal-body quick-add-body">
+              <p className="quick-add-desc">Add a description or type / for actions</p>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div className="quick-add-list">
                 {visibleSidebar
                   .filter(item => {
                     const allowedPaths = ['/dashboard', '/gyms', '/branches', '/members', '/staff', '/leads-crm', '/membership-plans', '/payments', '/expenses', '/achievements', '/settings'];
@@ -922,33 +1176,24 @@ const Layout = () => {
                     return (
                       <button
                         key={index}
-                        style={{
-                          width: "100%", textAlign: "left", padding: "10px 12px",
-                          fontSize: "14px", backgroundColor: "transparent", border: "none",
-                          borderRadius: "4px", color: "var(--text-primary)", cursor: "pointer",
-                          display: "flex", alignItems: "center", gap: "10px"
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-subtle)'}
-                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                        type="button"
+                        className="quick-add-item"
                         onClick={() => { setIsQuickAddModalOpen(false); navigate(item.path); }}
                       >
-                        <span style={{ color: "#0052CC", width: "16px", display: "flex", justifyContent: "center" }}>
+                        <span className="quick-add-arrow">
                           <i className="fa-solid fa-arrow-right"></i>
                         </span>
-                        {item.text}
+                        <span className="quick-add-text">{item.text}</span>
                       </button>
                     );
                   })}
               </div>
             </div>
 
-            <div className="modal-footer">
+            <div className="modal-footer quick-add-footer">
               <button
-                style={{
-                  backgroundColor: "#0052CC", color: "white", border: "none",
-                  borderRadius: "3px", padding: "8px 16px", fontSize: "14px",
-                  fontWeight: "500", cursor: "pointer"
-                }}
+                type="button"
+                className="quick-add-close-btn"
                 onClick={() => setIsQuickAddModalOpen(false)}
               >
                 Close

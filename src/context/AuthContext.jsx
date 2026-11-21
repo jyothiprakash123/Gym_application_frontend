@@ -37,6 +37,8 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error("Logout error", error);
     } finally {
+      localStorage.removeItem("selectedGym");
+      localStorage.removeItem("selectedBranch");
       setUser(null);
       window.location.href = "/login";
     }

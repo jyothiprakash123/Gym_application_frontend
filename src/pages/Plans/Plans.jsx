@@ -1,14 +1,17 @@
 import { useEffect, useState, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter } from "lucide-react";
+import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter, Copy } from "lucide-react";
 import "../Members/Members.css";
 
 import CreatePlan from "./CreatePlan";
 import EditPlan from "./EditPlan";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import { formatCurrencyINR } from "../../utils/validation";
 
 const Plans = () => {
   const { user } = useContext(AuthContext);
@@ -38,6 +41,7 @@ const Plans = () => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editPlanId, setEditPlanId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
@@ -123,11 +127,12 @@ const Plans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/plans/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Plan deactivated successfully");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to deactivate plan:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to deactivate plan");
+          toast.error(error.response?.data?.message || "Failed to deactivate plan");
         }
       },
     });
@@ -146,11 +151,12 @@ const Plans = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/plans/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Plan permanently deleted");
           fetchPlans(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete plan:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(error.response?.data?.message || "Failed to delete plan");
+          toast.error(error.response?.data?.message || "Failed to delete plan");
         }
       },
     });
@@ -216,9 +222,10 @@ const Plans = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      toast.success("Plans exported successfully");
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export plans");
+      toast.error("Failed to export plans");
     }
   };
 
@@ -231,9 +238,11 @@ const Plans = () => {
             {totalItems} total plans
           </div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Create plan
-        </button>
+        {userRole !== "front-desk" && (
+          <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
+            <i className="fa-solid fa-plus"></i> Create plan
+          </button>
+        )}
       </div>
 
       <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
@@ -279,6 +288,10 @@ const Plans = () => {
         ) : plans.length === 0 && !loading ? (
           <EmptyState 
             icon="fa-folder-open" 
+            title="No data found"
+            message="Create your first membership plan to get started."
+            buttonText={userRole !== "front-desk" ? "Create Plan" : undefined}
+            onButtonClick={userRole !== "front-desk" ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
             searchQuery={search} 
           />
         ) : (
@@ -297,96 +310,112 @@ const Plans = () => {
                     <SortableHeader label="Price" sortKey="price" />
                     <SortableHeader label="Max Freeze (Days)" sortKey="max_freeze_days" />
                     <SortableHeader label="Status" sortKey="is_active" />
-                    <th>Actions</th>
+                    {userRole !== "front-desk" && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {plans.map((plan, index) => (
-                    <tr key={plan.id}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-amber">
-                            <CreditCard size={16} />
+                  {plans.map((plan, index) => {
+                    const isNearBottom = index >= Math.max(1, plans.length - 3);
+                    return (
+                      <tr key={plan.id}>
+                        <td>{(currentPage - 1) * limit + index + 1}</td>
+                        <td>
+                          <div className="member-cell">
+                            <div className="av av-amber">
+                              <CreditCard size={15} />
+                            </div>
+                            {userRole !== "front-desk" ? (
+                              <button
+                                className="m-name"
+                                onClick={() => setEditPlanId(plan.id)}
+                              >
+                                {plan.name}
+                              </button>
+                            ) : (
+                              <span className="m-name" style={{ cursor: "default", color: "var(--text-primary)" }}>
+                                {plan.name}
+                              </span>
+                            )}
                           </div>
-                          <button
-                            className="m-name"
-                            onClick={() => setEditPlanId(plan.id)}
-                          >
-                            {plan.name}
-                          </button>
-                        </div>
-                      </td>
-                      {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
-                      {(userRole === "system-admin" || userRole === "super-admin") && (
-                        <td>{plan.branch_name || "-"}</td>
-                      )}
-                      <td>
-                        <div className="plan-duration">
-                          <span className="duration-val">{plan.duration_days}</span>
-                          <span className="duration-unit">Days</span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="plan-price">
-                          <span className="price-currency">₹</span>
-                          <span className="price-val">{plan.price}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="freeze-days">{plan.max_freeze_days} days</span>
-                      </td>
-                      <td>
-                        <span className={`badge ${plan.is_active ? "b-active" : "b-inactive"}`}>
-                          {plan.is_active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="row-actions action-menu-container">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditPlanId(plan.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button
-                            className="ra-btn"
-                            title="More"
-                            onClick={() =>
-                              setActiveDropdownId(
-                                activeDropdownId === plan.id ? null : plan.id
-                              )
-                            }
-                          >
-                            <i className="fa-solid fa-ellipsis-vertical"></i>
-                          </button>
-                          {activeDropdownId === plan.id && (
-                            <div className="action-dropdown-menu">
+                        </td>
+                        {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
+                        {(userRole === "system-admin" || userRole === "super-admin") && (
+                          <td>{plan.branch_name || "-"}</td>
+                        )}
+                        <td>
+                          <div className="plan-duration">
+                            <span className="duration-val">{plan.duration_days}</span>
+                            <span className="duration-unit">Days</span>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="plan-price">
+                            <span className="price-val">{formatCurrencyINR(plan.price)}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span className="freeze-days">{plan.max_freeze_days} days</span>
+                        </td>
+                        <td>
+                          <span className={`badge ${plan.is_active ? "b-active" : "b-inactive"}`}>
+                            {plan.is_active ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        {userRole !== "front-desk" && (
+                          <td>
+                            <ActionMenu
+                              isOpen={activeDropdownId === plan.id}
+                              onToggle={() =>
+                                setActiveDropdownId(
+                                  activeDropdownId === plan.id ? null : plan.id
+                                )
+                              }
+                              onClose={() => setActiveDropdownId(null)}
+                              rowIndex={index}
+                              rowCount={plans.length}
+                              onEdit={() => setEditPlanId(plan.id)}
+                            >
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  setDuplicateData(plan);
+                                  setIsCreateOpen(true);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+
                               {plan.is_active && (
-                                <button
-                                  className="dropdown-item"
+                                <ActionMenuItem
+                                  icon={Ban}
                                   onClick={() => {
                                     handleDelete(plan.id);
                                     setActiveDropdownId(null);
                                   }}
                                 >
-                                  <Ban size={16} />
-                                  <span>Deactivate</span>
-                                </button>
+                                  Deactivate
+                                </ActionMenuItem>
                               )}
-                              <button
-                                className="dropdown-item delete"
+
+                              <ActionMenuDivider />
+
+                              <ActionMenuItem
+                                icon={Trash2}
+                                danger
                                 onClick={() => {
                                   handleHardDelete(plan.id);
                                   setActiveDropdownId(null);
                                 }}
                               >
-                                <Trash2 size={16} />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                                Delete
+                              </ActionMenuItem>
+                            </ActionMenu>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -445,8 +474,15 @@ const Plans = () => {
 
       <CreatePlan
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setDuplicateData(null);
+        }}
+        onSuccess={() => {
+          fetchPlans(currentPage, limit, debouncedSearch);
+          setDuplicateData(null);
+        }}
       />
 
       <EditPlan

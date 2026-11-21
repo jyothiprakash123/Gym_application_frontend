@@ -1,9 +1,12 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import { validateMoneyAmount } from "../../utils/validation";
+import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
-const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
+const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
+  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
   const [formData, setFormData] = useState({
@@ -57,21 +60,40 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [formData.gymId, branches]);
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        gymId: "",
-        branchId: "",
-        name: "",
-        description: "",
-        durationDays: "",
-        price: "",
-        maxFreezeDays: "0",
-      });
+      if (initialData) {
+        let gymId = initialData.gym_id || initialData.gymId || "";
+        const branchId = initialData.branch_id || initialData.branchId || "";
+        if (!gymId && branchId && branches.length > 0) {
+          const b = branches.find(item => item.id === branchId);
+          if (b) gymId = b.gym_id;
+        }
+
+        setFormData({
+          gymId: gymId,
+          branchId: branchId,
+          name: initialData.name || "",
+          description: initialData.description || "",
+          durationDays: initialData.duration_days !== undefined && initialData.duration_days !== null ? String(initialData.duration_days) : (initialData.durationDays !== undefined && initialData.durationDays !== null ? String(initialData.durationDays) : ""),
+          price: initialData.price !== undefined && initialData.price !== null ? String(initialData.price) : "",
+          maxFreezeDays: initialData.max_freeze_days !== undefined && initialData.max_freeze_days !== null ? String(initialData.max_freeze_days) : (initialData.maxFreezeDays !== undefined && initialData.maxFreezeDays !== null ? String(initialData.maxFreezeDays) : "0"),
+        });
+      } else {
+        setFormData({
+          gymId: "",
+          branchId: "",
+          name: "",
+          description: "",
+          durationDays: "",
+          price: "",
+          maxFreezeDays: "0",
+        });
+      }
       setError("");
     }
-  }, [isOpen]);
+  }, [isOpen, initialData, branches]);
 
   if (!isOpen) return null;
 
@@ -102,6 +124,18 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
 
     if (!formData.name.trim() || !formData.durationDays || !formData.price) {
       setError("Name, Duration, and Price are required");
+      return;
+    }
+
+    const numDuration = parseInt(formData.durationDays, 10);
+    if (isNaN(numDuration) || numDuration <= 0) {
+      setError("Duration must be at least 1 day");
+      return;
+    }
+
+    const priceCheck = validateMoneyAmount(formData.price, { fieldName: "Plan price", allowZero: true });
+    if (!priceCheck.isValid) {
+      setError(priceCheck.error);
       return;
     }
 
@@ -138,8 +172,8 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
       >
         <div className="side-panel-header">
           <div>
-            <h2>Add Plan</h2>
-            <p>Create a new membership plan</p>
+            <h2>{initialData ? "Duplicate Plan" : "Add Plan"}</h2>
+            <p>{initialData ? "Duplicate an existing membership plan" : "Create a new membership plan"}</p>
           </div>
           <button className="close-panel-btn" onClick={onClose}>✕</button>
         </div>
@@ -214,6 +248,7 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
                   <input
                     type="number"
                     name="durationDays"
+                    min="1"
                     value={formData.durationDays}
                     onChange={handleChange}
                     placeholder="30"
@@ -224,6 +259,8 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
                   <input
                     type="number"
                     step="0.01"
+                    min="0"
+                    max="10000000"
                     name="price"
                     value={formData.price}
                     onChange={handleChange}
@@ -251,7 +288,7 @@ const CreatePlan = ({ isOpen, onClose, onSuccess }) => {
             Close
           </button>
           <button type="submit" form="create-plan-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save"}
+            {loading ? "Saving..." : (initialData ? "Duplicate Plan" : "Save")}
           </button>
         </div>
       </div>

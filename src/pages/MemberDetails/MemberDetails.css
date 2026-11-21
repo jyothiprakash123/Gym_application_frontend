@@ -231,3 +231,277 @@
     gap: 24px;
   }
 }
+
+/* Payment History in Member Details */
+.md-payments-section {
+  padding: 24px;
+  border-top: 1px solid #f3f4f6;
+  background-color: #ffffff;
+}
+
+[data-theme="dark"] .md-payments-section {
+  border-top-color: var(--border-subtle, #2c333a);
+  background-color: var(--bg-surface, #1d2125);
+}
+
+.md-payments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.md-payments-subtitle {
+  color: #6b7280;
+  font-size: 13px;
+  margin: 0;
+}
+
+[data-theme="dark"] .md-payments-subtitle {
+  color: var(--text-secondary, #9fadbc);
+}
+
+.md-total-paid-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 9999px;
+  color: #166534;
+  font-size: 13px;
+}
+
+[data-theme="dark"] .md-total-paid-card {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.3);
+  color: #86efac;
+}
+
+.md-total-label {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.md-total-val {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.md-no-payments {
+  text-align: center;
+  padding: 36px 20px;
+  color: #9ca3af;
+  background: #f9fafb;
+  border-radius: 12px;
+  border: 1px dashed #e5e7eb;
+}
+
+[data-theme="dark"] .md-no-payments {
+  background: var(--bg-subtle, #22272b);
+  border-color: var(--border-subtle, #2c333a);
+  color: var(--text-muted, #738496);
+}
+
+.md-empty-icon {
+  margin-bottom: 8px;
+  opacity: 0.6;
+}
+
+.md-no-payments p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.md-payments-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+[data-theme="dark"] .md-payments-table-wrap {
+  border-color: var(--border-subtle, #2c333a);
+}
+
+.md-payments-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.md-payments-table th {
+  padding: 10px 14px;
+  background: #f8fafc;
+  color: #4b5563;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .md-payments-table th {
+  background: var(--bg-subtle, #22272b);
+  color: var(--text-secondary, #9fadbc);
+  border-bottom-color: var(--border-subtle, #2c333a);
+}
+
+.md-payments-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #f3f4f6;
+  color: #1f2937;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+[data-theme="dark"] .md-payments-table td {
+  border-bottom-color: var(--border-subtle, #2c333a);
+  color: var(--text-primary, #dee4ea);
+}
+
+.md-payments-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.md-payments-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+[data-theme="dark"] .md-payments-table tbody tr:hover {
+  background-color: var(--bg-sidebar-hover, #22272b);
+}
+
+.md-pmt-date {
+  font-weight: 500;
+  color: #111827;
+}
+
+[data-theme="dark"] .md-pmt-date {
+  color: var(--text-primary, #dee4ea);
+}
+
+.md-pmt-validity {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+[data-theme="dark"] .md-pmt-validity {
+  color: var(--text-secondary, #9fadbc);
+}
+
+.md-pmt-amount {
+  color: #047857;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .md-pmt-amount {
+  color: #34d399;
+}
+
+.md-pmt-mode {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f3f4f6;
+  color: #4b5563;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+[data-theme="dark"] .md-pmt-mode {
+  background: var(--bg-neutral, #2c333a);
+  color: var(--text-primary, #dee4ea);
+}
+
+.md-pmt-ref {
+  color: #6b7280;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+[data-theme="dark"] .md-pmt-ref {
+  color: var(--text-muted, #738496);
+}
+
+.md-text-muted {
+  color: #9ca3af;
+}
+
+[data-theme="dark"] .md-text-muted {
+  color: var(--text-muted, #738496);
+}
+
+.md-receipt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  border-radius: 6px;
+  color: var(--accent-blue, #2563eb);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.md-receipt-btn:hover {
+  background: var(--accent-blue, #2563eb);
+  color: #ffffff;
+  border-color: var(--accent-blue, #2563eb);
+}
+
+[data-theme="dark"] .md-receipt-btn {
+  background: rgba(96, 165, 250, 0.15);
+  border-color: rgba(96, 165, 250, 0.3);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .md-receipt-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Day 11 Prompt 4: Profile Card Dark Theme Support */
+[data-theme="dark"] .md-back-btn {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--border-subtle, #282e33);
+  color: var(--text-primary, #dee4ea);
+}
+
+[data-theme="dark"] .md-back-btn:hover {
+  background: var(--bg-subtle, #22272b);
+  color: var(--accent-blue, #579dff);
+  border-color: var(--accent-blue, #579dff);
+}
+
+[data-theme="dark"] .md-profile-card {
+  background: var(--bg-surface, #1d2125);
+  border-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-profile-header {
+  background: var(--bg-surface, #1d2125);
+  border-bottom-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-details-grid {
+  background-color: var(--bg-surface, #1d2125);
+}
+
+[data-theme="dark"] .md-detail-item {
+  background: var(--bg-subtle, #22272b);
+  border-color: var(--border-subtle, #282e33);
+}
+
+[data-theme="dark"] .md-detail-value {
+  color: var(--text-primary, #dee4ea);
+}
+

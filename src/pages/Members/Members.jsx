@@ -1,9 +1,12 @@
 import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { Pencil, Trash2, Ban, CreditCard, Copy } from "lucide-react";
+import { usePermissions } from "../../context/PermissionContext";
+import { Pencil, Trash2, Ban, CreditCard, Copy, PauseCircle, Play, RotateCw } from "lucide-react";
+import { getDaysRemaining, formatDisplayDate } from "../../utils/dateUtils";
 import "./Members.css";
 
 import CreateMember from "./CreateMember";
@@ -11,12 +14,24 @@ import EditMember from "./EditMember";
 import EmptyState from "../../components/EmptyState";
 import SelectPaymentModal from "./SelectPaymentModal";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import ImportMembersModal from "./ImportMembersModal";
+import HoldFeesModal from "./HoldFeesModal";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 
 const Members = () => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
   const { selectedGym, selectedBranch } = useContext(AppContext);
+  const { hasPermission } = usePermissions();
+
+  const canAddMember = hasPermission("members:add");
+  const canEditMember = hasPermission("members:edit");
+  const canDeleteMember = userRole !== "front-desk" && hasPermission("members:delete");
+  const canDuplicateMember = hasPermission("members:duplicate");
+  const canImportMembers = hasPermission("members:import");
+  const canExportMembers = hasPermission("members:export");
+  const canHoldFees = hasPermission("members:hold_fees");
 
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +53,9 @@ const Members = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [holdFeesMember, setHoldFeesMember] = useState(null);
+  const [holdFeesMode, setHoldFeesMode] = useState("hold");
   const [duplicateData, setDuplicateData] = useState(null);
   const [editMemberId, setEditMemberId] = useState(null);
   const [selectPaymentMember, setSelectPaymentMember] = useState(null);
@@ -134,11 +152,12 @@ const Members = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/members/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Member deactivated successfully");
           fetchMembers(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to deactivate member:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(
+          toast.error(
             error.response?.data?.message || "Failed to deactivate member"
           );
         }
@@ -159,11 +178,12 @@ const Members = () => {
           setConfirmModal((prev) => ({ ...prev, isLoading: true }));
           await api.delete(`/members/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success("Member permanently deleted");
           fetchMembers(currentPage, limit, debouncedSearch);
         } catch (error) {
           console.error("Failed to delete member:", error);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          alert(
+          toast.error(
             error.response?.data?.message || "Failed to delete member"
           );
         }
@@ -201,9 +221,10 @@ const Members = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      toast.success("Members exported successfully");
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export members");
+      toast.error("Failed to export members");
     }
   };
 
@@ -255,6 +276,11 @@ const Members = () => {
     const expiry = new Date(m.expiry_date);
     return expiry.getMonth() === currentMonth && expiry.getFullYear() === currentYear;
   }).length;
+  const expiringIn7DaysCount = members.filter(m => {
+    if (!m.expiry_date || m.membership_status === "on_hold") return false;
+    const rem = getDaysRemaining(m.expiry_date);
+    return rem !== null && rem >= 0 && rem <= 7;
+  }).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -270,9 +296,11 @@ const Members = () => {
             {totalItems} total members
           </div>
         </div>
-        <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
-          <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New
-        </button>
+        {canAddMember && (
+          <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
+            <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New
+          </button>
+        )}
       </div>
 
       {/* STATS */}
@@ -290,8 +318,8 @@ const Members = () => {
           <div className="stat-val c-blue">{membersOnPlanCount}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Expiring this month</div>
-          <div className="stat-val c-amber">{expiringThisMonthCount}</div>
+          <div className="stat-label">Expiring in 7 days</div>
+          <div className="stat-val c-amber">{expiringIn7DaysCount}</div>
         </div>
       </div>
 
@@ -319,7 +347,18 @@ const Members = () => {
             </div>
           </div>
           
-          <button className="tool-btn" onClick={handleExport}><i className="fa-solid fa-download"></i> Export</button>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+            {canImportMembers && (
+              <button className="tool-btn" onClick={() => setIsImportOpen(true)} title="Import members from CSV">
+                <i className="fa-solid fa-file-import"></i> Import
+              </button>
+            )}
+            {canExportMembers && (
+              <button className="tool-btn" onClick={handleExport} title="Export members to CSV">
+                <i className="fa-solid fa-download"></i> Export
+              </button>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -337,7 +376,7 @@ const Members = () => {
           />
         ) : (
           <div className="table-wrapper">
-            <table>
+            <table className="table-members">
               <thead>
                 <tr>
                   <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
@@ -348,12 +387,14 @@ const Members = () => {
                   <SortableHeader label="Expiry" sortKey="expiry_date" />
                   <th>Gym / Branch</th>
                   <SortableHeader label="Status" sortKey="is_active" />
-                  <th style={{width: "80px"}}></th>
+                  <th className="col-actions" style={{width: "80px"}}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {members.map((member, index) => (
-                  <tr key={member.id}>
+                {members.map((member, index) => {
+                  const isNearBottom = index >= Math.max(1, members.length - 3);
+                  return (
+                    <tr key={member.id}>
                     <td><input type="checkbox" className="cb" aria-label={`Select ${member.full_name}`} /></td>
                     <td>{(currentPage - 1) * limit + index + 1}</td>
                     <td>
@@ -379,15 +420,68 @@ const Members = () => {
                     </td>
                     <td>
                       {member.plan_name ? (
-                        <span className="badge b-plan"><i className="fa-regular fa-calendar" style={{fontSize: "10px"}}></i> {member.plan_name}</span>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                          <span className="badge b-plan">
+                            <i className="fa-regular fa-calendar" style={{ fontSize: "10px" }}></i> {member.plan_name}
+                          </span>
+                          {member.membership_status === "on_hold" && (
+                            <span
+                              className="badge b-hold"
+                              style={{
+                                background: "rgba(245, 158, 11, 0.15)",
+                                color: "#d97706",
+                                border: "1px solid rgba(245, 158, 11, 0.3)",
+                                fontSize: "10px",
+                                padding: "2px 6px",
+                                borderRadius: "4px",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "3px",
+                                fontWeight: "600",
+                              }}
+                            >
+                              <i className="fa-solid fa-pause" style={{ fontSize: "8px" }}></i> On Hold
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <span className="badge b-noplan">No plan</span>
                       )}
                     </td>
                     <td>
-                      {member.expiry_date ? (
-                        <span className="expiry-text">{new Date(member.expiry_date).toLocaleDateString('en-GB')}</span>
-                      ) : (
+                      {member.expiry_date ? (() => {
+                        const remaining = getDaysRemaining(member.expiry_date);
+                        const isExpired = remaining !== null && remaining < 0;
+                        const isExpiring7 = remaining !== null && remaining >= 0 && remaining <= 7;
+                        const isHold = member.membership_status === "on_hold";
+
+                        return (
+                          <div className="member-expiry-cell">
+                            <span className="expiry-text">
+                              {formatDisplayDate(member.expiry_date)}
+                            </span>
+                            {!isHold && isExpiring7 && (
+                              <span className={`b-expiring-tag ${remaining <= 2 ? "urgent" : ""}`}>
+                                {remaining === 0
+                                  ? "Expires Today"
+                                  : remaining === 1
+                                  ? "Expires Tomorrow"
+                                  : `Expiring in ${remaining} days`}
+                              </span>
+                            )}
+                            {!isHold && isExpired && (
+                              <span className="b-expired-tag">
+                                Expired
+                              </span>
+                            )}
+                            {isHold && member.freeze_end && (
+                              <span className="b-hold-sub">
+                                Held till {formatDisplayDate(member.freeze_end)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })() : (
                         <span className="expiry-none">—</span>
                       )}
                     </td>
@@ -397,80 +491,128 @@ const Members = () => {
                       </span>
                     </td>
                     <td>
-                      {member.is_active ? (
-                        <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
+                      {member.membership_status === "on_hold" ? (
+                        <span
+                          className="badge"
+                          style={{
+                            background: "rgba(245, 158, 11, 0.12)",
+                            color: "#d97706",
+                            border: "1px solid rgba(245, 158, 11, 0.3)",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            fontWeight: "600",
+                          }}
+                        >
+                          <i className="fa-solid fa-pause" style={{ fontSize: "9px" }}></i> On Hold
+                        </span>
+                      ) : member.is_active ? (
+                        <span className="badge b-active">
+                          <i className="fa-solid fa-circle-check" style={{ fontSize: "10px" }}></i> Active
+                        </span>
                       ) : (
-                        <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
+                        <span className="badge b-inactive">
+                          <i className="fa-solid fa-circle-xmark" style={{ fontSize: "10px" }}></i> Inactive
+                        </span>
                       )}
                     </td>
-                    <td>
-                      <div className="row-actions action-menu-container">
-                        <button className="ra-btn" title="Edit" onClick={() => setEditMemberId(member.id)}>
-                          <i className="fa-solid fa-pen"></i>
-                        </button>
-                        <button 
-                          className="ra-btn" 
-                          title="More"
-                          onClick={() =>
-                            setActiveDropdownId(
-                              activeDropdownId === member.id ? null : member.id
-                            )
-                          }
+                    <td className="col-actions">
+                      <ActionMenu
+                        isOpen={activeDropdownId === member.id}
+                        onToggle={() =>
+                          setActiveDropdownId(
+                            activeDropdownId === member.id ? null : member.id
+                          )
+                        }
+                        onClose={() => setActiveDropdownId(null)}
+                        rowIndex={index}
+                        rowCount={members.length}
+                        onEdit={canEditMember ? () => setEditMemberId(member.id) : undefined}
+                      >
+                        <ActionMenuItem
+                          icon={Boolean(member.plan_name || member.plan_id || member.expiry_date) ? RotateCw : CreditCard}
+                          onClick={() => {
+                            setSelectPaymentMember(member);
+                            setActiveDropdownId(null);
+                          }}
                         >
-                          <i className="fa-solid fa-ellipsis-vertical"></i>
-                        </button>
+                          {Boolean(member.plan_name || member.plan_id || member.expiry_date) ? "Renew Membership" : "Select Payment"}
+                        </ActionMenuItem>
 
-                        {activeDropdownId === member.id && (
-                          <div className="action-dropdown-menu">
-                            <button
-                              className="dropdown-item"
+                        {canHoldFees && Boolean(member.plan_name || member.plan_id) && (
+                          member.membership_status === "on_hold" ? (
+                            <ActionMenuItem
+                              icon={Play}
+                              className="resume-item"
                               onClick={() => {
-                                setSelectPaymentMember(member);
+                                setHoldFeesMember(member);
+                                setHoldFeesMode("resume");
                                 setActiveDropdownId(null);
                               }}
                             >
-                              <CreditCard size={16} />
-                              <span>Select Payment</span>
-                            </button>
-                            <button
-                              className="dropdown-item"
+                              Resume Fees
+                            </ActionMenuItem>
+                          ) : (
+                            <ActionMenuItem
+                              icon={PauseCircle}
+                              className="hold-item"
                               onClick={() => {
-                                setDuplicateData(member);
-                                setIsCreateOpen(true);
+                                setHoldFeesMember(member);
+                                setHoldFeesMode("hold");
                                 setActiveDropdownId(null);
                               }}
                             >
-                              <Copy size={16} />
-                              <span>Duplicate</span>
-                            </button>
-                            {member.is_active && (
-                              <button
-                                className="dropdown-item"
-                                onClick={() => {
-                                  handleDelete(member.id);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                <Ban size={16} />
-                                <span>Deactivate</span>
-                              </button>
-                            )}
-                            <button
-                              className="dropdown-item delete"
-                              onClick={() => {
-                                handleHardDelete(member.id);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              <Trash2 size={16} />
-                              <span>Delete</span>
-                            </button>
-                          </div>
+                              Hold Fees
+                            </ActionMenuItem>
+                          )
                         )}
-                      </div>
+
+                        {canDuplicateMember && <ActionMenuDivider />}
+
+                        {canDuplicateMember && (
+                          <ActionMenuItem
+                            icon={Copy}
+                            onClick={() => {
+                              setDuplicateData(member);
+                              setIsCreateOpen(true);
+                              setActiveDropdownId(null);
+                            }}
+                          >
+                            Duplicate
+                          </ActionMenuItem>
+                        )}
+
+                        {canDeleteMember && member.is_active && (
+                          <ActionMenuItem
+                            icon={Ban}
+                            onClick={() => {
+                              handleDelete(member.id);
+                              setActiveDropdownId(null);
+                            }}
+                          >
+                            Deactivate
+                          </ActionMenuItem>
+                        )}
+
+                        {canDeleteMember && <ActionMenuDivider />}
+
+                        {canDeleteMember && (
+                          <ActionMenuItem
+                            icon={Trash2}
+                            danger
+                            onClick={() => {
+                              handleHardDelete(member.id);
+                              setActiveDropdownId(null);
+                            }}
+                          >
+                            Delete
+                          </ActionMenuItem>
+                        )}
+                      </ActionMenu>
                     </td>
                   </tr>
-                ))}
+                );
+              })}
               </tbody>
             </table>
           </div>
@@ -543,6 +685,9 @@ const Members = () => {
                 >
                   <option value="all">All Members</option>
                   <option value="active">Active</option>
+                  <option value="expiring_7_days">Expiring in 7 Days</option>
+                  <option value="expired">Expired</option>
+                  <option value="on_hold">On Hold</option>
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
@@ -600,6 +745,7 @@ const Members = () => {
         gymId={selectPaymentMember?.gym_id}
         activePlanId={selectPaymentMember?.plan_id}
         activeExpiryDate={selectPaymentMember?.expiry_date}
+        activeMembershipStatus={selectPaymentMember?.membership_status}
         onClose={() => setSelectPaymentMember(null)}
         onSuccess={() => {
           fetchMembers(currentPage, limit, debouncedSearch);
@@ -615,6 +761,26 @@ const Members = () => {
         isLoading={confirmModal.isLoading}
         onConfirm={confirmModal.onConfirm}
         onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
+
+      <ImportMembersModal
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onSuccess={() => {
+          fetchMembers(currentPage, limit, debouncedSearch);
+        }}
+        selectedBranchId={selectedBranch}
+        selectedGymId={selectedGym}
+      />
+
+      <HoldFeesModal
+        isOpen={!!holdFeesMember}
+        member={holdFeesMember}
+        mode={holdFeesMode}
+        onClose={() => setHoldFeesMember(null)}
+        onSuccess={() => {
+          fetchMembers(currentPage, limit, debouncedSearch);
+        }}
       />
     </div>
   );

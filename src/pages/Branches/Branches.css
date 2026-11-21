@@ -7,11 +7,11 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
-  background: linear-gradient(to right, var(--bg-main), #f8fafc);
+  background: var(--bg-surface);
   padding: 12px 24px;
   border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-subtle);
 }
 
 /* Blue section bar */
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   padding: 0 20px;
-  border: 1px solid var(--accent-blue-light);
+  border: 1px solid var(--border-subtle);
   border-bottom: none;
   border-radius: 10px 10px 0 0;
 }
@@ -36,7 +36,7 @@
 }
 
 .branches-section-count {
-  background: white;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 8px 14px;
@@ -109,13 +109,13 @@
 .search-bar {
   display: flex;
   align-items: center;
-  background: white;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   width: 38px;
   height: 38px;
   box-sizing: border-box;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
   overflow: hidden;
   cursor: pointer;
@@ -196,8 +196,8 @@
 }
 
 .branches-card {
-  background: white;
-  border: 1px solid var(--bg-neutral);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   border-radius: 12px;
   overflow: visible;
 }
@@ -215,7 +215,7 @@
 .branches-table td {
   padding: 16px;
   text-align: left;
-  border-bottom: 1px solid var(--bg-neutral);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .branches-table th {
@@ -296,59 +296,7 @@
   color: var(--text-secondary);
 }
 
-.action-dropdown-menu {
-  position: absolute;
-  right: 100%;
-  top: 0;
-  margin-right: 8px;
-  background: white;
-  border: 1px solid var(--bg-neutral);
-  border-radius: 6px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  z-index: 10;
-  min-width: 120px;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: none;
-  border: none;
-  padding: 8px 12px;
-  text-align: left;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--text-secondary);
-  border-radius: 4px;
-  transition: all 0.2s ease;
-}
-
-.dropdown-item:hover {
-  background: #eff6ff;
-  color: var(--accent-blue);
-}
-
-.dropdown-item.delete {
-  color: var(--accent-red);
-}
-
-.dropdown-item.delete:hover {
-  background: #fef2f2;
-  color: #b91c1c;
-}
-
-.dropdown-item .dropdown-icon {
-  opacity: 0.7;
-  transition: opacity 0.2s ease;
-}
-
-.dropdown-item:hover .dropdown-icon {
-  opacity: 1;
-}
+/* Action menu styles are standardized and provided by ActionMenu.css */
 
 .branches-message,
 .branches-empty {
@@ -380,15 +328,15 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-top: 1px solid var(--bg-neutral);
-  background: #fff;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
   flex-wrap: wrap;
   gap: 16px;
 }
 
 .pagination-info {
   font-size: 14px;
-  color: #4b5563;
+  color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -399,22 +347,22 @@
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   outline: none;
-  background: white;
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 14px;
 }
 
 .pagination-buttons {
   display: flex;
-  border: 1px solid var(--bg-neutral);
+  border: 1px solid var(--border-subtle);
   border-radius: 6px;
   overflow: hidden;
 }
 
 .page-btn {
-  background: white;
+  background: var(--bg-surface);
   border: none;
-  border-right: 1px solid var(--bg-neutral);
+  border-right: 1px solid var(--border-subtle);
   padding: 8px 14px;
   font-size: 14px;
   color: var(--text-secondary);
@@ -430,18 +378,19 @@
 }
 
 .page-btn.active {
-  background: #ebf5ff;
+  background: var(--accent-blue-light);
   color: var(--accent-blue);
   font-weight: bold;
 }
 
 .page-btn:disabled {
-  color: #9ca3af;
+  color: var(--text-muted);
   cursor: not-allowed;
   background: var(--bg-surface);
 }
 
 .page-btn.dots {
   cursor: default;
-  background: white;
+  background: var(--bg-surface);
+  color: var(--text-muted);
 }
