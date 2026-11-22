@@ -1,12 +1,20 @@
-import { useState, useContext } from "react";
+import { useState, useContext, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import "./Login.css";
 
 const Login = () => {
-  const { login } = useContext(AuthContext);
+  const { user, login, isLoading } = useContext(AuthContext);
   const navigate = useNavigate();
+
+  // Redirect to dashboard immediately if user is already authenticated
+  useEffect(() => {
+    if (user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [user, navigate]);
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -15,6 +23,11 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Prevent flicker of the login form while checking auth or if already logged in
+  if (isLoading || user) {
+    return null;
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -58,14 +71,10 @@ const Login = () => {
         <div className="photo" role="img" aria-label="Rows of dumbbells in a gym"></div>
 
         <div className="brand">
-          <div className="logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M6 4V20M2 7V17M18 4V20M22 7V17" stroke="var(--navy)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M6 12H18" stroke="var(--navy)" strokeWidth="3" strokeLinecap="round"/>
-              <path d="M14 2L8 13H12.5L11 22L18 11H13.5L14 2Z" fill="#38bdf8" stroke="#ffffff" strokeWidth="2.5" strokeLinejoin="round"/>
-            </svg>
+          <div className="logo" aria-hidden="true" style={{ background: 'transparent', padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
+            <img src="/flezora-mark.svg?v=2" alt="Flezora" style={{ width: '44px', height: '44px', borderRadius: '11px', boxShadow: '0 6px 20px rgba(0, 180, 255, 0.35)' }} />
           </div>
-          <b>FitZone Gyms</b>
+          <b>Flezora</b>
         </div>
 
         <div className="pitch">
@@ -76,7 +85,7 @@ const Login = () => {
 
         <div>
 
-          <p className="copy">© 2026 FitZone Gyms</p>
+          <p className="copy">© 2026 Flezora</p>
         </div>
       </section>
 

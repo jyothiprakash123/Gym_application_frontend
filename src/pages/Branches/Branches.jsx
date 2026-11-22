@@ -206,7 +206,7 @@ const Branches = () => {
 
       exportToExcel({
         data: exportBranches,
-        fileName: "FitZone_Branches_Export",
+        fileName: "Flezora_Branches_Export",
         sheetName: "Branches",
         columns: [
           { header: "Branch Name", key: "name" },

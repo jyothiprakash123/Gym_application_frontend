@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flezora Brand Assets Preview</title>
+  <style>
+    body {
+      background: #0B1120;
+      color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 40px;
+      margin: 0;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      color: #38BDF8;
+    }
+    p {
+      color: #94A3B8;
+      margin-bottom: 32px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+    .card {
+      background: #111827;
+      border: 1px solid #1E293B;
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .card.light {
+      background: #FFFFFF;
+      color: #0F172A;
+    }
+    .card.light .label {
+      color: #64748B;
+    }
+    .label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .banner {
+      width: 100%;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .banner.dark {
+      background: #070C1D;
+      border: 1px solid #1E293B;
+    }
+    .banner.light {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+    }
+    .sidebar-mockup {
+      width: 240px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #0F172A;
+    }
+    .sidebar-mockup.dark {
+      background: #080D1A;
+      border: 1px solid #1E293B;
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <h1>Flezora Premium Identity Showcase</h1>
+  <p>Verifying App Icons, Favicon, Circular Emblem, and Horizontal Wordmark</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">App Icon / Favicon (512x512)</div>
+      <div class="preview-box">
+        <img src="/favicon.svg" width="180" height="180" alt="App Icon" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Small Icon (64x64 & 32x32 Favicon)</div>
+      <div class="preview-box" style="gap: 20px;">
+        <img src="/favicon.svg" width="64" height="64" alt="64x64" />
+        <img src="/favicon.svg" width="36" height="36" alt="36x36" />
+        <img src="/favicon.svg" width="20" height="20" alt="20x20 Tab Icon" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Circular Icon (128x128)</div>
+      <div class="preview-box">
+        <img src="/flezora-circular.svg" width="160" height="160" alt="Circular Icon" />
+      </div>
+    </div>
+  </div>
+
+  <div class="label" style="margin-bottom: 12px;">Sidebar Header Integration Mockups</div>
+  <div style="display: flex; gap: 24px; margin-bottom: 40px; flex-wrap: wrap;">
+    <!-- Light Sidebar Mockup (Current app UI) -->
+    <div class="sidebar-mockup">
+      <img src="/flezora-mark.svg" width="36" height="36" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12);" />
+      <div>
+        <div style="font-weight: 700; font-size: 15px; letter-spacing: 0.5px;">Flezora</div>
+        <div style="font-size: 10px; color: #64748B; font-weight: 600;">STARTER</div>
+      </div>
+    </div>
+
+    <!-- Dark Sidebar Mockup -->
+    <div class="sidebar-mockup dark">
+      <img src="/flezora-mark.svg" width="36" height="36" style="border-radius: 8px; box-shadow: 0 4px 16px rgba(0,180,255,0.25);" />
+      <div>
+        <div style="font-weight: 700; font-size: 15px; letter-spacing: 0.5px;">Flezora</div>
+        <div style="font-size: 10px; color: #38BDF8; font-weight: 600;">PRO PLAN</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="label" style="margin-bottom: 12px;">Full Wordmark Lockups</div>
+  <!-- White Background Logo -->
+  <div class="banner light">
+    <div class="label" style="color: #64748B; margin-bottom: 16px;">Light Version (For White Background)</div>
+    <img src="/flezora-logo-light.svg" style="max-width: 500px; height: auto;" alt="Flezora Light Logo" />
+  </div>
+
+  <!-- Dark Background Logo -->
+  <div class="banner dark">
+    <div class="label" style="color: #94A3B8; margin-bottom: 16px;">Dark Version (For Dark Background / Hero)</div>
+    <img src="/flezora-logo-dark.svg" style="max-width: 500px; height: auto;" alt="Flezora Dark Logo" />
+  </div>
+</body>
+</html>

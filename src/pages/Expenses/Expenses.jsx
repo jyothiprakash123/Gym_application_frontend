@@ -151,7 +151,7 @@ const Expenses = () => {
 
       exportToExcel({
         data: exportExpenses,
-        fileName: "FitZone_Expenses_Export",
+        fileName: "Flezora_Expenses_Export",
         sheetName: "Expenses",
         columns: [
           { header: "Title", key: "title" },

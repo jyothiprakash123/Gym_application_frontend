@@ -115,7 +115,7 @@ const Payments = () => {
 
       exportToExcel({
         data: exportPayments,
-        fileName: "FitZone_Payments_Export",
+        fileName: "Flezora_Payments_Export",
         sheetName: "Payments",
         columns: [
           { header: "Invoice #", key: "invoice_number" },

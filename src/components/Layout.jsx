@@ -412,9 +412,11 @@ const Layout = () => {
         <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`}>
           <div className="logo-header">
             <div className="logo" onClick={() => !sidebarOpen && toggleSidebar()}>
-              <div className="logo-icon">F</div>
+              <div className="logo-icon" style={{ background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img src="/flezora-mark.svg?v=2" alt="Flezora" style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'contain', boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }} />
+              </div>
               <div className="logo-info">
-                <div className="logo-text">FitZone Gyms</div>
+                <div className="logo-text" style={{ fontWeight: 700, fontSize: '15px', letterSpacing: '0.4px' }}>Flezora</div>
                 <div className="logo-badge">{planNames[subscription_type]}</div>
               </div>
             </div>
@@ -527,7 +529,7 @@ const Layout = () => {
             </button>
 
             <div className="breadcrumb">
-              <span className="breadcrumb-prefix">FitZone &nbsp;›&nbsp; </span>
+              <span className="breadcrumb-prefix">Flezora &nbsp;›&nbsp; </span>
               <span className="breadcrumb-current">{location.pathname === "/dashboard" ? "Dashboard" : location.pathname.split('/')[1].charAt(0).toUpperCase() + location.pathname.split('/')[1].slice(1).replace('-', ' ')}</span>
             </div>
           </div>

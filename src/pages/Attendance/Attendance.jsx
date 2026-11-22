@@ -203,7 +203,7 @@ const Attendance = () => {
     try {
       exportToExcel({
         data: attendance,
-        fileName: "FitZone_Attendance_Export",
+        fileName: "Flezora_Attendance_Export",
         sheetName: "Attendance",
         columns: [
           { header: "Gym", key: "gym_name" },

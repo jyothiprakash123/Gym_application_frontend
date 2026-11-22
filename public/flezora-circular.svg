@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="flezora-dark-bg-circ" cx="50%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#0f1b3a" />
+      <stop offset="60%" stop-color="#070c1e" />
+      <stop offset="100%" stop-color="#03050d" />
+    </radialGradient>
+    <linearGradient id="flezora-neon-grad" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#00F5FF" />
+      <stop offset="26%" stop-color="#00D2FF" />
+      <stop offset="65%" stop-color="#0072FF" />
+      <stop offset="100%" stop-color="#003ce0" />
+    </linearGradient>
+    <linearGradient id="flezora-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b142b" />
+      <stop offset="100%" stop-color="#050914" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="256" cy="256" r="250" fill="url(#flezora-dark-bg-circ)" stroke="url(#flezora-neon-grad)" stroke-width="8" />
+  <circle cx="256" cy="256" r="242" fill="none" stroke="rgba(0, 240, 255, 0.2)" stroke-width="2" />
+  
+  <g transform="scale(0.9) translate(28, 28)">
+    
+    <!-- Top Sweeping Wing of the F -->
+    <path d="
+      M 190 120
+      C 220 102, 268 94, 320 94
+      L 412 94
+      C 422 94, 426 102, 420 110
+      L 378 164
+      C 374 170, 366 174, 356 174
+      L 272 174
+      C 256 174, 244 166, 236 154
+      C 224 140, 210 128, 190 120 Z
+    " fill="url(#flezora-neon-grad)" />
+
+    <!-- Middle Dynamic Wing of the F -->
+    <path d="
+      M 246 222
+      L 366 222
+      C 376 222, 380 230, 374 238
+      L 348 274
+      C 344 280, 336 284, 326 284
+      L 230 284
+      C 238 266, 243 244, 246 222 Z
+    " fill="url(#flezora-neon-grad)" />
+
+    <!-- Left Aerodynamic Sweeping Blade & Lower Stem of the F -->
+    <path d="
+      M 190 120
+      C 170 138, 146 176, 130 226
+      C 112 282, 102 328, 110 334
+      C 118 340, 132 322, 148 300
+      C 160 284, 168 260, 174 240
+      C 170 266, 174 298, 188 326
+      C 198 346, 192 374, 178 412
+      L 156 450
+      C 152 457, 158 462, 164 454
+      C 188 424, 222 368, 234 314
+      L 230 284
+      C 222 294, 212 306, 200 314
+      C 190 300, 184 280, 182 256
+      C 180 216, 196 172, 216 146
+      C 208 136, 198 126, 190 120 Z
+    " fill="url(#flezora-neon-grad)" />
+
+    <!-- Muscular Athlete in Bicep Flex Pose (Silhouette) -->
+    <g fill="url(#flezora-sil-grad)">
+      <!-- Athletic Head Profile facing right -->
+      <path d="
+        M 246 166
+        C 252 166, 258 170, 260 176
+        C 262 182, 258 188, 254 192
+        C 258 196, 262 204, 262 214
+        L 242 214
+        C 242 206, 244 198, 246 192
+        C 242 188, 240 182, 242 176
+        C 243 170, 244 166, 246 166 Z
+      " />
+      <circle cx="250" cy="178" r="14" />
+
+      <!-- Muscular Flexing Left Arm & Peaked Bicep -->
+      <path d="
+        M 204 220
+        C 192 220, 178 230, 172 242
+        C 166 254, 174 260, 186 254
+        C 198 248, 208 236, 214 224 Z
+      " />
+      <path d="
+        M 186 254
+        C 188 240, 196 224, 206 202
+        C 214 186, 226 174, 234 174
+        C 240 174, 242 182, 236 192
+        C 230 206, 218 222, 210 236
+        C 202 248, 194 252, 186 254 Z
+      " />
+      <!-- Clenched Fist at Apex -->
+      <circle cx="230" cy="178" r="8" />
+
+      <!-- Broad V-Taper Lats, Torso, and Pectoral Junction -->
+      <path d="
+        M 242 214
+        C 248 224, 250 236, 250 248
+        C 244 262, 234 274, 224 284
+        C 230 268, 236 244, 238 226
+        L 242 214 Z
+      " />
+    </g>
+  
+  </g>
+</svg>

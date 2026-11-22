@@ -183,7 +183,7 @@ const LandingPage = () => {
 
   const faqs = [
     {
-      q: "Can I try FitZone for free before committing?",
+      q: "Can I try Flezora for free before committing?",
       a: "Yes! Every plan comes with a 14-day fully-functional free trial. No credit card or upfront deposit required. You can test member check-ins, create membership plans, and test payment tracking immediately.",
     },
     {
@@ -192,18 +192,18 @@ const LandingPage = () => {
     },
     {
       q: "Can I manage multiple gym branches under one account?",
-      a: "Absolutely. FitZone is built from the ground up for multi-branch operations. Our Growth plan supports up to 3 branches, Pro supports up to 10 branches, and Enterprise supports unlimited franchises with centralized headquarters visibility.",
+      a: "Absolutely. Flezora is built from the ground up for multi-branch operations. Our Growth plan supports up to 3 branches, Pro supports up to 10 branches, and Enterprise supports unlimited franchises with centralized headquarters visibility.",
     },
     {
       q: "How does the Member Fee Hold / Freezing feature work?",
-      a: "Members can freeze their subscription for medical, travel, or personal reasons up to the plan's max freeze allowance. FitZone automatically recalculates the expiry date and pauses billing without any manual date math.",
+      a: "Members can freeze their subscription for medical, travel, or personal reasons up to the plan's max freeze allowance. Flezora automatically recalculates the expiry date and pauses billing without any manual date math.",
     },
     {
       q: "Can I export member lists, financial ledgers, and attendance logs to Excel?",
-      a: "Yes. All reports and tables in FitZone support 1-click export to formatted Microsoft Excel (.xlsx) files with executive green headers, proper column auto-sizing, and CSV compatibility.",
+      a: "Yes. All reports and tables in Flezora support 1-click export to formatted Microsoft Excel (.xlsx) files with executive green headers, proper column auto-sizing, and CSV compatibility.",
     },
     {
-      q: "Is FitZone compliant with Indian GST requirements?",
+      q: "Is Flezora compliant with Indian GST requirements?",
       a: "Yes. Invoices generate compliant serial numbers, state code breakdowns, and itemized membership tax receipts ready for filing.",
     },
   ];
@@ -220,13 +220,13 @@ const LandingPage = () => {
           ------------------------------------------------------------------ */}
       <header className="landing-navbar">
         <div className="landing-nav-container">
-          <Link to="/index" className="landing-logo">
-            <div className="landing-logo-icon">
-              <Dumbbell size={22} strokeWidth={2.5} />
+          <Link to="/" className="landing-logo">
+            <div className="landing-logo-icon" style={{ background: 'transparent', padding: 0 }}>
+              <img src="/flezora-mark.svg" alt="Flezora" style={{ width: '36px', height: '36px', borderRadius: '8px' }} />
             </div>
             <div className="landing-logo-text">
-              <span className="landing-logo-title">FitZone</span>
-              <span className="landing-logo-sub">Gym Management OS</span>
+              <span className="landing-logo-title">Flezora</span>
+              <span className="landing-logo-sub">Gym Management Platform</span>
             </div>
           </Link>
 
@@ -475,7 +475,7 @@ const LandingPage = () => {
           <span className="section-tag">ENGINEERED FOR GROWTH</span>
           <h2 className="section-title">Everything Your Gym Needs to Run Seamlessly</h2>
           <p className="section-desc">
-            Ditch messy paper registers and clunky spreadsheets. FitZone combines member tracking,
+            Ditch messy paper registers and clunky spreadsheets. Flezora combines member tracking,
             lead generation, front-desk attendance, and business finance into one unified system.
           </p>
         </div>
@@ -695,7 +695,7 @@ const LandingPage = () => {
         <div className="section-header-center" style={{ marginBottom: "36px" }}>
           <span className="section-tag">TESTIMONIALS</span>
           <h2 className="section-title">Loved by Gym Owners Across India</h2>
-          <p className="section-desc">See how top gym owners switched from manual registers to FitZone.</p>
+          <p className="section-desc">See how top gym owners switched from manual registers to Flezora.</p>
         </div>
 
         <div className="features-grid">
@@ -706,7 +706,7 @@ const LandingPage = () => {
               ))}
             </div>
             <p style={{ fontStyle: "italic", color: "#334155", marginBottom: "16px" }}>
-              "FitZone’s fee freeze and automated expiry alerts saved us over ₹75,000 in lost renewals in just our first month. The Excel export with green headings is an absolute hit with our chartered accountant."
+              "Flezora’s fee freeze and automated expiry alerts saved us over ₹75,000 in lost renewals in just our first month. The Excel export with green headings is an absolute hit with our chartered accountant."
             </p>
             <div>
               <div style={{ fontWeight: 700, color: "#0f172a" }}>Vikramaditya Rao</div>
@@ -725,7 +725,7 @@ const LandingPage = () => {
             </p>
             <div>
               <div style={{ fontWeight: 700, color: "#0f172a" }}>Meenakshi Sundaram</div>
-              <div style={{ fontSize: "12px", color: "#64748b" }}>Managing Director, FitZone Flagship Gym (Chennai)</div>
+              <div style={{ fontSize: "12px", color: "#64748b" }}>Managing Director, Flezora Flagship Gym (Chennai)</div>
             </div>
           </div>
 
@@ -753,7 +753,7 @@ const LandingPage = () => {
         <div className="section-header-center" style={{ marginBottom: "36px" }}>
           <span className="section-tag">HAVE QUESTIONS?</span>
           <h2 className="section-title">Frequently Asked Questions</h2>
-          <p className="section-desc">Everything you need to know about getting started with FitZone.</p>
+          <p className="section-desc">Everything you need to know about getting started with Flezora.</p>
         </div>
 
         <div className="faq-list">
@@ -776,7 +776,7 @@ const LandingPage = () => {
         <div className="bottom-cta-container">
           <h2 className="bottom-cta-title">Ready to Elevate Your Gym Business?</h2>
           <p className="bottom-cta-desc">
-            Join over 500+ successful fitness centers running on FitZone. Start your 14-day free trial today.
+            Join over 500+ successful fitness centers running on Flezora. Start your 14-day free trial today.
             No credit card required.
           </p>
           <div className="bottom-cta-buttons">
@@ -797,10 +797,10 @@ const LandingPage = () => {
         <div className="footer-container">
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-              <div className="landing-logo-icon" style={{ width: "32px", height: "32px", fontSize: "16px" }}>
-                <Dumbbell size={18} />
+              <div className="landing-logo-icon" style={{ width: "32px", height: "32px", background: 'transparent', padding: 0 }}>
+                <img src="/flezora-mark.svg" alt="Flezora" style={{ width: '32px', height: '32px', borderRadius: '8px' }} />
               </div>
-              <span style={{ fontSize: "18px", fontWeight: 800, color: "#ffffff" }}>FitZone Gyms</span>
+              <span style={{ fontSize: "18px", fontWeight: 800, color: "#ffffff" }}>Flezora</span>
             </div>
             <p style={{ color: "#94a3b8", lineHeight: 1.6, maxWidth: "300px" }}>
               The comprehensive gym management platform built for modern fitness chains, independent clubs, and health studios across India.
@@ -854,7 +854,7 @@ const LandingPage = () => {
         </div>
 
         <div className="footer-bottom">
-          <div>© {new Date().getFullYear()} FitZone Technologies Private Limited. All rights reserved.</div>
+          <div>© {new Date().getFullYear()} Flezora Technologies Private Limited. All rights reserved.</div>
           <div style={{ display: "flex", gap: "20px" }}>
             <span>GST Registered & MSME Certified</span>
             <span>Made with ❤️ in India</span>

@@ -173,7 +173,7 @@ const Leads = () => {
 
       exportToExcel({
         data: exportLeads,
-        fileName: "FitZone_Leads_Export",
+        fileName: "Flezora_Leads_Export",
         sheetName: "Leads",
         columns: [
           { header: "Lead Name", key: "name" },

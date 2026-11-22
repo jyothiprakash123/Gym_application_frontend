@@ -1,5 +1,6 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import Select from "react-select";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -202,21 +203,34 @@ const Dashboard = () => {
     </div>
   );
 
-  const handleGymFilterChange = (e) => {
+  const handleGymFilterChange = (selectedOption) => {
     if (!isSystemAdmin) return;
-    setSelectedGym(e.target.value);
+    setSelectedGym(selectedOption?.value || "");
     setSelectedBranch("");
   };
 
-  const handleBranchFilterChange = (e) => {
+  const handleBranchFilterChange = (selectedOption) => {
     if (isBranchFixed) return;
-    setSelectedBranch(e.target.value);
+    setSelectedBranch(selectedOption?.value || "");
   };
 
   const renderKPI = (title, value, icon, color, supportText, trendType) => (
     <div className="stat-card">
-      <div className={`stat-icon-wrapper ${color}`}>
-        {icon}
+      <div className="stat-card-header">
+        <div className={`stat-icon-wrapper ${color}`}>
+          {icon}
+        </div>
+        {isPageLoading ? (
+          <Skeleton className="kpi-trend-skeleton" />
+        ) : (
+          supportText && (
+            <div className={`stat-trend ${trendType || 'neutral'}`}>
+              {trendType === 'positive' && <TrendingUp size={13} />}
+              {trendType === 'negative' && <TrendingDown size={13} />}
+              <span>{supportText}</span>
+            </div>
+          )
+        )}
       </div>
       <div className="stat-content">
         <span className="stat-label">{title}</span>
@@ -224,17 +238,6 @@ const Dashboard = () => {
           {isPageLoading ? <Skeleton className="kpi-value-skeleton" /> : value}
         </strong>
       </div>
-      {isPageLoading ? (
-        <Skeleton className="kpi-trend-skeleton" />
-      ) : (
-        supportText && (
-          <div className={`stat-trend ${trendType || 'neutral'}`}>
-            {trendType === 'positive' && <TrendingUp size={14} />}
-            {trendType === 'negative' && <TrendingDown size={14} />}
-            <span>{supportText}</span>
-          </div>
-        )
-      )}
     </div>
   );
 
@@ -290,6 +293,124 @@ const Dashboard = () => {
     }
   };
 
+  const gymOptions = isSystemAdmin
+    ? [{ value: "", label: "All Gyms" }, ...gyms.map((g) => ({ value: g.id, label: g.name }))]
+    : [{ value: effectiveGymId, label: gyms.find((g) => g.id === effectiveGymId)?.name || user?.gym_name || "Assigned Gym" }];
+
+  const selectedGymOption =
+    gymOptions.find((opt) => opt.value === effectiveGymId) || {
+      value: effectiveGymId,
+      label:
+        gyms.find((g) => g.id === effectiveGymId)?.name ||
+        user?.gym_name ||
+        (isSystemAdmin ? "All Gyms" : "Select Gym"),
+    };
+
+  const branchOptions = isBranchFixed
+    ? [{ value: effectiveBranchId, label: branches.find((b) => b.id === effectiveBranchId)?.name || user?.branch_name || "Assigned Branch" }]
+    : canPickAllBranches
+      ? [
+          { value: "", label: "All Branches" },
+          ...branches.map((b) => ({
+            value: b.id,
+            label: isSystemAdmin && !effectiveGymId && b.gym_name ? `${b.name} (${b.gym_name})` : b.name,
+          })),
+        ]
+      : branches.length > 0
+        ? branches.map((b) => ({ value: b.id, label: b.name }))
+        : [{ value: effectiveBranchId, label: user?.branch_name || "No Active Branches" }];
+
+  const currentBranchVal = isBranchFixed ? effectiveBranchId : canPickAllBranches ? selectedBranch : effectiveBranchId;
+  const selectedBranchOption =
+    branchOptions.find((opt) => opt.value === currentBranchVal) || {
+      value: currentBranchVal,
+      label:
+        branches.find((b) => b.id === currentBranchVal)?.name ||
+        user?.branch_name ||
+        (canPickAllBranches ? "All Branches" : "Select Branch"),
+    };
+
+  const dashboardSelectStyles = {
+    control: (base, state) => ({
+      ...base,
+      minHeight: '34px',
+      height: '34px',
+      borderRadius: '6px',
+      borderColor: state.isFocused ? 'var(--accent-blue, #2563eb)' : 'var(--border-subtle, #e2e8f0)',
+      boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue, #2563eb)' : 'none',
+      backgroundColor: 'var(--bg-surface, #ffffff)',
+      fontSize: '13px',
+      fontWeight: 500,
+      width: '100%',
+      cursor: state.isDisabled ? 'not-allowed' : 'pointer',
+      opacity: state.isDisabled ? 0.75 : 1,
+      transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+      '&:hover': {
+        borderColor: state.isDisabled
+          ? 'var(--border-subtle, #e2e8f0)'
+          : state.isFocused
+            ? 'var(--accent-blue, #2563eb)'
+            : 'var(--border-subtle, #e2e8f0)',
+      },
+    }),
+    valueContainer: (base) => ({
+      ...base,
+      padding: '0 8px',
+      height: '32px',
+    }),
+    input: (base) => ({
+      ...base,
+      margin: '0px',
+      padding: '0px',
+      color: 'var(--text-primary)',
+    }),
+    indicatorSeparator: () => ({
+      display: 'none',
+    }),
+    indicatorsContainer: (base) => ({
+      ...base,
+      height: '32px',
+    }),
+    dropdownIndicator: (base) => ({
+      ...base,
+      padding: '2px 6px',
+      color: 'var(--text-muted, #94a3b8)',
+      '&:hover': {
+        color: 'var(--text-primary)',
+      },
+    }),
+    menu: (base) => ({
+      ...base,
+      fontSize: '12.5px',
+      borderRadius: '6px',
+      boxShadow: 'var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1))',
+      zIndex: 100,
+      marginTop: '4px',
+      border: '1px solid var(--border-subtle, #e2e8f0)',
+      backgroundColor: 'var(--bg-surface, #ffffff)',
+    }),
+    option: (base, state) => ({
+      ...base,
+      backgroundColor: state.isSelected
+        ? 'var(--accent-blue, #2563eb)'
+        : state.isFocused
+          ? 'var(--bg-subtle, #f1f5f9)'
+          : 'transparent',
+      color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
+      cursor: 'pointer',
+      padding: '6px 12px',
+      '&:active': {
+        backgroundColor: 'var(--accent-blue, #2563eb)',
+        color: '#ffffff',
+      },
+    }),
+    singleValue: (base) => ({
+      ...base,
+      color: 'var(--text-primary)',
+      fontWeight: 500,
+    }),
+  };
+
   return (
     <div className="page-container">
       <div className="page-header-container dashboard-header-row">
@@ -310,31 +431,18 @@ const Dashboard = () => {
               <span>Gym</span>
               {isGymFixed && <Lock size={11} className="filter-lock-icon" title="Fixed to your gym" />}
             </label>
-            <select
+            <Select
               id="dashboard-gym-filter"
-              className="dashboard-filter-select"
-              value={effectiveGymId}
+              className="dashboard-select-item"
+              classNamePrefix="react-select"
+              options={gymOptions}
+              value={selectedGymOption}
               onChange={handleGymFilterChange}
-              disabled={!isSystemAdmin || loadingFilters}
-              title={isGymFixed ? "Gym is fixed to your account" : "Filter dashboard by gym"}
-            >
-              {isSystemAdmin ? (
-                <>
-                  <option value="">All Gyms</option>
-                  {gyms.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </>
-              ) : (
-                <option value={effectiveGymId}>
-                  {gyms.find((g) => g.id === effectiveGymId)?.name ||
-                    user?.gym_name ||
-                    "Assigned Gym"}
-                </option>
-              )}
-            </select>
+              isDisabled={!isSystemAdmin || loadingFilters}
+              styles={dashboardSelectStyles}
+              isSearchable={true}
+              placeholder="All Gyms"
+            />
           </div>
 
           <div className="dashboard-filter-group">
@@ -343,43 +451,18 @@ const Dashboard = () => {
               <span>Branch</span>
               {isBranchFixed && <Lock size={11} className="filter-lock-icon" title="Fixed to your branch" />}
             </label>
-            <select
+            <Select
               id="dashboard-branch-filter"
-              className="dashboard-filter-select"
-              value={isBranchFixed ? effectiveBranchId : canPickAllBranches ? selectedBranch : effectiveBranchId}
+              className="dashboard-select-item"
+              classNamePrefix="react-select"
+              options={branchOptions}
+              value={selectedBranchOption}
               onChange={handleBranchFilterChange}
-              disabled={isBranchFixed || loadingFilters || (!isSystemAdmin && branches.length <= 1)}
-              title={
-                isBranchFixed
-                  ? "Branch is fixed to your account"
-                  : !isSystemAdmin && branches.length <= 1
-                    ? "Only one active branch in your gym"
-                    : "Filter dashboard by branch"
-              }
-            >
-              {isBranchFixed ? (
-                <option value={effectiveBranchId}>
-                  {branches.find((b) => b.id === effectiveBranchId)?.name ||
-                    user?.branch_name ||
-                    "Assigned Branch"}
-                </option>
-              ) : canPickAllBranches ? (
-                <>
-                  <option value="">All Branches</option>
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {isSystemAdmin && !effectiveGymId && b.gym_name
-                        ? `${b.name} (${b.gym_name})`
-                        : b.name}
-                    </option>
-                  ))}
-                </>
-              ) : (
-                <option value={effectiveBranchId}>
-                  {branches[0]?.name || user?.branch_name || "No Active Branches"}
-                </option>
-              )}
-            </select>
+              isDisabled={isBranchFixed || loadingFilters || (!isSystemAdmin && branches.length <= 1)}
+              styles={dashboardSelectStyles}
+              isSearchable={true}
+              placeholder="All Branches"
+            />
           </div>
         </div>
       </div>

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 180" fill="none">
+  <defs>
+    <linearGradient id="flezora-neon-grad" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#00F5FF" />
+      <stop offset="28%" stop-color="#00D2FF" />
+      <stop offset="68%" stop-color="#0072FF" />
+      <stop offset="100%" stop-color="#003ce0" />
+    </linearGradient>
+    <linearGradient id="flezora-triangle-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0066FF" />
+      <stop offset="100%" stop-color="#00E5FF" />
+    </linearGradient>
+    <filter id="dark-logo-glow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#00C4FF" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Left Emblem (Scales 512 down to fit ~140 height) -->
+  <g transform="translate(10, 10) scale(0.31)" filter="url(#dark-logo-glow)">
+    
+    <!-- Top Sweeping Wing of the F -->
+    <path d="
+      M 190 120
+      C 220 102, 268 94, 320 94
+      L 412 94
+      C 422 94, 426 102, 420 110
+      L 378 164
+      C 374 170, 366 174, 356 174
+      L 272 174
+      C 256 174, 244 166, 236 154
+      C 224 140, 210 128, 190 120 Z
+    " fill="url(#flezora-neon-grad)" />
+
+    <!-- Middle Dynamic Wing of the F -->
+    <path d="
+      M 246 222
+      L 366 222
+      C 376 222, 380 230, 374 238
+      L 348 274
+      C 344 280, 336 284, 326 284
+      L 230 284
+      C 238 266, 243 244, 246 222 Z
+    " fill="url(#flezora-neon-grad)" />
+
+    <!-- Left Aerodynamic Sweeping Blade & Lower Stem of the F -->
+    <path d="
+      M 190 120
+      C 170 138, 146 176, 130 226
+      C 112 282, 102 328, 110 334
+      C 118 340, 132 322, 148 300
+      C 160 284, 168 260, 174 240
+      C 170 266, 174 298, 188 326
+      C 198 346, 192 374, 178 412
+      L 156 450
+      C 152 457, 158 462, 164 454
+      C 188 424, 222 368, 234 314
+      L 230 284
+      C 222 294, 212 306, 200 314
+      C 190 300, 184 280, 182 256
+      C 180 216, 196 172, 216 146
+      C 208 136, 198 126, 190 120 Z
+    " fill="url(#flezora-neon-grad)" />
+
+    <!-- Muscular Athlete in Bicep Flex Pose (Silhouette) -->
+    <g fill="#050A17">
+      <!-- Athletic Head Profile facing right -->
+      <path d="
+        M 246 166
+        C 252 166, 258 170, 260 176
+        C 262 182, 258 188, 254 192
+        C 258 196, 262 204, 262 214
+        L 242 214
+        C 242 206, 244 198, 246 192
+        C 242 188, 240 182, 242 176
+        C 243 170, 244 166, 246 166 Z
+      " />
+      <circle cx="250" cy="178" r="14" />
+
+      <!-- Muscular Flexing Left Arm & Peaked Bicep -->
+      <path d="
+        M 204 220
+        C 192 220, 178 230, 172 242
+        C 166 254, 174 260, 186 254
+        C 198 248, 208 236, 214 224 Z
+      " />
+      <path d="
+        M 186 254
+        C 188 240, 196 224, 206 202
+        C 214 186, 226 174, 234 174
+        C 240 174, 242 182, 236 192
+        C 230 206, 218 222, 210 236
+        C 202 248, 194 252, 186 254 Z
+      " />
+      <!-- Clenched Fist at Apex -->
+      <circle cx="230" cy="178" r="8" />
+
+      <!-- Broad V-Taper Lats, Torso, and Pectoral Junction -->
+      <path d="
+        M 242 214
+        C 248 224, 250 236, 250 248
+        C 244 262, 234 274, 224 284
+        C 230 268, 236 244, 238 226
+        L 242 214 Z
+      " />
+    </g>
+  
+  </g>
+
+  <!-- Wordmark FLEZORA in White -->
+  <g transform="translate(180, 42)">
+    <text x="0" y="62" font-family="'Inter', 'Montserrat', 'Segoe UI', -apple-system, sans-serif" font-size="64" font-weight="900" letter-spacing="4" fill="#FFFFFF">
+      FLEZOR
+    </text>
+
+    <!-- Custom 'A' with sharp electric blue triangle -->
+    <g transform="translate(336, 6)">
+      <path d="M 32 0 L 0 68 L 18 68 L 32 38 L 46 68 L 64 68 L 32 0 Z" fill="#FFFFFF" />
+      <polygon points="32,22 22,46 42,46" fill="url(#flezora-triangle-grad)" />
+    </g>
+
+    <!-- Subtitle: GYM MANAGEMENT PLATFORM -->
+    <text x="3" y="96" font-family="'Inter', 'Montserrat', 'Segoe UI', -apple-system, sans-serif" font-size="16" font-weight="700" letter-spacing="6.5" fill="#94A3B8">
+      GYM MANAGEMENT PLATFORM
+    </text>
+  </g>
+</svg>
