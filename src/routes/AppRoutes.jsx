@@ -42,6 +42,25 @@ const ProtectedRoute = ({ children }) => {
 };
 
 /**
+ * PublicRoute
+ * Ensures routes meant for guests only (such as /login) cannot be accessed by authenticated users.
+ * If user is already logged in, redirects immediately to /dashboard.
+ */
+const PublicRoute = ({ children }) => {
+  const { user, isLoading } = useContext(AuthContext);
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+
+/**
  * RouteGuard
  * Enforces role-based access, permission-matrix checks, and placeholder/beta hiding.
  * - If route is a placeholder and beta is not enabled by system-admin: redirects to /dashboard.
@@ -101,10 +120,19 @@ const AppRoutes = () => {
         <PermissionProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Routes */}
+              {/* Public Routes (Accessible by both guests and authenticated users) */}
+              <Route path="/" element={<LandingPage />} />
               <Route path="/index" element={<LandingPage />} />
-              <Route path="/" element={<Navigate to="/index" replace />} />
-              <Route path="/login" element={<Login />} />
+
+              {/* Guest-only Auth Route (Redirects to /dashboard if already logged in) */}
+              <Route
+                path="/login"
+                element={
+                  <PublicRoute>
+                    <Login />
+                  </PublicRoute>
+                }
+              />
 
               {/* Protected Routes Wrapped in Layout */}
               <Route

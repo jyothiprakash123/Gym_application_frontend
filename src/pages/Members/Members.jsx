@@ -223,7 +223,7 @@ const Members = () => {
 
       exportCsvTextToExcel({
         csvText,
-        fileName: "Members_Export",
+        fileName: "Flezora_Members_Export",
         sheetName: "Members",
       });
 

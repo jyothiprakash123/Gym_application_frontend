@@ -600,7 +600,7 @@ const Settings = () => {
         email: userModalForm.email,
         phone: userModalForm.phone || '9999999999',
         role_id: userModalForm.role_id,
-        password: userModalForm.password || 'FitZone@123',
+        password: userModalForm.password || 'Flezora@123',
         gym_id: selectedGym || user?.gym_id
       };
       await api.post('/users/manage', payload);
@@ -690,7 +690,7 @@ const Settings = () => {
           <div className="zoho-topbar-title-block">
             <span className="zoho-topbar-title">All Settings</span>
             <span className="zoho-topbar-subtitle">
-              {user?.gym_name || 'FitZone Gyms'}
+              {user?.gym_name || 'Flezora'}
             </span>
           </div>
         </div>
@@ -1913,7 +1913,7 @@ const Settings = () => {
                   <input
                     type="text"
                     className="form-text-input"
-                    defaultValue="FitZone Gyms Private Limited"
+                    defaultValue="Flezora Gyms Private Limited"
                   />
                 </div>
                 <div className="form-field-row">
@@ -2036,7 +2036,7 @@ const Settings = () => {
                   <input
                     type="email"
                     className="form-text-input"
-                    placeholder="user@fitzonegyms.com"
+                    placeholder="user@flezora.com"
                     value={userModalForm.email}
                     onChange={(e) =>
                       setUserModalForm((prev) => ({ ...prev, email: e.target.value }))

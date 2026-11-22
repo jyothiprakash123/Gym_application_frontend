@@ -1,5 +1,5 @@
 /**
- * Date utility functions for FitZone Gym SaaS (Frontend)
+ * Date utility functions for Flezora Gym SaaS (Frontend)
  * Provides accurate calendar-based duration calculations, formatters, and timezone-safe date parsing.
  */
 
