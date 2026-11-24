@@ -87,7 +87,7 @@ const Notifications = () => {
           <EmptyState icon="fa-bell-slash" />
         ) : (
           <div className="table-wrapper">
-            <table>
+            <table className="table-notifications">
               <thead>
                 <tr>
                   <th>Title</th>

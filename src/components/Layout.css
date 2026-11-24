@@ -1375,9 +1375,9 @@
     padding: 0 !important;
   }
 
-  /* Topbar */
+  /* Topbar Base in Tablet/Mobile Mode */
   .dashboard-topbar {
-    padding: 0 10px !important;
+    padding: 8px 12px !important;
     gap: 8px !important;
     height: auto !important;
     min-height: 52px !important;
@@ -1385,81 +1385,178 @@
     top: 0 !important;
     z-index: 100 !important;
     overflow: visible !important;
+    background: var(--bg-surface, #ffffff) !important;
+    border-bottom: 1px solid var(--border-subtle, #e2e8f0) !important;
   }
 
-  .topbar-left {
-    gap: 8px !important;
-    min-width: 0 !important;
-    flex-shrink: 1 !important;
+  /* Medium Tablets (769px - 1024px): Single line layout */
+  @media (min-width: 769px) {
+    .dashboard-topbar {
+      height: 52px !important;
+      flex-wrap: nowrap !important;
+    }
+
+    .topbar-left {
+      gap: 10px !important;
+      min-width: 0 !important;
+      flex-shrink: 1 !important;
+    }
+
+    .breadcrumb {
+      font-size: 13.5px !important;
+      max-width: 180px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    .topbar-filters {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      margin-left: auto !important;
+    }
+
+    .topbar-filters .topbar-select-item.gym-select {
+      width: 130px !important;
+    }
+
+    .topbar-filters .topbar-select-item.branch-select {
+      width: 140px !important;
+    }
   }
 
-  /* Topbar toggle button (at least 40px for touch) */
-  .topbar-toggle-btn {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 40px !important;
-    height: 40px !important;
-    min-height: 40px !important;
-    border-radius: 8px;
-    touch-action: manipulation;
-  }
+  /* Mobile Devices (<= 768px): 2-Tier Stacked Layout for zero-truncation header */
+  @media (max-width: 768px) {
+    .dashboard-topbar {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 8px 12px 10px 12px !important;
+      gap: 8px 0 !important;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04) !important;
+    }
 
-  .breadcrumb {
-    font-size: 13px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 110px !important;
-  }
+    /* Tier 1 Left: Hamburger Toggle + Prominent Page Title */
+    .topbar-left {
+      order: 1 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+    }
 
-  .breadcrumb .breadcrumb-prefix {
-    display: none !important;
-  }
+    .topbar-toggle-btn {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      border-radius: 8px !important;
+      flex-shrink: 0 !important;
+      touch-action: manipulation !important;
+    }
 
-  /* Topbar filters (Gym / Branch dropdowns) */
-  .topbar-filters {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    margin-left: auto !important;
-    flex-shrink: 1 !important;
-    min-width: 0 !important;
-  }
+    .breadcrumb {
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      color: var(--text-primary, #0f172a) !important;
+      max-width: none !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
 
-  .topbar-filters .topbar-select-item.gym-select,
-  .topbar-filters .topbar-select-item.branch-select {
-    width: 95px !important;
-    min-width: 80px !important;
-    max-width: 105px !important;
-  }
+    .breadcrumb .breadcrumb-prefix {
+      display: none !important;
+    }
 
-  .topbar-filters .topbar-select-item .react-select__control,
-  .topbar-filters > div > div {
-    min-height: 30px !important;
-    height: 30px !important;
-    font-size: 11.5px !important;
-    padding: 0 !important;
-  }
+    .breadcrumb-current {
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      color: var(--text-primary, #0f172a) !important;
+      letter-spacing: -0.2px !important;
+    }
 
-  .topbar-filters .react-select__single-value {
-    font-size: 11.5px !important;
+    /* Tier 1 Right: Quick Add, Bell, Avatar */
+    .topbar-right {
+      order: 2 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      margin-left: auto !important;
+      flex-shrink: 0 !important;
+    }
+
+    .icon-btn,
+    .avatar-btn {
+      width: 34px !important;
+      height: 34px !important;
+      border-radius: 8px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    /* Tier 2: Gym & Branch Filters (Clean side-by-side full-width row) */
+    .topbar-filters {
+      order: 3 !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      margin: 4px 0 0 0 !important;
+      padding-top: 8px !important;
+      border-top: 1px solid var(--border-subtle, #f1f5f9) !important;
+      flex-shrink: 0 !important;
+    }
+
+    .topbar-filters:empty {
+      display: none !important;
+    }
+
+    .topbar-filters .topbar-select-item.gym-select,
+    .topbar-filters .topbar-select-item.branch-select {
+      flex: 1 1 0 !important;
+      width: 50% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+    }
+
+    .topbar-filters .topbar-select-item .react-select__control,
+    .topbar-filters > div > div {
+      min-height: 34px !important;
+      height: 34px !important;
+      border-radius: 6px !important;
+      font-size: 12px !important;
+      padding: 0 !important;
+      background: var(--bg-main, #f8fafc) !important;
+      border: 1px solid var(--border-subtle, #e2e8f0) !important;
+    }
+
+    .topbar-filters .react-select__single-value {
+      font-size: 12px !important;
+      font-weight: 500 !important;
+      color: var(--text-primary, #1e293b) !important;
+    }
+
+    .topbar-filters .react-select__value-container {
+      padding: 0 8px !important;
+    }
+
+    .topbar-filters .react-select__indicators {
+      padding-right: 4px !important;
+    }
   }
 
   /* Hide large search bar on mobile */
   .search-top {
     display: none !important;
-  }
-
-  .topbar-right {
-    gap: 6px !important;
-    margin-left: 2px !important;
-  }
-
-  .icon-btn,
-  .avatar-btn {
-    width: 30px !important;
-    height: 30px !important;
   }
 
   /* Mobile Topbar Popups (Profile Menu & Notification Menu) */

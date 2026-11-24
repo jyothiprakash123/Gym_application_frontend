@@ -12,6 +12,10 @@ export const markBulkAttendance = async (data) => {
   return await api.post("/attendance/bulk", data);
 };
 
+export const updateBulkAttendance = async (data) => {
+  return await api.put("/attendance/bulk", data);
+};
+
 export const checkOut = async (id) => {
   return await api.put(`/attendance/${id}/check-out`);
 };

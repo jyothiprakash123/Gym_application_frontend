@@ -196,32 +196,35 @@
   overflow-x: auto;
   overflow-y: visible;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   position: relative;
-  min-height: 280px;
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong, #cbd5e1) transparent;
+  scrollbar-color: #94a3b8 var(--bg-subtle, #f1f5f9);
 }
 .members-page .table-wrapper::-webkit-scrollbar {
-  height: 6px;
+  height: 8px;
+  display: block;
 }
 .members-page .table-wrapper::-webkit-scrollbar-track {
-  background: transparent;
-}
-.members-page .table-wrapper::-webkit-scrollbar-thumb {
-  background: var(--border-strong, #cbd5e1);
+  background: var(--bg-subtle, #f1f5f9);
   border-radius: 4px;
 }
-.members-page .table-wrapper::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted, #94a3b8);
+.members-page .table-wrapper::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 4px;
+}
+.members-page .table-wrapper::-webkit-scrollbar-thumb:hover,
+.members-page .table-wrapper::-webkit-scrollbar-thumb:active {
+  background: var(--accent-blue, #2563eb);
 }
 .members-page table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  min-width: 780px;
+  min-width: 800px;
 }
 
 /* Sensible per-page table min-widths preventing column squeeze */
@@ -242,6 +245,30 @@
 }
 .members-page .table-expenses {
   min-width: 820px;
+}
+.members-page .table-users {
+  min-width: 860px;
+}
+.members-page .table-gyms {
+  min-width: 800px;
+}
+.members-page .table-branches {
+  min-width: 800px;
+}
+.members-page .table-plans {
+  min-width: 800px;
+}
+.members-page .table-achievements {
+  min-width: 800px;
+}
+.members-page .table-messages {
+  min-width: 800px;
+}
+.members-page .table-billing-plans {
+  min-width: 800px;
+}
+.members-page .table-notifications {
+  min-width: 750px;
 }
 
 .members-page thead {
@@ -293,6 +320,16 @@
   min-width: 80px;
   box-shadow: -4px 0 8px -2px rgba(0, 0, 0, 0.06);
   border-left: 1px solid var(--border, #e5e5e4);
+}
+
+.members-page thead th:last-child,
+.members-page thead th.col-actions {
+  background: #f3f4f6;
+}
+
+[data-theme="dark"] .members-page thead th:last-child,
+[data-theme="dark"] .members-page thead th.col-actions {
+  background: var(--bg-subtle, #1c2127);
 }
 
 /* Elevated stacking context when ActionMenu dropdown is open to ensure
@@ -746,9 +783,37 @@
   /* Table horizontal scroll */
   .members-page .table-wrapper {
     overflow-x: auto !important;
+    overflow-y: hidden !important;
     -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-height: auto !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: #94a3b8 #f1f5f9 !important;
+    padding-bottom: 6px !important;
+  }
+
+  .members-page .table-wrapper::-webkit-scrollbar {
+    height: 8px !important;
+    display: block !important;
+  }
+
+  .members-page .table-wrapper::-webkit-scrollbar-track {
+    background: #f1f5f9 !important;
+    border-radius: 4px !important;
+    margin: 0 4px !important;
+  }
+
+  .members-page .table-wrapper::-webkit-scrollbar-thumb {
+    background: #94a3b8 !important;
+    border-radius: 4px !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+
+  .members-page .table-wrapper::-webkit-scrollbar-thumb:hover,
+  .members-page .table-wrapper::-webkit-scrollbar-thumb:active {
+    background: #2563eb !important;
   }
 }
 

@@ -144,5 +144,14 @@
     "icon": "CreditCard",
     "plan": "Starter",
     "required_roles": ["system-admin"]
+  },
+  {
+    "id": "nav-access-requests",
+    "type": "link",
+    "text": "Access Requests",
+    "path": "/access-requests",
+    "icon": "Inbox",
+    "plan": "Starter",
+    "required_roles": ["system-admin"]
   }
 ]

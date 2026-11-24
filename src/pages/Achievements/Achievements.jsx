@@ -171,7 +171,7 @@ const Achievements = () => {
         ) : (
           <>
             <div className="table-wrapper">
-              <table>
+              <table className="table-achievements">
                 <thead>
                   <tr>
                     <th style={{width: "40px", paddingLeft: "16px"}}>S.No</th>

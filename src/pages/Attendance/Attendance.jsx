@@ -2,6 +2,7 @@ import { useEffect, useState, useContext, useCallback } from "react";
 import api from "../../api/axios";
 import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
 import { AuthContext } from "../../context/AuthContext";
+import { usePermissions } from "../../context/PermissionContext";
 import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
 import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
@@ -18,7 +19,9 @@ import { AppContext } from "../../context/AppContext";
 
 const Attendance = () => {
   const { user } = useContext(AuthContext);
+  const { hasPermission } = usePermissions();
   const userRole = user?.role?.name || "";
+  const canEditAttendance = hasPermission("attendance:bulk");
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
   const [branches, setBranches] = useState([]);
@@ -36,6 +39,7 @@ const Attendance = () => {
   const [selectedDate, setSelectedDate] = useState("");
   
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [modalMode, setModalMode] = useState("create");
   const [selectedBulkRecord, setSelectedBulkRecord] = useState(null);
   const [editRecord, setEditRecord] = useState(null);
   const [deleteConfirmRecord, setDeleteConfirmRecord] = useState(null);
@@ -144,6 +148,16 @@ const Attendance = () => {
   };
 
   const handleViewBulk = (record) => {
+    setModalMode("view");
+    setSelectedBulkRecord({
+      branchId: record.branch_id,
+      date: record.attendance_date,
+    });
+    setIsCheckInOpen(true);
+  };
+
+  const handleEditBulk = (record) => {
+    setModalMode("edit");
     setSelectedBulkRecord({
       branchId: record.branch_id,
       date: record.attendance_date,
@@ -267,6 +281,7 @@ const Attendance = () => {
         <button
           className="btn-primary"
           onClick={() => {
+            setModalMode("create");
             setSelectedBulkRecord(null);
             setIsCheckInOpen(true);
           }}
@@ -424,6 +439,17 @@ const Attendance = () => {
                             >
                               View
                             </ActionMenuItem>
+                            {canEditAttendance && (
+                              <ActionMenuItem
+                                icon={Pencil}
+                                onClick={() => {
+                                  handleEditBulk(record);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Edit
+                              </ActionMenuItem>
+                            )}
                             <ActionMenuDivider />
                             <ActionMenuItem
                               icon={Trash2}
@@ -498,13 +524,15 @@ const Attendance = () => {
       {isCheckInOpen && (
         <CheckInModal 
           isOpen={isCheckInOpen}
+          mode={modalMode}
           initialBranch={selectedBulkRecord?.branchId || ""}
           initialDate={selectedBulkRecord?.date || ""}
           onClose={() => {
             setIsCheckInOpen(false);
             setSelectedBulkRecord(null);
+            setModalMode("create");
           }}
-          onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch)}
+          onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter)}
         />
       )}
 

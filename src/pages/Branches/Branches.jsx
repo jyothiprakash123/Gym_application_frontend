@@ -331,7 +331,7 @@ const Branches = () => {
             />
           ) : (
             <div className="table-wrapper">
-              <table>
+              <table className="table-branches">
                 <thead>
                   <tr>
                     <th style={{ width: "40px" }}><input type="checkbox" className="cb" aria-label="Select all" /></th>

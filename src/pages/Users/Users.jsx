@@ -482,7 +482,7 @@ const Users = () => {
             />
           ) : (
             <div className="table-wrapper">
-              <table>
+              <table className="table-users">
                 <thead>
                   <tr>
                     <th style={{ width: "40px" }}>

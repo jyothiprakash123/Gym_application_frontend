@@ -128,7 +128,7 @@ const BillingPlans = () => {
 
         {loading ? <div className="gyms-message">Loading...</div> : error ? <div className="gyms-message error">{error}</div> : plans.length === 0 ? <EmptyState icon="fa-folder-open" searchQuery={search} /> : (
           <div className="table-wrapper">
-            <table>
+            <table className="table-billing-plans">
               <thead>
                 <tr>
                   <th style={{width: "60px"}}>S.No</th>

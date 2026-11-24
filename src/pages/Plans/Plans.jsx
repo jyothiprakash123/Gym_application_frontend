@@ -303,7 +303,7 @@ const Plans = () => {
         ) : (
           <>
             <div className="table-wrapper">
-              <table>
+              <table className="table-plans">
                 <thead>
                   <tr>
                     <th>S.No</th>
