@@ -13,6 +13,9 @@ import LeadInteractionsModal from "./LeadInteractionsModal";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 
 const formatDate = (dateStr) => {
@@ -77,6 +80,7 @@ const Leads = () => {
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -90,28 +94,33 @@ const Leads = () => {
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   useEffect(() => {
-    fetchLeads(currentPage, limit, debouncedSearch, sortConfig, selectedStatus);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedStatus]);
+    fetchLeads(currentPage, limit, debouncedSearch, sortConfig, selectedStatus, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedStatus, createdDateFilter]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, selectedGym, selectedBranch, selectedStatus]);
+  }, [debouncedSearch, selectedGym, selectedBranch, selectedStatus, createdDateFilter]);
 
-  const fetchLeads = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, statusFilter = selectedStatus) => {
+  const fetchLeads = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, statusFilter = selectedStatus, dateFilter = createdDateFilter) => {
     try {
       setLoading(true);
       setError("");
 
-      let url = `/leads?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`;
-      if (selectedGym) url += `&gymId=${selectedGym}`;
-      if (selectedBranch) url += `&branchId=${selectedBranch}`;
-      if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
-
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery,
+        ...buildDateFilterParams(dateFilter),
+      };
+      if (selectedGym) params.gymId = selectedGym;
+      if (selectedBranch) params.branchId = selectedBranch;
+      if (statusFilter) params.status = statusFilter;
       if (sort.key) {
-        url += `&sort_by=${sort.key}&sort_dir=${sort.direction}`;
+        params.sort_by = sort.key;
+        params.sort_dir = sort.direction;
       }
 
-      const response = await api.get(url);
+      const response = await api.get("/leads", { params });
       setLeads(response.data.data.leads || []);
       setTotalPages(response.data.data.pagination.totalPages || 1);
       setTotalItems(response.data.data.pagination.totalItems || 0);
@@ -248,6 +257,14 @@ const Leads = () => {
                 <option value="Converted">Converted</option>
                 <option value="Lost">Lost</option>
               </select>
+              <DatePicker
+                value={createdDateFilter}
+                onChange={(val) => setCreatedDateFilter(val)}
+                placeholder="Created date"
+                allowRange={true}
+                allowClear={true}
+                maxDate={new Date()}
+              />
             </div>
           </div>
           <button className="tool-btn" onClick={handleExport} title="Download as Excel">
@@ -292,6 +309,9 @@ const Leads = () => {
                   </th>
                   <th onClick={() => handleSort("source")} className="sortable">
                     Source <span className="sort-icon">{sortConfig.key === "source" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
+                  </th>
+                  <th onClick={() => handleSort("created_at")} className="sortable">
+                    Created At <span className="sort-icon">{sortConfig.key === "created_at" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
                   </th>
                   <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                 </tr>
@@ -346,6 +366,7 @@ const Leads = () => {
                         <td>
                            <div className="c-email muted">{lead.source || "—"}</div>
                         </td>
+                        <CreatedAtCell value={lead.created_at} />
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === lead.id}

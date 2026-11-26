@@ -1,4 +1,5 @@
 import React from "react";
+import DatePicker from "../../components/ui/DatePicker";
 import "../Gyms/CreateGym.css";
 
 const FilterMembers = ({ isOpen, onClose, filters, setFilters, onApply }) => {
@@ -11,7 +12,7 @@ const FilterMembers = ({ isOpen, onClose, filters, setFilters, onApply }) => {
   };
 
   const handleClear = () => {
-    setFilters({ status: "all", joinDate: "all" });
+    setFilters({ status: "all", joinDate: "all", createdDate: null });
   };
 
   return (
@@ -55,6 +56,20 @@ const FilterMembers = ({ isOpen, onClose, filters, setFilters, onApply }) => {
                   <option value="last30">Last 30 Days</option>
                   <option value="thisYear">This Year</option>
                 </select>
+              </div>
+
+              <div className="form-group full-width">
+                <label>Created Date</label>
+                <DatePicker
+                  value={filters.createdDate || null}
+                  onChange={(val) => setFilters({ ...filters, createdDate: val })}
+                  placeholder="Specific date or range"
+                  allowRange={true}
+                  allowClear={true}
+                  align="right"
+                  fullWidth={true}
+                  maxDate={new Date()}
+                />
               </div>
             </div>
           </form>

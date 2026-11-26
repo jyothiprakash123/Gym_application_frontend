@@ -30,6 +30,9 @@ import SendMessageModal from "./SendMessageModal";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import "../Members/Members.css";
 import "./Messages.css";
 
@@ -59,6 +62,7 @@ const Messages = () => {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [scopeFilter, setScopeFilter] = useState("all"); // 'all', 'common', 'branch'
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   // Modals & Action Menus
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -97,12 +101,12 @@ const Messages = () => {
   // Reset page when filter or search changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, categoryFilter, statusFilter, scopeFilter, limit, selectedGym, selectedBranch]);
+  }, [debouncedSearch, categoryFilter, statusFilter, scopeFilter, createdDateFilter, limit, selectedGym, selectedBranch]);
 
   // Fetch messages
   useEffect(() => {
     fetchMessages(currentPage, limit, debouncedSearch);
-  }, [currentPage, limit, debouncedSearch, categoryFilter, statusFilter, scopeFilter, selectedGym, selectedBranch]);
+  }, [currentPage, limit, debouncedSearch, categoryFilter, statusFilter, scopeFilter, createdDateFilter, selectedGym, selectedBranch]);
 
   const fetchMessages = async (page = 1, pageLimit = 10, searchQuery = "") => {
     try {
@@ -113,6 +117,7 @@ const Messages = () => {
         page,
         limit: pageLimit,
         search: searchQuery,
+        ...buildDateFilterParams(createdDateFilter),
       };
 
       if (selectedGym) params.gymId = selectedGym;
@@ -323,6 +328,15 @@ const Messages = () => {
               <option value="all">All Branch Scopes</option>
               <option value="common">Gym-Wide (Common)</option>
             </select>
+
+            <DatePicker
+              value={createdDateFilter}
+              onChange={(val) => setCreatedDateFilter(val)}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
+            />
           </div>
         </div>
 
@@ -352,6 +366,7 @@ const Messages = () => {
                     <th>Priority</th>
                     <th>Effective Dates</th>
                     <th>Status</th>
+                    <th>Created At</th>
                     <th style={{ width: "100px", textAlign: "right", paddingRight: "16px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -445,6 +460,8 @@ const Messages = () => {
                             {msg.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
+
+                        <CreatedAtCell value={msg.created_at} />
 
                         {/* Actions */}
                         <td style={{ textAlign: "right", paddingRight: "16px" }}>

@@ -7,6 +7,9 @@ import CreateAchievement from "./CreateAchievement";
 import EditAchievement from "./EditAchievement";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import "../Members/Members.css";
 
 const Achievements = () => {
@@ -23,6 +26,7 @@ const Achievements = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editAchievementId, setEditAchievementId] = useState(null);
@@ -45,8 +49,8 @@ const Achievements = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchAchievements(currentPage, limit, debouncedSearch);
-  }, [currentPage, limit, debouncedSearch]);
+    fetchAchievements(currentPage, limit, debouncedSearch, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, createdDateFilter]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -58,13 +62,17 @@ const Achievements = () => {
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
 
-  const fetchAchievements = async (page = 1, pageLimit = 10, searchQuery = "") => {
+  const fetchAchievements = async (page = 1, pageLimit = 10, searchQuery = "", dateFilter = createdDateFilter) => {
     try {
       setLoading(true);
       setError("");
-      const response = await api.get(
-        `/achievements?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`
-      );
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery,
+        ...buildDateFilterParams(dateFilter),
+      };
+      const response = await api.get("/achievements", { params });
       setAchievements(response.data.data.achievements || []);
       setTotalPages(response.data.data.pagination?.totalPages || 1);
       setTotalItems(response.data.data.pagination?.totalItems || 0);
@@ -153,6 +161,17 @@ const Achievements = () => {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            <DatePicker
+              value={createdDateFilter}
+              onChange={(val) => {
+                setCreatedDateFilter(val);
+                setCurrentPage(1);
+              }}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
+            />
           </div>
         </div>
 
@@ -182,7 +201,8 @@ const Achievements = () => {
                     )}
                     <th>Title</th>
                     <th>Date Earned</th>
-                    <th style={{width: "80px"}}></th>
+                    <th>Created At</th>
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -214,6 +234,7 @@ const Achievements = () => {
                       <td>
                         <span className="expiry-text">{new Date(achievement.date_earned).toLocaleDateString()}</span>
                       </td>
+                      <CreatedAtCell value={achievement.created_at} />
                       <td>
                         <div className="row-actions">
                           <button className="ra-btn" title="Edit" onClick={() => setEditAchievementId(achievement.id)}>

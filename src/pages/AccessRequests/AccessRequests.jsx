@@ -23,6 +23,8 @@ import { AuthContext } from "../../context/AuthContext";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ConvertRequestModal from "./ConvertRequestModal";
+import DatePicker from "../../components/ui/DatePicker";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import "../Members/Members.css";
 import "./AccessRequests.css";
 
@@ -38,6 +40,7 @@ const AccessRequests = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -65,20 +68,25 @@ const AccessRequests = () => {
 
   // Fetch on change
   useEffect(() => {
-    fetchRequests(currentPage, limit, debouncedSearch, statusFilter);
-  }, [currentPage, limit, debouncedSearch, statusFilter]);
+    fetchRequests(currentPage, limit, debouncedSearch, statusFilter, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, statusFilter, createdDateFilter]);
 
-  const fetchRequests = async (page = 1, pageLimit = 10, searchQuery = "", status = "all") => {
+  const fetchRequests = async (page = 1, pageLimit = 10, searchQuery = "", status = "all", dateFilter = createdDateFilter) => {
     try {
       setLoading(true);
       setError("");
 
-      let url = `/access-requests?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`;
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery,
+        ...buildDateFilterParams(dateFilter),
+      };
       if (status && status !== "all") {
-        url += `&status=${status}`;
+        params.status = status;
       }
 
-      const response = await api.get(url);
+      const response = await api.get("/access-requests", { params });
       const data = response.data?.data || {};
 
       setRequests(data.requests || []);
@@ -219,13 +227,26 @@ const AccessRequests = () => {
       <div className="table-card">
         {/* Toolbar */}
         <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-          <div className="search-bar">
-            <Search size={16} />
-            <input
-              type="text"
-              placeholder="Search by gym name, email, phone, or plan..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <div className="search-bar">
+              <Search size={16} />
+              <input
+                type="text"
+                placeholder="Search by gym name, email, phone, or plan..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <DatePicker
+              value={createdDateFilter}
+              onChange={(val) => {
+                setCreatedDateFilter(val);
+                setCurrentPage(1);
+              }}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
             />
           </div>
 

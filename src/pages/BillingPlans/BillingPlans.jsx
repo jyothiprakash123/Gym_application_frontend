@@ -8,6 +8,9 @@ import CreateBillingPlan from "./CreateBillingPlan";
 import EditBillingPlan from "./EditBillingPlan";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 
 const BillingPlans = () => {
   const [plans, setPlans] = useState([]);
@@ -20,6 +23,7 @@ const BillingPlans = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -40,14 +44,20 @@ const BillingPlans = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchPlans(currentPage, limit, debouncedSearch);
-  }, [currentPage, limit, debouncedSearch]);
+    fetchPlans(currentPage, limit, debouncedSearch, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, createdDateFilter]);
 
-  const fetchPlans = async (page = 1, pageLimit = 10, searchQuery = "") => {
+  const fetchPlans = async (page = 1, pageLimit = 10, searchQuery = "", dateFilter = createdDateFilter) => {
     try {
       setLoading(true);
       setError("");
-      const response = await api.get(`/billing-plans?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`);
+      const params = {
+        page,
+        limit: pageLimit,
+        search: searchQuery,
+        ...buildDateFilterParams(dateFilter),
+      };
+      const response = await api.get("/billing-plans", { params });
       setPlans(response.data.data.billingPlans || []);
       const pagination = response.data.data.pagination;
       if (pagination) {
@@ -119,10 +129,23 @@ const BillingPlans = () => {
       </div>
 
       <div className="table-card">
-        <div className="toolbar" style={{ justifyContent: "space-between" }}>
-          <div className="search-bar">
-            <i className="fa-solid fa-magnifying-glass"></i>
-            <input type="text" placeholder="Search plans..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="toolbar" style={{ justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flex: 1 }}>
+            <div className="search-bar">
+              <i className="fa-solid fa-magnifying-glass"></i>
+              <input type="text" placeholder="Search plans..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <DatePicker
+              value={createdDateFilter}
+              onChange={(val) => {
+                setCreatedDateFilter(val);
+                setCurrentPage(1);
+              }}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
+            />
           </div>
         </div>
 
@@ -137,7 +160,8 @@ const BillingPlans = () => {
                   <th>Max Branches</th>
                   <th>Max Members</th>
                   <th>Status</th>
-                  <th style={{width: "80px"}}></th>
+                  <th>Created At</th>
+                  <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -151,6 +175,7 @@ const BillingPlans = () => {
                     <td>
                       {plan.is_active ? <span className="badge b-active">Active</span> : <span className="badge b-inactive">Inactive</span>}
                     </td>
+                    <CreatedAtCell value={plan.created_at} />
                     <td>
                       <ActionMenu
                         isOpen={activeDropdownId === plan.id}

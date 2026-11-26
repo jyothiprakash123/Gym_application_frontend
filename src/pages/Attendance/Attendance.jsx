@@ -10,6 +10,8 @@ import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import toast from "react-hot-toast";
 import { exportToExcel } from "../../utils/excelExport";
 import "../Members/Members.css";
@@ -37,6 +39,7 @@ const Attendance = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
   
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [modalMode, setModalMode] = useState("create");
@@ -91,8 +94,8 @@ const Attendance = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate, branchFilter]);
+    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate, branchFilter, createdDateFilter]);
 
   const fetchAttendance = async (
     page = 1,
@@ -100,7 +103,8 @@ const Attendance = () => {
     searchQuery = "",
     sort = sortConfig,
     dateFilter = selectedDate,
-    bFilter = branchFilter
+    bFilter = branchFilter,
+    cDateFilter = createdDateFilter
   ) => {
     try {
       setLoading(true);
@@ -110,7 +114,12 @@ const Attendance = () => {
         page,
         limit: pageLimit,
         search: searchQuery,
-        view: "bulk"
+        view: "bulk",
+        ...buildDateFilterParams(cDateFilter, {
+          date: "createdDate",
+          startDate: "createdStartDate",
+          endDate: "createdEndDate",
+        }),
       };
 
       if (selectedGym) params.gymId = selectedGym;
@@ -343,6 +352,18 @@ const Attendance = () => {
             className="attendance-date-filter-picker"
           />
 
+          <DatePicker
+            value={createdDateFilter}
+            onChange={(val) => {
+              setCreatedDateFilter(val);
+              setCurrentPage(1);
+            }}
+            placeholder="Created date"
+            allowRange={true}
+            allowClear={true}
+            maxDate={new Date()}
+          />
+
           {selectedDate && (
             <button
               type="button"
@@ -385,6 +406,7 @@ const Attendance = () => {
                     <th>Gym / Branch</th>
                     <SortableHeader label="Date" sortKey="attendance_date" />
                     <th>Total</th>
+                    <th>Created At</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -416,6 +438,7 @@ const Attendance = () => {
                             </span>
                           </div>
                         </td>
+                        <CreatedAtCell value={record.created_at} />
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === `${record.branch_id}-${record.attendance_date}`}
