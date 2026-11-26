@@ -9,6 +9,7 @@ import "../Members/Members.css";
 import CreatePlan from "./CreatePlan";
 import EditPlan from "./EditPlan";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
@@ -249,11 +250,18 @@ const Plans = () => {
             {totalItems} total plans
           </div>
         </div>
-        {userRole !== "front-desk" && (
-          <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
-            <i className="fa-solid fa-plus"></i> Create plan
-          </button>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="plans"
+            ctaText={userRole !== "front-desk" ? "Create Plan" : undefined}
+            onCtaClick={userRole !== "front-desk" ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+          />
+          {userRole !== "front-desk" && (
+            <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
+              <i className="fa-solid fa-plus"></i> Create plan
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
@@ -315,7 +323,9 @@ const Plans = () => {
             message="Create your first membership plan to get started."
             buttonText={userRole !== "front-desk" ? "Create Plan" : undefined}
             onButtonClick={userRole !== "front-desk" ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
-            searchQuery={search} 
+            searchQuery={search}
+            moduleKey="plans"
+            hasActiveFilters={Boolean(createdDateFilter)}
           />
         ) : (
           <>

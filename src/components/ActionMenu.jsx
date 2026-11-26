@@ -1,4 +1,5 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState, useLayoutEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import "./ActionMenu.css";
 
 export const ActionMenuItem = ({
@@ -49,20 +50,81 @@ export const ActionMenu = ({
   className = "",
 }) => {
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [menuStyle, setMenuStyle] = useState(null);
+  const [openUp, setOpenUp] = useState(false);
 
-  // Automatically determine if menu should open upwards when near the bottom of a table
-  const shouldOpenUp =
+  // Automatically determine if menu should open upwards when near the bottom of a table or viewport
+  const shouldOpenUpHint =
     isNearBottom !== undefined
       ? isNearBottom
       : rowIndex !== undefined && rowCount !== undefined
-      ? rowIndex >= Math.max(1, rowCount - 3)
+      ? rowCount > 2 && rowIndex >= Math.max(1, rowCount - 3)
       : false;
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const menuHeight = menuRef.current?.offsetHeight || 160;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    // Open upwards only if explicitly near bottom / tight below AND there is room above
+    const placeUp =
+      (shouldOpenUpHint || spaceBelow < menuHeight + 12) && spaceAbove >= menuHeight + 12;
+
+    const right = Math.max(8, window.innerWidth - rect.right);
+
+    setOpenUp(placeUp);
+    if (placeUp) {
+      setMenuStyle({
+        position: "fixed",
+        top: Math.max(8, rect.top - menuHeight - 4),
+        right,
+        bottom: "auto",
+        left: "auto",
+        zIndex: 9999,
+      });
+    } else {
+      setMenuStyle({
+        position: "fixed",
+        top: Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 4),
+        right,
+        bottom: "auto",
+        left: "auto",
+        zIndex: 9999,
+      });
+    }
+  }, [shouldOpenUpHint]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setMenuStyle(null);
+      return;
+    }
+    updatePosition();
+  }, [isOpen, updatePosition]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleScrollOrResize = () => updatePosition();
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    return () => {
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
+    };
+  }, [isOpen, updatePosition]);
 
   useEffect(() => {
     if (!isOpen || !onClose) return;
 
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inContainer = containerRef.current && containerRef.current.contains(e.target);
+      const inMenu = menuRef.current && menuRef.current.contains(e.target);
+      if (!inContainer && !inMenu) {
         onClose();
       }
     };
@@ -134,6 +196,7 @@ export const ActionMenu = ({
 
       {onToggle && (
         <button
+          ref={triggerRef}
           type="button"
           className={`ra-btn ${isOpen ? "active" : ""}`}
           title={moreTitle}
@@ -156,11 +219,19 @@ export const ActionMenu = ({
         </button>
       )}
 
-      {isOpen && (
-        <div className={`action-dropdown-menu ${shouldOpenUp ? "dropdown-up" : ""}`}>
-          {children}
-        </div>
-      )}
+      {isOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className={`action-dropdown-menu action-dropdown-portal ${
+              openUp ? "dropdown-up-portal" : ""
+            }`}
+            style={menuStyle || { position: "fixed", visibility: "hidden", zIndex: 9999 }}
+          >
+            {children}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -12,6 +12,7 @@ import "./Members.css";
 import CreateMember from "./CreateMember";
 import EditMember from "./EditMember";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import CreatedAtCell from "../../components/CreatedAtCell";
 import SelectPaymentModal from "./SelectPaymentModal";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
@@ -304,11 +305,18 @@ const Members = () => {
             {totalItems} total members
           </div>
         </div>
-        {canAddMember && (
-          <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
-            <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New
-          </button>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="members"
+            ctaText={canAddMember ? "Add Member" : undefined}
+            onCtaClick={canAddMember ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+          />
+          {canAddMember && (
+            <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
+              <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New
+            </button>
+          )}
+        </div>
       </div>
 
       {/* STATS */}
@@ -378,9 +386,11 @@ const Members = () => {
             icon="fa-folder-open" 
             title="No data found" 
             message="Add your first member to get started." 
-            buttonText="Add Member" 
-            onButtonClick={() => { setDuplicateData(null); setIsCreateOpen(true); }} 
-            searchQuery={search} 
+            buttonText={canAddMember ? "Add Member" : undefined}
+            onButtonClick={canAddMember ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+            searchQuery={search}
+            moduleKey="members"
+            hasActiveFilters={Boolean(filters.status || filters.plan || filters.joinDate || filters.createdDate)}
           />
         ) : (
           <div className="table-wrapper">

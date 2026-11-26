@@ -7,6 +7,7 @@ import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-rea
 import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
@@ -287,16 +288,27 @@ const Attendance = () => {
             Manage member check-ins and check-outs &nbsp;·&nbsp; {totalItems} total entries
           </div>
         </div>
-        <button
-          className="btn-primary"
-          onClick={() => {
-            setModalMode("create");
-            setSelectedBulkRecord(null);
-            setIsCheckInOpen(true);
-          }}
-        >
-          <i className="fa-solid fa-clipboard-user"></i> Mark Attendance
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="attendance"
+            ctaText="Mark Attendance"
+            onCtaClick={() => {
+              setModalMode("create");
+              setSelectedBulkRecord(null);
+              setIsCheckInOpen(true);
+            }}
+          />
+          <button
+            className="btn-primary"
+            onClick={() => {
+              setModalMode("create");
+              setSelectedBulkRecord(null);
+              setIsCheckInOpen(true);
+            }}
+          >
+            <i className="fa-solid fa-clipboard-user"></i> Mark Attendance
+          </button>
+        </div>
       </div>
 
       <div className="table-card">
@@ -348,6 +360,7 @@ const Attendance = () => {
             }}
             placeholder="Filter by date"
             allowRange={true}
+            closeOnSelect={true}
             dots={attendance.map((a) => a.attendance_date).filter(Boolean)}
             className="attendance-date-filter-picker"
           />
@@ -361,6 +374,7 @@ const Attendance = () => {
             placeholder="Created date"
             allowRange={true}
             allowClear={true}
+            closeOnSelect={true}
             maxDate={new Date()}
           />
 
@@ -394,7 +408,15 @@ const Attendance = () => {
         ) : attendance.length === 0 && !loading ? (
           <EmptyState 
             icon="fa-folder-open" 
-            searchQuery={search} 
+            searchQuery={search}
+            moduleKey="attendance"
+            hasActiveFilters={Boolean(selectedDate || createdDateFilter || branchFilter)}
+            buttonText="Mark Attendance"
+            onButtonClick={() => {
+              setModalMode("create");
+              setSelectedBulkRecord(null);
+              setIsCheckInOpen(true);
+            }}
           />
         ) : (
           <>

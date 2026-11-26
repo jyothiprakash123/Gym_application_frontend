@@ -11,6 +11,7 @@ import "../Members/Members.css";
 import CreateStaff from "./CreateStaff";
 import EditStaff from "./EditStaff";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
@@ -292,11 +293,18 @@ const Staff = () => {
           <h1 className="page-title">Staff</h1>
           <div className="page-sub">{totalItems} total staff</div>
         </div>
-        {canAddStaff && (
-          <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-            <i className="fa-solid fa-plus"></i> Add staff
-          </button>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="staff"
+            ctaText={canAddStaff ? "Add Staff" : undefined}
+            onCtaClick={canAddStaff ? () => setIsCreateOpen(true) : undefined}
+          />
+          {canAddStaff && (
+            <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+              <i className="fa-solid fa-plus"></i> Add staff
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="stats">
@@ -352,9 +360,11 @@ const Staff = () => {
             <EmptyState 
               icon="fa-folder-open" 
               message="Add your first staff member to get started." 
-              buttonText="Add Staff" 
-              onButtonClick={() => setIsCreateOpen(true)} 
-              searchQuery={search} 
+              buttonText={canAddStaff ? "Add Staff" : undefined}
+              onButtonClick={canAddStaff ? () => setIsCreateOpen(true) : undefined}
+              searchQuery={search}
+              moduleKey="staff"
+              hasActiveFilters={Boolean(filters.status || filters.role || filters.branch || filters.createdDate)}
             />
           ) : (
             <div className="table-wrapper">
