@@ -6,12 +6,13 @@ import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { Pencil, Trash2, Ban, CreditCard, Copy, PauseCircle, Play, RotateCw } from "lucide-react";
-import { getDaysRemaining, formatDisplayDate } from "../../utils/dateUtils";
+import { getDaysRemaining, formatDisplayDate, buildDateFilterParams } from "../../utils/dateUtils";
 import "./Members.css";
 
 import CreateMember from "./CreateMember";
 import EditMember from "./EditMember";
 import EmptyState from "../../components/EmptyState";
+import CreatedAtCell from "../../components/CreatedAtCell";
 import SelectPaymentModal from "./SelectPaymentModal";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ImportMembersModal from "./ImportMembersModal";
@@ -49,7 +50,7 @@ const Members = () => {
   
   // Filters
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filters, setFilters] = useState({ status: "all", joinDate: "all" });
+  const [filters, setFilters] = useState({ status: "all", joinDate: "all", createdDate: null });
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
@@ -111,7 +112,8 @@ const Members = () => {
         limit: pageLimit,
         search: searchQuery,
         status: currentFilters.status,
-        joinDate: currentFilters.joinDate
+        joinDate: currentFilters.joinDate,
+        ...buildDateFilterParams(currentFilters.createdDate),
       };
       
       if (selectedGym) params.gymId = selectedGym;
@@ -393,6 +395,7 @@ const Members = () => {
                   <SortableHeader label="Expiry" sortKey="expiry_date" />
                   <th>Gym / Branch</th>
                   <SortableHeader label="Status" sortKey="is_active" />
+                  <SortableHeader label="Created At" sortKey="created_at" />
                   <th className="col-actions" style={{width: "80px"}}>Actions</th>
                 </tr>
               </thead>
@@ -522,6 +525,7 @@ const Members = () => {
                         </span>
                       )}
                     </td>
+                    <CreatedAtCell value={member.created_at} />
                     <td className="col-actions">
                       <ActionMenu
                         isOpen={activeDropdownId === member.id}

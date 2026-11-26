@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext, useRef, useCallback } from "react";
 import api from "../../api/axios";
-import { markBulkAttendance, getAttendance } from "../../api/attendance";
+import { markBulkAttendance, updateBulkAttendance, getAttendance } from "../../api/attendance";
 import { AppContext } from "../../context/AppContext";
 import DatePicker from "../../components/ui/DatePicker";
 import toast from "react-hot-toast";
@@ -41,7 +41,10 @@ const CheckInModal = ({
   onSuccess,
   initialBranch = "",
   initialDate = "",
+  mode = "create", // "create" | "edit" | "view"
 }) => {
+  const isViewMode = mode === "view";
+  const isEditMode = mode === "edit";
   const { selectedGym, selectedBranch: contextBranch } = useContext(AppContext);
 
   const [branches, setBranches] = useState([]);
@@ -155,10 +158,15 @@ const CheckInModal = ({
           const existing = attendanceMap.get(m.id);
 
           // Status & Eligibility checks (cannot mark Present if expired/frozen/no-plan/inactive)
+          const expiryDateStr = m.expiry_date
+            ? String(m.expiry_date).split("T")[0]
+            : "";
+          const todayStr = getTodayDateString();
           const isFrozen = m.membership_status === "on_hold";
           const isExpired =
-            m.membership_status === "expired" ||
-            (m.expiry_date && m.expiry_date < attendanceDate);
+            (expiryDateStr && expiryDateStr < attendanceDate) ||
+            ((!expiryDateStr || attendanceDate >= todayStr) &&
+              m.membership_status === "expired");
           const hasNoPlan = !m.plan_name;
           const isInactive = m.is_active === false;
 
@@ -231,6 +239,7 @@ const CheckInModal = ({
 
   // Bulk Quick Action: Mark All Present (respects freeze/expiry restrictions)
   const handleMarkAllPresent = () => {
+    if (isViewMode) return;
     const defaultTime = getLocalTimeString();
     let markedCount = 0;
     let blockedCount = 0;
@@ -266,6 +275,7 @@ const CheckInModal = ({
 
   // Bulk Quick Action: Mark All Absent
   const handleMarkAllAbsent = () => {
+    if (isViewMode) return;
     setMembers((prev) =>
       prev.map((m) => ({
         ...m,
@@ -280,6 +290,7 @@ const CheckInModal = ({
 
   // Sync Check-In Time for selected members only
   const handleSyncSelectedTime = () => {
+    if (isViewMode) return;
     if (selectedIds.size === 0) {
       triggerNotice("Just select the members to sync the time");
       toast("Select members first to sync check-in time", { icon: "👆" });
@@ -304,6 +315,7 @@ const CheckInModal = ({
 
   // Toggle individual status
   const handleStatusChange = (memberId, newStatus) => {
+    if (isViewMode) return;
     const target = members.find((m) => m.id === memberId);
     if (target && target.isBlockedFromPresent && newStatus === 1) {
       toast.error(
@@ -331,6 +343,7 @@ const CheckInModal = ({
 
   // Quick 1-click flip for a single member
   const handleToggleSingle = (memberId) => {
+    if (isViewMode) return;
     const target = members.find((m) => m.id === memberId);
     if (!target) return;
     const nextStatus = target.status === 1 ? 0 : 1;
@@ -356,6 +369,7 @@ const CheckInModal = ({
 
   // Update checkIn time
   const handleCheckInChange = (memberId, time) => {
+    if (isViewMode) return;
     setMembers((prev) =>
       prev.map((m) => (m.id === memberId ? { ...m, checkIn: time } : m))
     );
@@ -363,6 +377,7 @@ const CheckInModal = ({
 
   // Update checkOut time
   const handleCheckOutChange = (memberId, time) => {
+    if (isViewMode) return;
     setMembers((prev) =>
       prev.map((m) => (m.id === memberId ? { ...m, checkOut: time } : m))
     );
@@ -370,6 +385,7 @@ const CheckInModal = ({
 
   // Multi-Selection handlers
   const toggleSelectMember = (id) => {
+    if (isViewMode) return;
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -379,6 +395,7 @@ const CheckInModal = ({
   };
 
   const handleBulkMarkSelected = (newStatus) => {
+    if (isViewMode) return;
     const defaultTime = getLocalTimeString();
     let marked = 0;
     let blocked = 0;
@@ -429,6 +446,7 @@ const CheckInModal = ({
 
   // Keyboard shortcut: Press Enter in search bar to mark the top result as Present!
   const handleSearchKeyDown = (e) => {
+    if (isViewMode) return;
     if (e.key === "Enter" && search.trim()) {
       e.preventDefault();
       if (filteredMembers.length > 0) {
@@ -452,6 +470,7 @@ const CheckInModal = ({
     filteredMembers.every((m) => selectedIds.has(m.id));
 
   const toggleSelectAllFiltered = () => {
+    if (isViewMode) return;
     const visibleIds = filteredMembers.map((m) => m.id);
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -471,6 +490,7 @@ const CheckInModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isViewMode) return;
     setError("");
 
     if (!selectedBranch) {
@@ -514,15 +534,26 @@ const CheckInModal = ({
         checkOut: m.status === 1 ? timeToIso(attendanceDate, m.checkOut) : null,
       }));
 
-      await markBulkAttendance({
-        branchId: selectedBranch,
-        attendanceDate,
-        records: recordsPayload,
-      });
+      if (isEditMode) {
+        await updateBulkAttendance({
+          branchId: selectedBranch,
+          attendanceDate,
+          records: recordsPayload,
+        });
+        toast.success(
+          `Attendance updated successfully for ${recordsPayload.length} member(s)!`
+        );
+      } else {
+        await markBulkAttendance({
+          branchId: selectedBranch,
+          attendanceDate,
+          records: recordsPayload,
+        });
+        toast.success(
+          `Attendance recorded successfully for ${recordsPayload.length} member(s)!`
+        );
+      }
 
-      toast.success(
-        `Attendance recorded successfully for ${recordsPayload.length} member(s)!`
-      );
       onSuccess();
       onClose();
     } catch (err) {
@@ -543,17 +574,26 @@ const CheckInModal = ({
       onClick={saving ? undefined : onClose}
     >
       <div
-        className="bulk-modal-container"
+        className={`bulk-modal-container ${isViewMode ? "view-mode" : ""}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="bulk-modal-header">
           <div className="bulk-header-left">
-            <h2>Mark Attendance</h2>
+            <h2>
+              {isViewMode
+                ? "View Attendance"
+                : isEditMode
+                ? "Edit Attendance"
+                : "Mark Attendance"}
+            </h2>
             {members.length > 0 && (
               <span className="bulk-member-badge">
                 {members.length} Members
               </span>
+            )}
+            {isViewMode && (
+              <span className="bulk-readonly-badge">Read Only</span>
             )}
           </div>
           <button
@@ -575,7 +615,7 @@ const CheckInModal = ({
                 className="bulk-select"
                 value={selectedBranch}
                 onChange={(e) => setSelectedBranch(e.target.value)}
-                disabled={loadingBranches || saving}
+                disabled={loadingBranches || saving || isViewMode}
               >
                 <option value="">Select branch</option>
                 {branches.map((b) => (
@@ -592,6 +632,7 @@ const CheckInModal = ({
                 <DatePicker
                   value={attendanceDate}
                   onChange={(val) => {
+                    if (isViewMode) return;
                     const dateStr =
                       typeof val === "string" ? val : val?.startDate || "";
                     if (dateStr > getTodayDateString()) {
@@ -604,7 +645,7 @@ const CheckInModal = ({
                   allowRange={false}
                   allowClear={false}
                   maxDate={getTodayDateString()}
-                  disabled={saving}
+                  disabled={saving || isViewMode}
                   fullWidth={true}
                 />
               </div>
@@ -616,8 +657,12 @@ const CheckInModal = ({
               type="button"
               className="bulk-preset-btn present-all"
               onClick={handleMarkAllPresent}
-              disabled={!selectedBranch || members.length === 0 || saving}
-              title="Mark all eligible active members as Present"
+              disabled={!selectedBranch || members.length === 0 || saving || isViewMode}
+              title={
+                isViewMode
+                  ? "Read-only view"
+                  : "Mark all eligible active members as Present"
+              }
             >
               <i className="fa-solid fa-check"></i> All Present
             </button>
@@ -625,23 +670,25 @@ const CheckInModal = ({
               type="button"
               className="bulk-preset-btn absent-all"
               onClick={handleMarkAllAbsent}
-              disabled={!selectedBranch || members.length === 0 || saving}
-              title="Mark all as Absent"
+              disabled={!selectedBranch || members.length === 0 || saving || isViewMode}
+              title={isViewMode ? "Read-only view" : "Mark all as Absent"}
             >
               <i className="fa-solid fa-xmark"></i> All Absent
             </button>
             <div
               className={`bulk-tooltip-wrapper ${
-                selectedIds.size === 0 ? "has-tooltip" : ""
+                !isViewMode && selectedIds.size === 0 ? "has-tooltip" : ""
               }`}
               data-tooltip="Select members to sync time"
               title={
-                selectedIds.size === 0
+                isViewMode
+                  ? "Read-only view"
+                  : selectedIds.size === 0
                   ? "Just select the members to sync the time"
                   : `Sync check-in time for ${selectedIds.size} selected member(s)`
               }
               onClick={
-                selectedIds.size === 0
+                !isViewMode && selectedIds.size === 0
                   ? () =>
                       triggerNotice("Just select the members to sync the time")
                   : undefined
@@ -650,12 +697,16 @@ const CheckInModal = ({
               <button
                 type="button"
                 className={`bulk-preset-btn sync-time ${
-                  selectedIds.size === 0 ? "disabled" : ""
+                  selectedIds.size === 0 || isViewMode ? "disabled" : ""
                 }`}
                 onClick={
-                  selectedIds.size > 0 ? handleSyncSelectedTime : undefined
+                  !isViewMode && selectedIds.size > 0
+                    ? handleSyncSelectedTime
+                    : undefined
                 }
-                disabled={!selectedBranch || saving || selectedIds.size === 0}
+                disabled={
+                  !selectedBranch || saving || selectedIds.size === 0 || isViewMode
+                }
               >
                 <i className="fa-regular fa-clock"></i> Sync Time
                 {selectedIds.size > 0 && ` (${selectedIds.size})`}
@@ -713,7 +764,11 @@ const CheckInModal = ({
                   ref={searchInputRef}
                   type="text"
                   className="bulk-search-field"
-                  placeholder="Search name, phone, or email... (Press Enter to mark)"
+                  placeholder={
+                    isViewMode
+                      ? "Search name, phone, or email..."
+                      : "Search name, phone, or email... (Press Enter to mark)"
+                  }
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
@@ -729,7 +784,9 @@ const CheckInModal = ({
                     ✕
                   </button>
                 )}
-                <span className="bulk-search-hint">↵ Enter to Mark</span>
+                {!isViewMode && (
+                  <span className="bulk-search-hint">↵ Enter to Mark</span>
+                )}
               </div>
             )}
 
@@ -808,8 +865,12 @@ const CheckInModal = ({
                       className="bulk-cb"
                       checked={allFilteredSelected}
                       onChange={toggleSelectAllFiltered}
-                      disabled={saving}
-                      title="Select / deselect all visible"
+                      disabled={saving || isViewMode}
+                      title={
+                        isViewMode
+                          ? "Read-only view"
+                          : "Select / deselect all visible"
+                      }
                     />
                   </th>
                   <th style={{ width: "36px" }}>#</th>
@@ -837,7 +898,7 @@ const CheckInModal = ({
                           className="bulk-cb"
                           checked={isChecked}
                           onChange={() => toggleSelectMember(m.id)}
-                          disabled={saving}
+                          disabled={saving || isViewMode}
                         />
                       </td>
                       <td>
@@ -890,9 +951,11 @@ const CheckInModal = ({
                               isPresent ? "active" : ""
                             } ${m.isBlockedFromPresent ? "blocked" : ""}`}
                             onClick={() => handleStatusChange(m.id, 1)}
-                            disabled={m.isBlockedFromPresent || saving}
+                            disabled={m.isBlockedFromPresent || saving || isViewMode}
                             title={
-                              m.isBlockedFromPresent
+                              isViewMode
+                                ? "Read-only view"
+                                : m.isBlockedFromPresent
                                 ? `Cannot mark Present: ${m.blockReason}`
                                 : "Mark Present"
                             }
@@ -905,8 +968,8 @@ const CheckInModal = ({
                               !isPresent ? "active" : ""
                             }`}
                             onClick={() => handleStatusChange(m.id, 0)}
-                            disabled={saving}
-                            title="Mark Absent"
+                            disabled={saving || isViewMode}
+                            title={isViewMode ? "Read-only view" : "Mark Absent"}
                           >
                             Absent
                           </button>
@@ -915,28 +978,40 @@ const CheckInModal = ({
                       <td>
                         <input
                           type="time"
-                          className="bulk-time-mini"
+                          className={`bulk-time-mini ${
+                            m.checkIn ? "has-value" : ""
+                          }`}
                           value={m.checkIn || ""}
                           onChange={(e) =>
                             handleCheckInChange(m.id, e.target.value)
                           }
-                          disabled={!isPresent || saving}
+                          disabled={!isPresent || saving || isViewMode}
                           title={
-                            isPresent ? "Check-in time" : "Disabled (Absent)"
+                            isViewMode
+                              ? "Read-only view"
+                              : isPresent
+                              ? "Check-in time"
+                              : "Disabled (Absent)"
                           }
                         />
                       </td>
                       <td>
                         <input
                           type="time"
-                          className="bulk-time-mini"
+                          className={`bulk-time-mini ${
+                            m.checkOut ? "has-value" : ""
+                          }`}
                           value={m.checkOut || ""}
                           onChange={(e) =>
                             handleCheckOutChange(m.id, e.target.value)
                           }
-                          disabled={!isPresent || saving}
+                          disabled={!isPresent || saving || isViewMode}
                           title={
-                            isPresent ? "Check-out time" : "Disabled (Absent)"
+                            isViewMode
+                              ? "Read-only view"
+                              : isPresent
+                              ? "Check-out time"
+                              : "Disabled (Absent)"
                           }
                         />
                       </td>
@@ -945,9 +1020,11 @@ const CheckInModal = ({
                           type="button"
                           className="bulk-quick-flip-btn"
                           onClick={() => handleToggleSingle(m.id)}
-                          disabled={saving}
+                          disabled={saving || isViewMode}
                           title={
-                            m.isBlockedFromPresent && !isPresent
+                            isViewMode
+                              ? "Read-only view"
+                              : m.isBlockedFromPresent && !isPresent
                               ? `Cannot mark Present: ${m.blockReason}`
                               : "Toggle Present / Absent"
                           }
@@ -993,29 +1070,32 @@ const CheckInModal = ({
               onClick={onClose}
               disabled={saving}
             >
-              Cancel
+              {isViewMode ? "Close" : "Cancel"}
             </button>
-            <button
-              type="button"
-              className="bulk-btn-primary"
-              onClick={handleSubmit}
-              disabled={
-                saving ||
-                loadingMembers ||
-                !selectedBranch ||
-                members.length === 0
-              }
-            >
-              {saving ? (
-                <>
-                  <i className="fa-solid fa-spinner fa-spin"></i> Saving...
-                </>
-              ) : (
-                <>
-                  <i className="fa-solid fa-check"></i> Save Attendance
-                </>
-              )}
-            </button>
+            {!isViewMode && (
+              <button
+                type="button"
+                className="bulk-btn-primary"
+                onClick={handleSubmit}
+                disabled={
+                  saving ||
+                  loadingMembers ||
+                  !selectedBranch ||
+                  members.length === 0
+                }
+              >
+                {saving ? (
+                  <>
+                    <i className="fa-solid fa-spinner fa-spin"></i> Saving...
+                  </>
+                ) : (
+                  <>
+                    <i className="fa-solid fa-check"></i>{" "}
+                    {isEditMode ? "Update Attendance" : "Save Attendance"}
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>

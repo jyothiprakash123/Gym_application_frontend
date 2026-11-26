@@ -25,6 +25,7 @@ import DummyPage from "../pages/DummyPage/DummyPage";
 import Expenses from "../pages/Expenses/Expenses";
 import BillingPlans from "../pages/BillingPlans/BillingPlans";
 import Messages from "../pages/Messages/Messages";
+import AccessRequests from "../pages/AccessRequests/AccessRequests";
 import NoPermission from "../pages/NoPermission/NoPermission";
 
 const ProtectedRoute = ({ children }) => {
@@ -266,6 +267,14 @@ const AppRoutes = () => {
                   element={
                     <RouteGuard requiredRoles={["system-admin"]}>
                       <BillingPlans />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/access-requests"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin"]}>
+                      <AccessRequests />
                     </RouteGuard>
                   }
                 />

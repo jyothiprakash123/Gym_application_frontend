@@ -382,10 +382,35 @@
   max-height: 220px;
   overflow-y: auto;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.import-preview-table-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 6px;
+  display: block;
+}
+
+.import-preview-table-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.import-preview-table-scroll::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 4px;
+}
+
+.import-preview-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #2563eb;
 }
 
 .import-preview-table {
   width: 100%;
+  min-width: 720px;
   border-collapse: collapse;
   font-size: 12px;
   text-align: left;

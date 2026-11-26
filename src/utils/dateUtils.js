@@ -173,3 +173,47 @@ export const calculatePlanEndDate = (startDateInput, durationDays, planName = ""
 
   return toLocalDateStr(end);
 };
+
+/**
+ * Converts a DatePicker value (string or { startDate, endDate }) into API query params.
+ */
+export const buildDateFilterParams = (dateFilter, keys = {}) => {
+  if (!dateFilter) return {};
+  const dateKey = keys.date || "date";
+  const startKey = keys.startDate || "startDate";
+  const endKey = keys.endDate || "endDate";
+
+  if (typeof dateFilter === "object") {
+    if (dateFilter.startDate && dateFilter.endDate && dateFilter.startDate !== dateFilter.endDate) {
+      return { [startKey]: dateFilter.startDate, [endKey]: dateFilter.endDate };
+    }
+    if (dateFilter.startDate) {
+      return { [dateKey]: dateFilter.startDate };
+    }
+    return {};
+  }
+
+  return { [dateKey]: dateFilter };
+};
+
+/**
+ * Client-side check whether an ISO timestamp matches a DatePicker filter value.
+ */
+export const matchesDateFilter = (isoValue, dateFilter) => {
+  if (!dateFilter) return true;
+  if (!isoValue) return false;
+  const itemDateStr = toLocalDateStr(new Date(isoValue));
+  if (!itemDateStr) return false;
+
+  if (typeof dateFilter === "object") {
+    if (dateFilter.startDate && dateFilter.endDate) {
+      return itemDateStr >= dateFilter.startDate && itemDateStr <= dateFilter.endDate;
+    }
+    if (dateFilter.startDate) {
+      return itemDateStr === dateFilter.startDate;
+    }
+    return true;
+  }
+
+  return itemDateStr === dateFilter;
+};

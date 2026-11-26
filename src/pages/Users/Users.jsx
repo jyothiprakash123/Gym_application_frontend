@@ -10,6 +10,9 @@ import CreateUser from "./CreateUser";
 import EditUser from "./EditUser";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { matchesDateFilter } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 
 const Users = () => {
@@ -36,6 +39,7 @@ const Users = () => {
     status: "all",
     role: "all",
     gymId: "all",
+    createdDate: null,
   });
 
   // Action Dropdown & Selection State
@@ -243,6 +247,11 @@ const Users = () => {
     // Gym filter
     if (filters.gymId !== "all") {
       result = result.filter((u) => u.gym_id === filters.gymId);
+    }
+
+    // Created Date filter
+    if (filters.createdDate) {
+      result = result.filter((u) => matchesDateFilter(u.created_at, filters.createdDate));
     }
 
     // Sorting
@@ -482,7 +491,7 @@ const Users = () => {
             />
           ) : (
             <div className="table-wrapper">
-              <table>
+              <table className="table-users">
                 <thead>
                   <tr>
                     <th style={{ width: "40px" }}>
@@ -504,7 +513,8 @@ const Users = () => {
                       <SortableHeader label="Branch" sortKey="branch_name" />
                     )}
                     <SortableHeader label="Status" sortKey="is_active" />
-                    <th style={{ width: "80px" }}></th>
+                    <SortableHeader label="Created At" sortKey="created_at" />
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -573,6 +583,7 @@ const Users = () => {
                             </span>
                           )}
                         </td>
+                        <CreatedAtCell value={u.created_at} />
                         <td>
                           <ActionMenu
                             isOpen={activeDropdownId === u.id}
@@ -818,6 +829,32 @@ const Users = () => {
                 </div>
               )}
 
+              {/* Created Date Filter */}
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    marginBottom: "8px",
+                    fontWeight: "600",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Created Date
+                </label>
+                <DatePicker
+                  value={filters.createdDate}
+                  onChange={(val) => setFilters({ ...filters, createdDate: val })}
+                  placeholder="Specific date or range"
+                  allowRange={true}
+                  allowClear={true}
+                  align="right"
+                  fullWidth={true}
+                  maxDate={new Date()}
+                />
+              </div>
+
               {/* Clear button */}
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
                 <button
@@ -832,7 +869,7 @@ const Users = () => {
                     fontSize: "13px",
                     fontWeight: "500",
                   }}
-                  onClick={() => setFilters({ status: "all", role: "all", gymId: "all" })}
+                  onClick={() => setFilters({ status: "all", role: "all", gymId: "all", createdDate: null })}
                 >
                   Clear
                 </button>

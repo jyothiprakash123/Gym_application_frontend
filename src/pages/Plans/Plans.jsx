@@ -11,6 +11,9 @@ import EditPlan from "./EditPlan";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { formatCurrencyINR } from "../../utils/validation";
 import { exportCsvTextToExcel } from "../../utils/excelExport";
 
@@ -40,6 +43,7 @@ const Plans = () => {
   });
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [duplicateData, setDuplicateData] = useState(null);
@@ -70,7 +74,7 @@ const Plans = () => {
     };
   }, []);
 
-  const fetchPlans = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig) => {
+  const fetchPlans = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, dateFilter = createdDateFilter) => {
     try {
       setLoading(true);
       setError("");
@@ -78,7 +82,8 @@ const Plans = () => {
       const params = {
         page,
         limit: pageLimit,
-        search: searchQuery
+        search: searchQuery,
+        ...buildDateFilterParams(dateFilter),
       };
       
       if (selectedGym) params.gymId = selectedGym;
@@ -282,6 +287,18 @@ const Plans = () => {
                 <i className="fa-solid fa-filter"></i> Filter
               </button>
             </div>
+            <DatePicker
+              value={createdDateFilter}
+              onChange={(val) => {
+                setCreatedDateFilter(val);
+                setCurrentPage(1);
+                fetchPlans(1, limit, debouncedSearch, sortConfig, val);
+              }}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
+            />
           </div>
           
           <button className="tool-btn" onClick={handleExport} title="Download as Excel"><i className="fa-solid fa-download"></i> Export</button>
@@ -303,7 +320,7 @@ const Plans = () => {
         ) : (
           <>
             <div className="table-wrapper">
-              <table>
+              <table className="table-plans">
                 <thead>
                   <tr>
                     <th>S.No</th>
@@ -316,6 +333,7 @@ const Plans = () => {
                     <SortableHeader label="Price" sortKey="price" />
                     <SortableHeader label="Max Freeze (Days)" sortKey="max_freeze_days" />
                     <SortableHeader label="Status" sortKey="is_active" />
+                    <SortableHeader label="Created At" sortKey="created_at" />
                     {userRole !== "front-desk" && <th>Actions</th>}
                   </tr>
                 </thead>
@@ -367,6 +385,7 @@ const Plans = () => {
                             {plan.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
+                        <CreatedAtCell value={plan.created_at} />
                         {userRole !== "front-desk" && (
                           <td>
                             <ActionMenu

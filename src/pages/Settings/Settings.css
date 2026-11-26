@@ -370,10 +370,34 @@
   border-top: 1px solid #e2e8f0;
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.zoho-table-wrapper::-webkit-scrollbar {
+  height: 8px;
+  display: block;
+}
+
+.zoho-table-wrapper::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+.zoho-table-wrapper::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 4px;
+}
+
+.zoho-table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #2563eb;
 }
 
 .zoho-roles-table {
   width: 100%;
+  min-width: 680px;
   border-collapse: collapse;
   text-align: left;
 }
@@ -667,12 +691,37 @@
 .matrix-table-container {
   border: 1px solid #e2e8f0;
   border-radius: 4px;
-  overflow: hidden;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-x pan-y !important;
   background-color: #ffffff;
+  scrollbar-width: thin !important;
+  scrollbar-color: #94a3b8 #f1f5f9 !important;
+}
+
+.matrix-table-container::-webkit-scrollbar {
+  height: 8px !important;
+  display: block !important;
+}
+
+.matrix-table-container::-webkit-scrollbar-track {
+  background: #f1f5f9 !important;
+  border-radius: 4px !important;
+}
+
+.matrix-table-container::-webkit-scrollbar-thumb {
+  background: #94a3b8 !important;
+  border-radius: 4px !important;
+}
+
+.matrix-table-container::-webkit-scrollbar-thumb:hover {
+  background: #2563eb !important;
 }
 
 .permissions-matrix-table {
   width: 100%;
+  min-width: 780px !important;
   border-collapse: collapse;
   text-align: left;
 }

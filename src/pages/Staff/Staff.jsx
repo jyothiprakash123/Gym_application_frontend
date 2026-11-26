@@ -13,6 +13,9 @@ import EditStaff from "./EditStaff";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 
 const Staff = () => {
@@ -47,7 +50,7 @@ const Staff = () => {
   });
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filters, setFilters] = useState({ status: "all" });
+  const [filters, setFilters] = useState({ status: "all", createdDate: null });
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
@@ -90,6 +93,7 @@ const Staff = () => {
         page,
         limit: pageLimit,
         search: searchQuery,
+        ...buildDateFilterParams(currentFilters.createdDate),
       };
       
       if (selectedGym) params.gymId = selectedGym;
@@ -362,6 +366,7 @@ const Staff = () => {
                     <th>Contact</th>
                     <SortableHeader label="Gym / Branch" sortKey="branch_name" />
                     <SortableHeader label="Status" sortKey="is_active" />
+                    <SortableHeader label="Created At" sortKey="created_at" />
                     <th className="col-actions" style={{width: "80px"}}>Actions</th>
                   </tr>
                 </thead>
@@ -410,6 +415,7 @@ const Staff = () => {
                             <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
                           )}
                         </td>
+                        <CreatedAtCell value={staff.created_at} />
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === staff.id}
@@ -523,7 +529,10 @@ const Staff = () => {
                 <select 
                   style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
                   value={filters.status}
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                  onChange={(e) => {
+                    setFilters({ ...filters, status: e.target.value });
+                    setCurrentPage(1);
+                  }}
                 >
                   <option value="all">All Staff</option>
                   <option value="active">Active</option>
@@ -531,10 +540,32 @@ const Staff = () => {
                 </select>
               </div>
 
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>
+                  Created Date
+                </label>
+                <DatePicker
+                  value={filters.createdDate}
+                  onChange={(val) => {
+                    setFilters((prev) => ({ ...prev, createdDate: val }));
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Specific date or range"
+                  allowRange={true}
+                  allowClear={true}
+                  align="right"
+                  fullWidth={true}
+                  maxDate={new Date()}
+                />
+              </div>
+
               <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
                 <button 
                   style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
-                  onClick={() => setFilters({ status: 'all' })}
+                  onClick={() => {
+                    setFilters({ status: 'all', createdDate: null });
+                    setCurrentPage(1);
+                  }}
                 >
                   Clear
                 </button>

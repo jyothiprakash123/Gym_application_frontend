@@ -10,6 +10,9 @@ import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 import "../Members/Members.css"; // Reuse existing UI styles
 
@@ -35,6 +38,7 @@ const Expenses = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
@@ -83,6 +87,7 @@ const Expenses = () => {
         search,
         sortKey: sortConfig.key,
         sortDirection: sortConfig.direction,
+        ...buildDateFilterParams(createdDateFilter),
       };
 
       if (selectedGym && selectedGym !== "All Gyms") {
@@ -112,7 +117,7 @@ const Expenses = () => {
     } else {
       setLoading(false);
     }
-  }, [currentPage, limit, search, sortConfig, selectedGym, selectedBranch, user]);
+  }, [currentPage, limit, search, sortConfig, createdDateFilter, selectedGym, selectedBranch, user]);
 
   const handleSort = (key) => {
     let direction = "asc";
@@ -791,6 +796,17 @@ const Expenses = () => {
                 onChange={(e) => handleSearch(e.target.value)}
               />
             </div>
+            <DatePicker
+              value={createdDateFilter}
+              onChange={(val) => {
+                setCreatedDateFilter(val);
+                setCurrentPage(1);
+              }}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
+            />
           </div>
           <button className="tool-btn" onClick={handleExport} title="Download as Excel">
             <i className="fa-solid fa-download"></i> Export
@@ -827,6 +843,9 @@ const Expenses = () => {
                     Gym / Branch <span className="sort-icon">{sortConfig.key === "gym_name" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
                   </th>
                   <th>Added By</th>
+                  <th onClick={() => handleSort("created_at")} className="sortable">
+                    Created At <span className="sort-icon">{sortConfig.key === "created_at" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
+                  </th>
                   <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                 </tr>
               </thead>
@@ -861,6 +880,7 @@ const Expenses = () => {
                         <td>
                            <div className="c-email muted">{expense.added_by_name || "—"}</div>
                         </td>
+                        <CreatedAtCell value={expense.created_at} />
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === expense.id}

@@ -10,6 +10,9 @@ import EditPayment from "./EditPayment";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import ReceiptModal from "../../components/ReceiptModal";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { formatCurrencyINR } from "../../utils/validation";
 import { exportToExcel } from "../../utils/excelExport";
 
@@ -25,6 +28,7 @@ const Payments = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editPaymentId, setEditPaymentId] = useState(null);
@@ -48,8 +52,8 @@ const Payments = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchPayments(currentPage, limit, debouncedSearch);
-  }, [currentPage, limit, debouncedSearch, selectedGym, selectedBranch]);
+    fetchPayments(currentPage, limit, debouncedSearch, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, createdDateFilter, selectedGym, selectedBranch]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -63,7 +67,7 @@ const Payments = () => {
     };
   }, []);
 
-  const fetchPayments = async (page = 1, pageLimit = 10, searchQuery = "") => {
+  const fetchPayments = async (page = 1, pageLimit = 10, searchQuery = "", dateFilter = createdDateFilter) => {
     try {
       setLoading(true);
       setError("");
@@ -71,7 +75,8 @@ const Payments = () => {
       const params = {
         page,
         limit: pageLimit,
-        search: searchQuery
+        search: searchQuery,
+        ...buildDateFilterParams(dateFilter),
       };
       
       if (selectedGym) params.gymId = selectedGym;
@@ -242,7 +247,17 @@ const Payments = () => {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <button className="tool-btn"><i className="fa-solid fa-filter"></i> Filter</button>
+          <DatePicker
+            value={createdDateFilter}
+            onChange={(val) => {
+              setCreatedDateFilter(val);
+              setCurrentPage(1);
+            }}
+            placeholder="Created date"
+            allowRange={true}
+            allowClear={true}
+            maxDate={new Date()}
+          />
           <button className="tool-btn" onClick={handleExport} title="Download as Excel">
             <i className="fa-solid fa-download"></i> Export
           </button>
@@ -273,6 +288,7 @@ const Payments = () => {
                     <th>Ref #</th>
                     <th>Status</th>
                     <th>Receipt</th>
+                    <th>Created At</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -335,6 +351,7 @@ const Payments = () => {
                             <span>Receipt</span>
                           </button>
                         </td>
+                        <CreatedAtCell value={payment.created_at} />
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === payment.id}

@@ -11,6 +11,9 @@ import CreateBranch from "./CreateBranch";
 import EditBranch from "./EditBranch";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 
 const Branches = () => {
@@ -40,7 +43,7 @@ const Branches = () => {
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filters, setFilters] = useState({ status: "all" });
+  const [filters, setFilters] = useState({ status: "all", createdDate: null });
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
@@ -82,7 +85,8 @@ const Branches = () => {
       const params = {
         page,
         limit: pageLimit,
-        search: searchQuery
+        search: searchQuery,
+        ...buildDateFilterParams(currentFilters.createdDate),
       };
 
       if (selectedGym) params.gymId = selectedGym;
@@ -331,7 +335,7 @@ const Branches = () => {
             />
           ) : (
             <div className="table-wrapper">
-              <table>
+              <table className="table-branches">
                 <thead>
                   <tr>
                     <th style={{ width: "40px" }}><input type="checkbox" className="cb" aria-label="Select all" /></th>
@@ -339,7 +343,8 @@ const Branches = () => {
                     <SortableHeader label="Contact" sortKey="phone" />
                     <SortableHeader label="City" sortKey="city" />
                     <SortableHeader label="Status" sortKey="is_active" />
-                    <th style={{ width: "80px" }}></th>
+                    <SortableHeader label="Created At" sortKey="created_at" />
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -379,6 +384,7 @@ const Branches = () => {
                             <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{ fontSize: "10px" }}></i> Inactive</span>
                           )}
                         </td>
+                        <CreatedAtCell value={branch.created_at} />
                         <td>
                           <ActionMenu
                             isOpen={activeDropdownId === branch.id}
@@ -464,7 +470,10 @@ const Branches = () => {
                 <select
                   style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
                   value={filters.status}
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                  onChange={(e) => {
+                    setFilters({ ...filters, status: e.target.value });
+                    setCurrentPage(1);
+                  }}
                 >
                   <option value="all">All Branches</option>
                   <option value="active">Active</option>
@@ -472,10 +481,32 @@ const Branches = () => {
                 </select>
               </div>
 
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>
+                  Created Date
+                </label>
+                <DatePicker
+                  value={filters.createdDate}
+                  onChange={(val) => {
+                    setFilters((prev) => ({ ...prev, createdDate: val }));
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Specific date or range"
+                  allowRange={true}
+                  allowClear={true}
+                  align="right"
+                  fullWidth={true}
+                  maxDate={new Date()}
+                />
+              </div>
+
               <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
                 <button
                   style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
-                  onClick={() => setFilters({ status: 'all' })}
+                  onClick={() => {
+                    setFilters({ status: 'all', createdDate: null });
+                    setCurrentPage(1);
+                  }}
                 >
                   Clear
                 </button>

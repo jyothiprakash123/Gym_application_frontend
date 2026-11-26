@@ -25,6 +25,7 @@ import {
   Zap,
   HelpCircle
 } from "lucide-react";
+import RequestAccessModal from "./RequestAccessModal";
 import "./LandingPage.css";
 
 const LandingPage = () => {
@@ -33,6 +34,15 @@ const LandingPage = () => {
 
   // Billing interval toggle: 'yearly' (default) or 'monthly'
   const [isYearly, setIsYearly] = useState(true);
+
+  // Request Access Modal State
+  const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
+  const [modalSelectedPlan, setModalSelectedPlan] = useState(null);
+
+  const handleOpenRequestModal = (plan = null) => {
+    setModalSelectedPlan(plan);
+    setIsRequestModalOpen(true);
+  };
 
   // FAQ Accordion State
   const [expandedFaq, setExpandedFaq] = useState(0);
@@ -297,9 +307,13 @@ const LandingPage = () => {
                 <Link to="/login" className="btn-signin">
                   Sign In
                 </Link>
-                <Link to="/login" className="btn-trial">
+                <button
+                  type="button"
+                  onClick={() => handleOpenRequestModal(plans[1])}
+                  className="btn-trial"
+                >
                   Start Free Trial
-                </Link>
+                </button>
               </>
             )}
           </div>
@@ -436,9 +450,13 @@ const LandingPage = () => {
                   {p.billingSpec}
                 </div>
 
-                <Link to="/login" className="plan-cta-btn">
+                <button
+                  type="button"
+                  onClick={() => handleOpenRequestModal(p)}
+                  className="plan-cta-btn"
+                >
                   {p.ctaText}
-                </Link>
+                </button>
 
                 <span
                   className="compare-link"
@@ -861,6 +879,16 @@ const LandingPage = () => {
           </div>
         </div>
       </footer>
+
+      {/* ------------------------------------------------------------------
+          10. Request Access Modal
+          ------------------------------------------------------------------ */}
+      <RequestAccessModal
+        isOpen={isRequestModalOpen}
+        onClose={() => setIsRequestModalOpen(false)}
+        selectedPlan={modalSelectedPlan}
+        isYearly={isYearly}
+      />
     </div>
   );
 };

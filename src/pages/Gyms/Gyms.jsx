@@ -10,6 +10,7 @@ import CreateGym from "./CreateGym";
 import EditGym from "./EditGym";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
 import { exportToExcel } from "../../utils/excelExport";
 
 import { AppContext } from "../../context/AppContext";
@@ -41,7 +42,7 @@ const Gyms = () => {
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [filters, setFilters] = useState({ status: "all" });
+  const [filters, setFilters] = useState({ status: "all", createdDate: null });
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
@@ -75,30 +76,51 @@ const Gyms = () => {
     };
   }, []);
 
+  const buildGymQueryParams = (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, currentFilters = filters) => {
+    const params = {
+      page,
+      limit: pageLimit,
+      search: searchQuery,
+    };
+
+    if (selectedGym && selectedGym !== "all") {
+      params.gymId = selectedGym;
+    }
+    if (sort.key) {
+      params.sort_by = sort.key;
+      params.sort_dir = sort.direction;
+    }
+    if (currentFilters.status && currentFilters.status !== "all") {
+      params.status = currentFilters.status;
+    }
+
+    const dateFilter = currentFilters.createdDate;
+    if (dateFilter) {
+      if (typeof dateFilter === "object") {
+        if (dateFilter.startDate && dateFilter.endDate && dateFilter.startDate !== dateFilter.endDate) {
+          params.startDate = dateFilter.startDate;
+          params.endDate = dateFilter.endDate;
+        } else if (dateFilter.startDate) {
+          params.date = dateFilter.startDate;
+        }
+      } else {
+        params.date = dateFilter;
+      }
+    }
+
+    return params;
+  };
+
   const fetchGyms = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, currentFilters = filters) => {
     try {
       setLoading(true);
       setError("");
 
-      let url = `/gyms?page=${page}&limit=${pageLimit}&search=${encodeURIComponent(searchQuery)}`;
-      if (selectedGym && selectedGym !== "all") {
-        url += `&gymId=${selectedGym}`;
-      }
-      if (sort.key) {
-        url += `&sort_by=${sort.key}&sort_dir=${sort.direction}`;
-      }
+      const params = buildGymQueryParams(page, pageLimit, searchQuery, sort, currentFilters);
+      const response = await api.get("/gyms", { params });
 
-      const response = await api.get(url);
-
-      let gymsData = response.data.data?.gyms || [];
+      const gymsData = response.data.data?.gyms || [];
       const pagination = response.data.data?.pagination;
-
-      // Handle frontend filtering for status
-      if (currentFilters.status === "active") {
-        gymsData = gymsData.filter(g => g.is_active);
-      } else if (currentFilters.status === "inactive") {
-        gymsData = gymsData.filter(g => !g.is_active);
-      }
 
       setGyms(gymsData);
 
@@ -129,7 +151,7 @@ const Gyms = () => {
           await api.delete(`/gyms/${id}`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
           toast.success("Gym deactivated successfully");
-          fetchGyms(currentPage, limit, debouncedSearch);
+          fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
           toast.error(error.response?.data?.message || "Failed to deactivate gym");
@@ -152,7 +174,7 @@ const Gyms = () => {
           await api.delete(`/gyms/${id}/hard`);
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
           toast.success("Gym permanently deleted");
-          fetchGyms(currentPage, limit, debouncedSearch);
+          fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters);
         } catch (error) {
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
           toast.error(error.response?.data?.message || "Failed to delete gym");
@@ -178,21 +200,9 @@ const Gyms = () => {
 
   const handleExport = async () => {
     try {
-      let url = `/gyms?page=1&limit=1000&search=${encodeURIComponent(debouncedSearch || "")}`;
-      if (selectedGym && selectedGym !== "all") {
-        url += `&gymId=${selectedGym}`;
-      }
-      if (sortConfig.key) {
-        url += `&sort_by=${sortConfig.key}&sort_dir=${sortConfig.direction}`;
-      }
-      const response = await api.get(url);
-      let exportGyms = response.data.data?.gyms || gyms;
-
-      if (filters.status === "active") {
-        exportGyms = exportGyms.filter((g) => g.is_active);
-      } else if (filters.status === "inactive") {
-        exportGyms = exportGyms.filter((g) => !g.is_active);
-      }
+      const params = buildGymQueryParams(1, 1000, debouncedSearch || "", sortConfig, filters);
+      const response = await api.get("/gyms", { params });
+      const exportGyms = response.data.data?.gyms || gyms;
 
       if (!exportGyms || exportGyms.length === 0) {
         toast.error("No gyms found to export");
@@ -327,7 +337,7 @@ const Gyms = () => {
             />
           ) : (
             <div className="table-wrapper">
-              <table>
+              <table className="table-gyms">
                 <thead>
                   <tr>
                     <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
@@ -336,7 +346,8 @@ const Gyms = () => {
                     <SortableHeader label="Location" sortKey="city" />
                     <SortableHeader label="Billing Plan" sortKey="billing_plan_name" />
                     <SortableHeader label="Status" sortKey="is_active" />
-                    <th style={{width: "80px"}}></th>
+                    <SortableHeader label="Created At" sortKey="created_at" />
+                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -374,6 +385,25 @@ const Gyms = () => {
                             <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
                           ) : (
                             <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
+                          )}
+                        </td>
+                        <td>
+                          <div style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 500, whiteSpace: "nowrap" }}>
+                            {gym.created_at
+                              ? new Date(gym.created_at).toLocaleDateString("en-IN", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                })
+                              : "—"}
+                          </div>
+                          {gym.created_at && (
+                            <div style={{ fontSize: "11px", color: "var(--text-muted, #94a3b8)", whiteSpace: "nowrap" }}>
+                              {new Date(gym.created_at).toLocaleTimeString("en-IN", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </div>
                           )}
                         </td>
                         <td>
@@ -461,7 +491,10 @@ const Gyms = () => {
                 <select 
                   style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', fontSize: '13px', background: 'var(--bg)' }}
                   value={filters.status}
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                  onChange={(e) => {
+                    setFilters({ ...filters, status: e.target.value });
+                    setCurrentPage(1);
+                  }}
                 >
                   <option value="all">All Gyms</option>
                   <option value="active">Active</option>
@@ -469,10 +502,35 @@ const Gyms = () => {
                 </select>
               </div>
 
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600', textTransform: 'uppercase' }}>
+                  Created Date
+                </label>
+                <DatePicker
+                  value={filters.createdDate}
+                  onChange={(val) => {
+                    setFilters((prev) => ({ ...prev, createdDate: val }));
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Specific date or range"
+                  allowRange={true}
+                  allowClear={true}
+                  align="right"
+                  fullWidth={true}
+                  maxDate={new Date()}
+                  dots={gyms
+                    .map((g) => (g.created_at ? new Date(g.created_at).toLocaleDateString("en-CA") : null))
+                    .filter(Boolean)}
+                />
+              </div>
+
               <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
                 <button 
                   style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-primary)', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}
-                  onClick={() => setFilters({ status: 'all' })}
+                  onClick={() => {
+                    setFilters({ status: 'all', createdDate: null });
+                    setCurrentPage(1);
+                  }}
                 >
                   Clear
                 </button>
@@ -482,8 +540,8 @@ const Gyms = () => {
         )}
       </div>
 
-      <CreateGym isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch)} />
-      <EditGym isOpen={!!editGymId} gymId={editGymId} onClose={() => setEditGymId(null)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch)} />
+      <CreateGym isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters)} />
+      <EditGym isOpen={!!editGymId} gymId={editGymId} onClose={() => setEditGymId(null)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters)} />
 
       <ConfirmationPopup
         isOpen={confirmModal.isOpen}

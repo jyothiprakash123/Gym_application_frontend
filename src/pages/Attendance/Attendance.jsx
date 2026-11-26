@@ -2,6 +2,7 @@ import { useEffect, useState, useContext, useCallback } from "react";
 import api from "../../api/axios";
 import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
 import { AuthContext } from "../../context/AuthContext";
+import { usePermissions } from "../../context/PermissionContext";
 import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
 import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
@@ -9,6 +10,8 @@ import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
+import CreatedAtCell from "../../components/CreatedAtCell";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import toast from "react-hot-toast";
 import { exportToExcel } from "../../utils/excelExport";
 import "../Members/Members.css";
@@ -18,7 +21,9 @@ import { AppContext } from "../../context/AppContext";
 
 const Attendance = () => {
   const { user } = useContext(AuthContext);
+  const { hasPermission } = usePermissions();
   const userRole = user?.role?.name || "";
+  const canEditAttendance = hasPermission("attendance:bulk");
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
   const [branches, setBranches] = useState([]);
@@ -34,8 +39,10 @@ const Attendance = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
+  const [createdDateFilter, setCreatedDateFilter] = useState(null);
   
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
+  const [modalMode, setModalMode] = useState("create");
   const [selectedBulkRecord, setSelectedBulkRecord] = useState(null);
   const [editRecord, setEditRecord] = useState(null);
   const [deleteConfirmRecord, setDeleteConfirmRecord] = useState(null);
@@ -87,8 +94,8 @@ const Attendance = () => {
   }, [search]);
 
   useEffect(() => {
-    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter);
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate, branchFilter]);
+    fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter, createdDateFilter);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate, branchFilter, createdDateFilter]);
 
   const fetchAttendance = async (
     page = 1,
@@ -96,7 +103,8 @@ const Attendance = () => {
     searchQuery = "",
     sort = sortConfig,
     dateFilter = selectedDate,
-    bFilter = branchFilter
+    bFilter = branchFilter,
+    cDateFilter = createdDateFilter
   ) => {
     try {
       setLoading(true);
@@ -106,7 +114,12 @@ const Attendance = () => {
         page,
         limit: pageLimit,
         search: searchQuery,
-        view: "bulk"
+        view: "bulk",
+        ...buildDateFilterParams(cDateFilter, {
+          date: "createdDate",
+          startDate: "createdStartDate",
+          endDate: "createdEndDate",
+        }),
       };
 
       if (selectedGym) params.gymId = selectedGym;
@@ -144,6 +157,16 @@ const Attendance = () => {
   };
 
   const handleViewBulk = (record) => {
+    setModalMode("view");
+    setSelectedBulkRecord({
+      branchId: record.branch_id,
+      date: record.attendance_date,
+    });
+    setIsCheckInOpen(true);
+  };
+
+  const handleEditBulk = (record) => {
+    setModalMode("edit");
     setSelectedBulkRecord({
       branchId: record.branch_id,
       date: record.attendance_date,
@@ -267,6 +290,7 @@ const Attendance = () => {
         <button
           className="btn-primary"
           onClick={() => {
+            setModalMode("create");
             setSelectedBulkRecord(null);
             setIsCheckInOpen(true);
           }}
@@ -328,6 +352,18 @@ const Attendance = () => {
             className="attendance-date-filter-picker"
           />
 
+          <DatePicker
+            value={createdDateFilter}
+            onChange={(val) => {
+              setCreatedDateFilter(val);
+              setCurrentPage(1);
+            }}
+            placeholder="Created date"
+            allowRange={true}
+            allowClear={true}
+            maxDate={new Date()}
+          />
+
           {selectedDate && (
             <button
               type="button"
@@ -370,6 +406,7 @@ const Attendance = () => {
                     <th>Gym / Branch</th>
                     <SortableHeader label="Date" sortKey="attendance_date" />
                     <th>Total</th>
+                    <th>Created At</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -401,6 +438,7 @@ const Attendance = () => {
                             </span>
                           </div>
                         </td>
+                        <CreatedAtCell value={record.created_at} />
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === `${record.branch_id}-${record.attendance_date}`}
@@ -424,6 +462,17 @@ const Attendance = () => {
                             >
                               View
                             </ActionMenuItem>
+                            {canEditAttendance && (
+                              <ActionMenuItem
+                                icon={Pencil}
+                                onClick={() => {
+                                  handleEditBulk(record);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Edit
+                              </ActionMenuItem>
+                            )}
                             <ActionMenuDivider />
                             <ActionMenuItem
                               icon={Trash2}
@@ -498,13 +547,15 @@ const Attendance = () => {
       {isCheckInOpen && (
         <CheckInModal 
           isOpen={isCheckInOpen}
+          mode={modalMode}
           initialBranch={selectedBulkRecord?.branchId || ""}
           initialDate={selectedBulkRecord?.date || ""}
           onClose={() => {
             setIsCheckInOpen(false);
             setSelectedBulkRecord(null);
+            setModalMode("create");
           }}
-          onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch)}
+          onSuccess={() => fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter)}
         />
       )}
 
