@@ -8,6 +8,7 @@ import { Pencil, Trash2, Lock, PieChart, Calendar, ChevronDown, ChevronUp, Trend
 import CreateExpense from "./CreateExpense";
 import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
@@ -356,11 +357,18 @@ const Expenses = () => {
           <h1 className="page-title">Expenses</h1>
           <p className="page-sub">{totalItems} total expenses</p>
         </div>
-        {canAddExpense && (
-          <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-            <i className="fa-solid fa-plus"></i> Add Expense
-          </button>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="expenses"
+            ctaText={canAddExpense ? "Add Expense" : undefined}
+            onCtaClick={canAddExpense ? () => setIsCreateModalOpen(true) : undefined}
+          />
+          {canAddExpense && (
+            <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+              <i className="fa-solid fa-plus"></i> Add Expense
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="stats">
@@ -820,7 +828,11 @@ const Expenses = () => {
         ) : expenses.length === 0 ? (
           <EmptyState 
             icon="fa-folder-open" 
-            searchQuery={debouncedSearch} 
+            searchQuery={debouncedSearch}
+            moduleKey="expenses"
+            hasActiveFilters={Boolean(createdDateFilter)}
+            buttonText={canAddExpense ? "Add Expense" : undefined}
+            onButtonClick={canAddExpense ? () => setIsCreateModalOpen(true) : undefined}
           />
         ) : (
           <div className="table-wrapper">

@@ -5,6 +5,7 @@ import { AppContext } from "../../context/AppContext";
 import { Ban, Trash2, Printer } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import CreatePayment from "./CreatePayment";
 import EditPayment from "./EditPayment";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
@@ -231,9 +232,16 @@ const Payments = () => {
             Record and manage member payments &nbsp;·&nbsp; {totalItems} total entries
           </div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-          <i className="fa-solid fa-plus"></i> New
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="payments"
+            ctaText="Record Payment"
+            onCtaClick={() => setIsCreateOpen(true)}
+          />
+          <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+            <i className="fa-solid fa-plus"></i> New
+          </button>
+        </div>
       </div>
 
       <div className="table-card">
@@ -271,7 +279,11 @@ const Payments = () => {
         ) : payments.length === 0 && !loading ? (
           <EmptyState 
             icon="fa-folder-open" 
-            searchQuery={search} 
+            searchQuery={search}
+            moduleKey="payments"
+            hasActiveFilters={Boolean(createdDateFilter)}
+            buttonText="Record Payment"
+            onButtonClick={() => setIsCreateOpen(true)}
           />
         ) : (
           <>

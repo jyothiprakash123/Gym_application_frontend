@@ -11,6 +11,7 @@ import CreateLead from "./CreateLead";
 import EditLead from "./EditLead";
 import LeadInteractionsModal from "./LeadInteractionsModal";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
@@ -218,9 +219,16 @@ const Leads = () => {
           <h1 className="page-title">Leads / CRM</h1>
           <p className="page-sub">{totalItems} total leads</p>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Add lead
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="leads"
+            ctaText="Add Lead"
+            onCtaClick={() => setIsCreateModalOpen(true)}
+          />
+          <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+            <i className="fa-solid fa-plus"></i> Add lead
+          </button>
+        </div>
       </div>
 
       <div className="stats">
@@ -282,7 +290,9 @@ const Leads = () => {
             message={selectedStatus ? `No leads found with status "${selectedStatus}".` : "Add your first lead to get started."} 
             buttonText={selectedStatus ? "" : "Add Lead"} 
             onButtonClick={() => setIsCreateModalOpen(true)} 
-            searchQuery={debouncedSearch} 
+            searchQuery={debouncedSearch}
+            moduleKey="leads"
+            hasActiveFilters={Boolean(selectedStatus || createdDateFilter)}
           />
         ) : (
           <div className="table-wrapper">

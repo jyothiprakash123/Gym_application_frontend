@@ -6,6 +6,7 @@ import { AppContext } from "../../context/AppContext";
 import { Pencil, Trash2, Ban } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
+import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 
 import CreateBranch from "./CreateBranch";
 import EditBranch from "./EditBranch";
@@ -278,9 +279,16 @@ const Branches = () => {
           <h1 className="page-title">Branches</h1>
           <div className="page-sub">{totalItems} total branches</div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Add branch
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <WorkflowHelpButton
+            moduleKey="branches"
+            ctaText="Add Branch"
+            onCtaClick={() => setIsCreateOpen(true)}
+          />
+          <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+            <i className="fa-solid fa-plus"></i> Add branch
+          </button>
+        </div>
       </div>
 
       <div className="stats">
@@ -331,7 +339,11 @@ const Branches = () => {
           ) : branches.length === 0 ? (
             <EmptyState 
               icon="fa-folder-open" 
-              searchQuery={search} 
+              searchQuery={search}
+              moduleKey="branches"
+              hasActiveFilters={Boolean(filters.status || filters.city || filters.createdDate)}
+              buttonText="Add Branch"
+              onButtonClick={() => setIsCreateOpen(true)}
             />
           ) : (
             <div className="table-wrapper">

@@ -64,6 +64,7 @@ export default function DatePicker({
   displayFormat = null,
   showPresets = true,
   showInputs = true,
+  closeOnSelect = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -290,6 +291,9 @@ export default function DatePicker({
         formatted: formatCustomDate(dateObj)
       };
       onChange && onChange(asString ? key : payload);
+      if (closeOnSelect) {
+        setIsOpen(false);
+      }
     } else if (startDate && !endDate) {
       // Completing the range
       let finalStart = startDate;

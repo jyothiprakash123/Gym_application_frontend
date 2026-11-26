@@ -85,6 +85,16 @@ tr:has(.action-dropdown-menu) td.col-actions {
   animation: dropdownFadeInUp 0.12s ease-out;
 }
 
+.action-dropdown-menu.action-dropdown-portal {
+  margin: 0;
+  transform-origin: top right;
+}
+
+.action-dropdown-menu.action-dropdown-portal.dropdown-up-portal {
+  transform-origin: bottom right;
+  animation: dropdownFadeInUp 0.12s ease-out;
+}
+
 [data-theme="dark"] .action-dropdown-menu {
   background: #1e222d;
   border-color: #2e3545;
