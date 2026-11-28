@@ -117,7 +117,11 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       return;
     }
 
-    if ((userRole === "system-admin" || userRole === "super-admin") && !formData.branchId) {
+    const availableBranches = branches.filter((b) =>
+      userRole === "system-admin" ? b.gym_id === formData.gymId : true
+    );
+
+    if ((userRole === "system-admin" || userRole === "super-admin") && availableBranches.length > 1 && !formData.branchId) {
       setError("Please select a branch");
       return;
     }
@@ -144,7 +148,7 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
       await api.post("/plans", {
         gymId: userRole === "system-admin" ? formData.gymId : undefined,
-        branchId: (userRole === "system-admin" || userRole === "super-admin") ? formData.branchId : undefined,
+        branchId: formData.branchId || undefined,
         name: formData.name.trim(),
         description: formData.description.trim() || null,
         durationDays: parseInt(formData.durationDays, 10),
@@ -200,25 +204,31 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                 </div>
               )}
 
-              {(userRole === "system-admin" || userRole === "super-admin") && (
-                <div className="form-group full-width">
-                  <label>Branch <span>*</span></label>
-                  <select
-                    name="branchId"
-                    value={formData.branchId}
-                    onChange={handleChange}
-                    className="form-select"
-                    disabled={userRole === "system-admin" && !formData.gymId}
-                  >
-                    <option value="">Select a Branch</option>
-                    {branches
-                      .filter(b => userRole === "system-admin" ? b.gym_id === formData.gymId : true)
-                      .map(b => (
+              {(userRole === "system-admin" || userRole === "super-admin") && (() => {
+                const availableBranches = branches.filter((b) =>
+                  userRole === "system-admin" ? b.gym_id === formData.gymId : true
+                );
+                if (availableBranches.length <= 1) {
+                  return null;
+                }
+                return (
+                  <div className="form-group full-width">
+                    <label>Branch <span>*</span></label>
+                    <select
+                      name="branchId"
+                      value={formData.branchId}
+                      onChange={handleChange}
+                      className="form-select"
+                      disabled={userRole === "system-admin" && !formData.gymId}
+                    >
+                      <option value="">Select a Branch</option>
+                      {availableBranches.map((b) => (
                         <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                      ))}
+                    </select>
+                  </div>
+                );
+              })()}
 
               <div className="form-group full-width">
                 <label>Plan Name <span>*</span></label>

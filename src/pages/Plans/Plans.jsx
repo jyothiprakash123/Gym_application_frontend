@@ -344,6 +344,7 @@ const Plans = () => {
                     <SortableHeader label="Max Freeze (Days)" sortKey="max_freeze_days" />
                     <SortableHeader label="Status" sortKey="is_active" />
                     <SortableHeader label="Created At" sortKey="created_at" />
+                    <th>Created By</th>
                     {userRole !== "front-desk" && <th>Actions</th>}
                   </tr>
                 </thead>
@@ -396,6 +397,9 @@ const Plans = () => {
                           </span>
                         </td>
                         <CreatedAtCell value={plan.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {plan.created_by_name || "—"}
+                        </td>
                         {userRole !== "front-desk" && (
                           <td>
                             <ActionMenu

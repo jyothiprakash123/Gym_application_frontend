@@ -356,6 +356,7 @@ const Branches = () => {
                     <SortableHeader label="City" sortKey="city" />
                     <SortableHeader label="Status" sortKey="is_active" />
                     <SortableHeader label="Created At" sortKey="created_at" />
+                    <th>Created By</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -397,6 +398,9 @@ const Branches = () => {
                           )}
                         </td>
                         <CreatedAtCell value={branch.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {branch.created_by_name || "—"}
+                        </td>
                         <td>
                           <ActionMenu
                             isOpen={activeDropdownId === branch.id}

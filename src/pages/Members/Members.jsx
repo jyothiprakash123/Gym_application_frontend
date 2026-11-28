@@ -406,6 +406,7 @@ const Members = () => {
                   <th>Gym / Branch</th>
                   <SortableHeader label="Status" sortKey="is_active" />
                   <SortableHeader label="Created At" sortKey="created_at" />
+                  <th>Created By</th>
                   <th className="col-actions" style={{width: "80px"}}>Actions</th>
                 </tr>
               </thead>
@@ -536,6 +537,9 @@ const Members = () => {
                       )}
                     </td>
                     <CreatedAtCell value={member.created_at} />
+                    <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                      {member.created_by_name || "—"}
+                    </td>
                     <td className="col-actions">
                       <ActionMenu
                         isOpen={activeDropdownId === member.id}

@@ -367,6 +367,7 @@ const Messages = () => {
                     <th>Effective Dates</th>
                     <th>Status</th>
                     <th>Created At</th>
+                    <th>Created By</th>
                     <th style={{ width: "100px", textAlign: "right", paddingRight: "16px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -462,6 +463,9 @@ const Messages = () => {
                         </td>
 
                         <CreatedAtCell value={msg.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {msg.created_by_name || "—"}
+                        </td>
 
                         {/* Actions */}
                         <td style={{ textAlign: "right", paddingRight: "16px" }}>

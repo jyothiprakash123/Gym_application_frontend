@@ -121,8 +121,8 @@ const AppRoutes = () => {
         <PermissionProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Routes (Accessible by both guests and authenticated users) */}
-              <Route path="/" element={<LandingPage />} />
+              {/* Public Routes */}
+              <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/index" element={<LandingPage />} />
 
               {/* Guest-only Auth Route (Redirects to /dashboard if already logged in) */}

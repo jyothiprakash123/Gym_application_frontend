@@ -301,6 +301,7 @@ const Payments = () => {
                     <th>Status</th>
                     <th>Receipt</th>
                     <th>Created At</th>
+                    <th>Created By</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -364,6 +365,9 @@ const Payments = () => {
                           </button>
                         </td>
                         <CreatedAtCell value={payment.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {payment.created_by_name || "—"}
+                        </td>
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === payment.id}

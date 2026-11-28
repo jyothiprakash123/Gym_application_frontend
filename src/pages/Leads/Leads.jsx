@@ -323,6 +323,7 @@ const Leads = () => {
                   <th onClick={() => handleSort("created_at")} className="sortable">
                     Created At <span className="sort-icon">{sortConfig.key === "created_at" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
                   </th>
+                  <th>Created By</th>
                   <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                 </tr>
               </thead>
@@ -377,6 +378,9 @@ const Leads = () => {
                            <div className="c-email muted">{lead.source || "—"}</div>
                         </td>
                         <CreatedAtCell value={lead.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {lead.created_by_name || "—"}
+                        </td>
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === lead.id}

@@ -347,6 +347,7 @@ const Gyms = () => {
                     <SortableHeader label="Billing Plan" sortKey="billing_plan_name" />
                     <SortableHeader label="Status" sortKey="is_active" />
                     <SortableHeader label="Created At" sortKey="created_at" />
+                    <th>Created By</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -405,6 +406,9 @@ const Gyms = () => {
                               })}
                             </div>
                           )}
+                        </td>
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {gym.created_by_name || "—"}
                         </td>
                         <td>
                           <ActionMenu
