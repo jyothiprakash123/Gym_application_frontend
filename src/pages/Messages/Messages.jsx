@@ -22,7 +22,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Mail,
-  Send
+  Send,
+  Copy
 } from "lucide-react";
 import CreateMessage from "./CreateMessage";
 import EditMessage from "./EditMessage";
@@ -68,6 +69,7 @@ const Messages = () => {
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [sendMessage, setSendMessage] = useState(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editMessageId, setEditMessageId] = useState(null);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -367,6 +369,7 @@ const Messages = () => {
                     <th>Effective Dates</th>
                     <th>Status</th>
                     <th>Created At</th>
+                    <th>Created By</th>
                     <th style={{ width: "100px", textAlign: "right", paddingRight: "16px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -462,6 +465,9 @@ const Messages = () => {
                         </td>
 
                         <CreatedAtCell value={msg.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {msg.created_by_name || "—"}
+                        </td>
 
                         {/* Actions */}
                         <td style={{ textAlign: "right", paddingRight: "16px" }}>
@@ -472,6 +478,17 @@ const Messages = () => {
                             rowIndex={index}
                             rowCount={messages.length}
                           >
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setActiveDropdownId(null);
+                                setDuplicateData(msg);
+                                setIsCreateOpen(true);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
+
                             <ActionMenuItem
                               icon={Mail}
                               onClick={() => {
@@ -583,7 +600,11 @@ const Messages = () => {
       {/* Create Modal */}
       <CreateMessage
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setDuplicateData(null);
+        }}
         onSuccess={() => fetchMessages(currentPage, limit, debouncedSearch)}
         defaultBranchId={selectedBranch && selectedBranch !== "all" ? selectedBranch : ""}
       />

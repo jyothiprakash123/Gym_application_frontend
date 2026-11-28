@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import { validateEmail, validatePhone } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";
+import SearchableSelect from "../../components/ui/SearchableSelect";
 import "./CreateGym.css";
 
-const CreateGym = ({ isOpen, onClose, onSuccess }) => {
+const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     name: "",
@@ -17,28 +18,71 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
   });
 
   const [billingPlans, setBillingPlans] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        city: "",
-        state: "",
-        country: "India",
-        billingPlanId: "",
-      });
+      if (initialData) {
+        setFormData({
+          name: initialData.name ? `${initialData.name} (Copy)` : "",
+          email: initialData.email || "",
+          phone: initialData.phone || "",
+          city: initialData.city || "",
+          state: initialData.state || "",
+          country: initialData.country || "India",
+          billingPlanId: initialData.billing_plan_id || "",
+        });
+      } else {
+        setFormData({
+          name: "",
+          email: "",
+          phone: "",
+          city: "",
+          state: "",
+          country: "India",
+          billingPlanId: "",
+        });
+      }
       setErrors({});
       setServerError("");
       fetchBillingPlans();
+      fetchCountries();
     }
-  }, [isOpen]);
+  }, [isOpen, initialData]);
+
+  useEffect(() => {
+    if (!isOpen || !formData.country) {
+      setStates([]);
+      return;
+    }
+    const fetchStates = async () => {
+      try {
+        const res = await api.get("/locations/states", {
+          params: { countryName: formData.country },
+        });
+        setStates(res.data.data?.states || []);
+      } catch (err) {
+        console.error("Failed to fetch states:", err);
+        setStates([]);
+      }
+    };
+    fetchStates();
+  }, [isOpen, formData.country]);
+
+  const fetchCountries = async () => {
+    try {
+      const response = await api.get("/locations/countries");
+      setCountries(response.data.data?.countries || []);
+    } catch (error) {
+      console.error("Failed to fetch countries:", error);
+    }
+  };
 
   const fetchBillingPlans = async () => {
     try {
@@ -59,6 +103,15 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
       setFormData((prev) => ({
         ...prev,
         [name]: onlyNumbers,
+      }));
+      return;
+    }
+
+    if (name === "country") {
+      setFormData((prev) => ({
+        ...prev,
+        country: value,
+        state: "",
       }));
       return;
     }
@@ -209,13 +262,15 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
 
               <div className="form-group full-width">
                 <label>Country <span>*</span></label>
-                <input
-                  type="text"
-                  name="country"
+                <SearchableSelect
                   value={formData.country}
-                  onChange={handleChange}
-                  placeholder="India"
-                  className={errors.country ? 'error' : ''}
+                  onChange={(val) =>
+                    setFormData((prev) => ({ ...prev, country: val, state: "" }))
+                  }
+                  options={countries.map((c) => ({ value: c.name, label: c.name }))}
+                  placeholder="Select a Country"
+                  searchPlaceholder="Search country..."
+                  hasError={Boolean(errors.country)}
                 />
                 {errors.country && (
                   <div className="field-error-message">
@@ -226,14 +281,27 @@ const CreateGym = ({ isOpen, onClose, onSuccess }) => {
 
               <div className="form-group full-width">
                 <label>State <span>*</span></label>
-                <input
-                  type="text"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="Tamil Nadu"
-                  className={errors.state ? 'error' : ''}
-                />
+                {states.length > 0 ? (
+                  <SearchableSelect
+                    value={formData.state}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, state: val }))
+                    }
+                    options={states.map((s) => ({ value: s.name, label: s.name }))}
+                    placeholder="Select a State"
+                    searchPlaceholder="Search state..."
+                    hasError={Boolean(errors.state)}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    name="state"
+                    value={formData.state}
+                    onChange={handleChange}
+                    placeholder="Enter state / province"
+                    className={errors.state ? 'error' : ''}
+                  />
+                )}
                 {errors.state && (
                   <div className="field-error-message">
                     <i className="fa-solid fa-circle-exclamation"></i> {errors.state}

@@ -5,7 +5,7 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Pencil, Trash2, Ban, CheckCircle2 } from "lucide-react";
+import { Pencil, Trash2, Ban, CheckCircle2, Copy } from "lucide-react";
 import "../Members/Members.css";
 
 import CreateStaff from "./CreateStaff";
@@ -56,6 +56,7 @@ const Staff = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editStaffId, setEditStaffId] = useState(null);
 
   useEffect(() => {
@@ -377,6 +378,7 @@ const Staff = () => {
                     <SortableHeader label="Gym / Branch" sortKey="branch_name" />
                     <SortableHeader label="Status" sortKey="is_active" />
                     <SortableHeader label="Created At" sortKey="created_at" />
+                    <th>Created By</th>
                     <th className="col-actions" style={{width: "80px"}}>Actions</th>
                   </tr>
                 </thead>
@@ -426,6 +428,9 @@ const Staff = () => {
                           )}
                         </td>
                         <CreatedAtCell value={staff.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {staff.created_by_name || "—"}
+                        </td>
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === staff.id}
@@ -435,6 +440,18 @@ const Staff = () => {
                             rowCount={staffList.length}
                             onEdit={() => setEditStaffId(staff.id)}
                           >
+                            {canAddStaff && (
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  setDuplicateData(staff);
+                                  setIsCreateOpen(true);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+                            )}
                             {canEditStaff && (
                               <ActionMenuItem
                                 icon={Pencil}
@@ -585,7 +602,7 @@ const Staff = () => {
         )}
       </div>
 
-      <CreateStaff isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
+      <CreateStaff isOpen={isCreateOpen} initialData={duplicateData} onClose={() => { setIsCreateOpen(false); setDuplicateData(null); }} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
       <EditStaff isOpen={!!editStaffId} staffId={editStaffId} onClose={() => setEditStaffId(null)} onSuccess={() => fetchStaff(currentPage, limit, debouncedSearch)} />
 
       <ConfirmationPopup

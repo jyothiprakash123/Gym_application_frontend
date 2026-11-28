@@ -3,7 +3,7 @@ import api from "../../api/axios";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css"; // Reuse the side panel styles
 
-const CreateBranch = ({ isOpen, onClose, onSuccess }) => {
+const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     gymId: "",
@@ -36,22 +36,35 @@ const CreateBranch = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [isOpen]);
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        gymId: gyms.length > 0 ? gyms[0].id : "",
-        name: "",
-        email: "",
-        phone: "",
-        address: "",
-        city: "",
-        openingTime: "",
-        closingTime: "",
-      });
+      if (initialData) {
+        setFormData({
+          gymId: initialData.gym_id || (gyms.length > 0 ? gyms[0].id : ""),
+          name: initialData.name ? `${initialData.name} (Copy)` : "",
+          email: initialData.email || "",
+          phone: initialData.phone || "",
+          address: initialData.address || "",
+          city: initialData.city || "",
+          openingTime: initialData.opening_time || "",
+          closingTime: initialData.closing_time || "",
+        });
+      } else {
+        setFormData({
+          gymId: gyms.length > 0 ? gyms[0].id : "",
+          name: "",
+          email: "",
+          phone: "",
+          address: "",
+          city: "",
+          openingTime: "",
+          closingTime: "",
+        });
+      }
       setError("");
     }
-  }, [isOpen, gyms]);
+  }, [isOpen, gyms, initialData]);
 
   if (!isOpen) return null;
 

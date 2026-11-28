@@ -230,7 +230,7 @@ const LandingPage = () => {
           ------------------------------------------------------------------ */}
       <header className="landing-navbar">
         <div className="landing-nav-container">
-          <Link to="/" className="landing-logo">
+          <Link to="/index" className="landing-logo">
             <div className="landing-logo-icon" style={{ background: 'transparent', padding: 0 }}>
               <img src="/flezora-mark.svg" alt="Flezora" style={{ width: '36px', height: '36px', borderRadius: '8px' }} />
             </div>

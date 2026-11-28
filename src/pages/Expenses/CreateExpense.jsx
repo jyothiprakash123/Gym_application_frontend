@@ -7,7 +7,7 @@ import { validateMoneyAmount } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
-const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
+const CreateExpense = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
@@ -70,17 +70,30 @@ const CreateExpense = ({ isOpen, onClose, onSuccess }) => {
         }
       }
 
-      setFormData({
-        branch_id: initialBranch,
-        expense_date: new Date().toISOString().split('T')[0],
-        amount: "",
-        category: "Rent",
-        description: "",
-        receipt_url: ""
-      });
+      if (initialData) {
+        const rawExpDate = initialData.expense_date || "";
+        const formattedExpDate = rawExpDate.includes("T") ? rawExpDate.split("T")[0] : rawExpDate;
+        setFormData({
+          branch_id: initialData.branch_id || initialBranch,
+          expense_date: formattedExpDate || new Date().toISOString().split('T')[0],
+          amount: initialData.amount ? String(initialData.amount) : "",
+          category: initialData.category || "Rent",
+          description: initialData.description || "",
+          receipt_url: initialData.receipt_url || ""
+        });
+      } else {
+        setFormData({
+          branch_id: initialBranch,
+          expense_date: new Date().toISOString().split('T')[0],
+          amount: "",
+          category: "Rent",
+          description: "",
+          receipt_url: ""
+        });
+      }
       setError("");
     }
-  }, [isOpen, userRole, selectedGym, selectedBranch, user]);
+  }, [isOpen, userRole, selectedGym, selectedBranch, user, initialData]);
 
   // Filter branches by selected gym for system-admin (like Members)
   const filteredBranches = branches.filter((b) =>

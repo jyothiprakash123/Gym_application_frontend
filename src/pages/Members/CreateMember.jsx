@@ -245,7 +245,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
       const payload = {
         gymId: userRole === "system-admin" ? formData.gymId : undefined,
-        branchId: (userRole === "system-admin" || userRole === "super-admin") ? formData.branchId : (formData.branchId || undefined),
+        branchId: formData.branchId || undefined,
         fullName: formData.fullName.trim(),
         email: formData.email.trim() || null,
         phone: cleanPhone,
@@ -312,25 +312,31 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                 </div>
               )}
 
-              {(userRole === "system-admin" || userRole === "super-admin") && (
-                <div className="form-group full-width">
-                  <label>Branch <span>*</span></label>
-                  <select 
-                    name="branchId" 
-                    value={formData.branchId} 
-                    onChange={handleChange}
-                    className="form-select"
-                    disabled={userRole === "system-admin" && !formData.gymId}
-                  >
-                    <option value="">Select a Branch</option>
-                    {branches
-                      .filter(b => userRole === "system-admin" ? b.gym_id === formData.gymId : true)
-                      .map(b => (
+              {(userRole === "system-admin" || userRole === "super-admin") && (() => {
+                const availableBranches = branches.filter((b) =>
+                  userRole === "system-admin" ? b.gym_id === formData.gymId : true
+                );
+                if (availableBranches.length <= 1) {
+                  return null;
+                }
+                return (
+                  <div className="form-group full-width">
+                    <label>Branch <span>*</span></label>
+                    <select 
+                      name="branchId" 
+                      value={formData.branchId} 
+                      onChange={handleChange}
+                      className="form-select"
+                      disabled={userRole === "system-admin" && !formData.gymId}
+                    >
+                      <option value="">Select a Branch</option>
+                      {availableBranches.map((b) => (
                         <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                      ))}
+                    </select>
+                  </div>
+                );
+              })()}
 
               <div className="form-group full-width">
                 <label>Full Name <span>*</span></label>

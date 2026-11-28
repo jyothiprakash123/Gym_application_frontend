@@ -69,8 +69,9 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    if (authLoading || !user?.id) return;
     refreshMasterConfigs();
-  }, [refreshMasterConfigs, user?.id]);
+  }, [refreshMasterConfigs, authLoading, user?.id]);
 
   // Enforce role-based gym/branch locks immediately when authenticated user changes
   useEffect(() => {

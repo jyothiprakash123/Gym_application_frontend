@@ -333,7 +333,7 @@ const Attendance = () => {
             )}
           </div>
 
-          {branches.length > 0 && (
+          {branches.length > 1 && (
             <select
               className="attendance-branch-filter"
               value={branchFilter}
@@ -429,6 +429,7 @@ const Attendance = () => {
                     <SortableHeader label="Date" sortKey="attendance_date" />
                     <th>Total</th>
                     <th>Created At</th>
+                    <th>Created By</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -461,6 +462,9 @@ const Attendance = () => {
                           </div>
                         </td>
                         <CreatedAtCell value={record.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {record.marked_by_name || record.created_by_name || "—"}
+                        </td>
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === `${record.branch_id}-${record.attendance_date}`}

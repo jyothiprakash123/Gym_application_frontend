@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban, MessageSquareText } from "lucide-react";
+import { Pencil, Trash2, Ban, MessageSquareText, Copy } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import "../Members/Members.css"; // Reuse members design
@@ -85,6 +85,7 @@ const Leads = () => {
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
   const [interactionsModalLead, setInteractionsModalLead] = useState(null);
@@ -323,6 +324,7 @@ const Leads = () => {
                   <th onClick={() => handleSort("created_at")} className="sortable">
                     Created At <span className="sort-icon">{sortConfig.key === "created_at" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
                   </th>
+                  <th>Created By</th>
                   <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                 </tr>
               </thead>
@@ -377,6 +379,9 @@ const Leads = () => {
                            <div className="c-email muted">{lead.source || "—"}</div>
                         </td>
                         <CreatedAtCell value={lead.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {lead.created_by_name || "—"}
+                        </td>
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === lead.id}
@@ -393,6 +398,17 @@ const Leads = () => {
                               }}
                             >
                               Notes & Timeline
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(lead);
+                                setIsCreateModalOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
                             </ActionMenuItem>
                             <ActionMenuDivider />
                             <ActionMenuItem
@@ -466,7 +482,11 @@ const Leads = () => {
 
       <CreateLead
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setDuplicateData(null);
+        }}
         onSuccess={() => fetchLeads(currentPage, limit, debouncedSearch, sortConfig)}
       />
 

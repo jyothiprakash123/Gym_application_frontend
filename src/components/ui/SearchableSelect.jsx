@@ -1,0 +1,129 @@
+import React, { useState, useRef, useEffect } from "react";
+import { ChevronDown, Search, Check } from "lucide-react";
+import "./SearchableSelect.css";
+
+export default function SearchableSelect({
+  value = "",
+  onChange,
+  options = [],
+  placeholder = "Select an option",
+  searchPlaceholder = "Search...",
+  hasError = false,
+  disabled = false,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [openUp, setOpenUp] = useState(false);
+  const containerRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setQuery("");
+      return;
+    }
+
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setOpenUp(spaceBelow < 230 && rect.top > spaceBelow);
+    }
+
+    const focusTimer = setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 10);
+
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const normalizedOptions = options.map((opt) =>
+    typeof opt === "string" ? { value: opt, label: opt } : opt
+  );
+
+  // Include current value if it's not yet in options (e.g. legacy free-text value)
+  const hasCurrentInOptions = normalizedOptions.some((o) => o.value === value);
+  const allOptions =
+    value && !hasCurrentInOptions
+      ? [{ value, label: value }, ...normalizedOptions]
+      : normalizedOptions;
+
+  const filteredOptions = allOptions.filter((opt) =>
+    opt.label.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  const selectedOption = allOptions.find((o) => o.value === value);
+
+  return (
+    <div className="ss-container" ref={containerRef}>
+      <button
+        type="button"
+        className={`ss-trigger ${isOpen ? "open" : ""} ${hasError ? "error" : ""}`}
+        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        disabled={disabled}
+      >
+        <span className={`ss-value ${!selectedOption ? "placeholder" : ""}`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <ChevronDown size={15} className={`ss-chevron ${isOpen ? "rotated" : ""}`} />
+      </button>
+
+      {isOpen && (
+        <div className={`ss-menu ${openUp ? "open-up" : ""}`}>
+          <div className="ss-search-wrap">
+            <Search size={13} className="ss-search-icon" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="ss-search-input"
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="ss-options-list">
+            {filteredOptions.length === 0 ? (
+              <div className="ss-empty">No matches found</div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`ss-option ${isSelected ? "selected" : ""}`}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setIsOpen(false);
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {isSelected && <Check size={14} />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

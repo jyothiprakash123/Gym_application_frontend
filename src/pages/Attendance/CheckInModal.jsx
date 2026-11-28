@@ -90,7 +90,11 @@ const CheckInModal = ({
         ? `/branches?gymId=${selectedGym}&limit=100`
         : "/branches?limit=100";
       const res = await api.get(url);
-      setBranches(res.data.data?.branches || []);
+      const fetchedBranches = res.data.data?.branches || [];
+      setBranches(fetchedBranches);
+      if (fetchedBranches.length === 1) {
+        setSelectedBranch((prev) => prev || fetchedBranches[0].id);
+      }
     } catch (err) {
       console.error("Failed to fetch branches", err);
       toast.error("Failed to load branches");
@@ -609,22 +613,24 @@ const CheckInModal = ({
         {/* Toolbar: Branch, Date & Presets */}
         <div className="bulk-toolbar">
           <div className="bulk-toolbar-left">
-            <div className="bulk-control-item">
-              <span className="bulk-control-label">Branch</span>
-              <select
-                className="bulk-select"
-                value={selectedBranch}
-                onChange={(e) => setSelectedBranch(e.target.value)}
-                disabled={loadingBranches || saving || isViewMode}
-              >
-                <option value="">Select branch</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {branches.length > 1 && (
+              <div className="bulk-control-item">
+                <span className="bulk-control-label">Branch</span>
+                <select
+                  className="bulk-select"
+                  value={selectedBranch}
+                  onChange={(e) => setSelectedBranch(e.target.value)}
+                  disabled={loadingBranches || saving || isViewMode}
+                >
+                  <option value="">Select branch</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="bulk-control-item">
               <span className="bulk-control-label">Date</span>

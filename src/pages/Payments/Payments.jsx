@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
-import { Ban, Trash2, Printer } from "lucide-react";
+import { Ban, Trash2, Printer, Copy } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
@@ -32,6 +32,7 @@ const Payments = () => {
   const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editPaymentId, setEditPaymentId] = useState(null);
   const [receiptPaymentId, setReceiptPaymentId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -301,6 +302,7 @@ const Payments = () => {
                     <th>Status</th>
                     <th>Receipt</th>
                     <th>Created At</th>
+                    <th>Created By</th>
                     <th className="col-actions" style={{ width: "80px" }}>Actions</th>
                   </tr>
                 </thead>
@@ -364,6 +366,9 @@ const Payments = () => {
                           </button>
                         </td>
                         <CreatedAtCell value={payment.created_at} />
+                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
+                          {payment.created_by_name || "—"}
+                        </td>
                         <td className="col-actions">
                           <ActionMenu
                             isOpen={activeDropdownId === payment.id}
@@ -377,6 +382,16 @@ const Payments = () => {
                             rowCount={payments.length}
                             onEdit={() => setEditPaymentId(payment.id)}
                           >
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(payment);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
                             <ActionMenuItem
                               icon={Printer}
                               onClick={() => {
@@ -456,7 +471,11 @@ const Payments = () => {
 
       <CreatePayment
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setDuplicateData(null);
+        }}
         onSuccess={() => fetchPayments(currentPage, limit, debouncedSearch)}
       />
 

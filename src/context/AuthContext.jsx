@@ -27,6 +27,12 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     fetchUser();
+
+    const handleAuthExpired = () => {
+      setUser(null);
+    };
+    window.addEventListener("flezora:auth-expired", handleAuthExpired);
+    return () => window.removeEventListener("flezora:auth-expired", handleAuthExpired);
   }, []);
 
   const login = (userData) => {

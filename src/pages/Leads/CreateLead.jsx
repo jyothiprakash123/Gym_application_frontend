@@ -6,7 +6,7 @@ import { sanitizePhone, isValidPhone } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
-const CreateLead = ({ isOpen, onClose, onSuccess }) => {
+const CreateLead = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -32,12 +32,38 @@ const CreateLead = ({ isOpen, onClose, onSuccess }) => {
 
   useEffect(() => {
     if (isOpen) {
-      setFormData(prev => ({ ...prev, branch_id: selectedBranch || "" }));
+      if (initialData) {
+        const rawFollowUp = initialData.follow_up_date || "";
+        const formattedFollowUp = rawFollowUp.includes("T") ? rawFollowUp.split("T")[0] : rawFollowUp;
+        setFormData({
+          branch_id: initialData.branch_id || selectedBranch || "",
+          full_name: initialData.full_name ? `${initialData.full_name} (Copy)` : "",
+          email: initialData.email || "",
+          phone: initialData.phone || "",
+          status: "New",
+          source: initialData.source || "Website",
+          interest_in: initialData.interest_in || "",
+          notes: initialData.notes || "",
+          follow_up_date: formattedFollowUp,
+        });
+      } else {
+        setFormData({
+          branch_id: selectedBranch || "",
+          full_name: "",
+          email: "",
+          phone: "",
+          status: "New",
+          source: "Website",
+          interest_in: "",
+          notes: "",
+          follow_up_date: "",
+        });
+      }
       setError("");
       setErrors({});
       fetchGyms();
     }
-  }, [isOpen, selectedBranch]);
+  }, [isOpen, selectedBranch, initialData]);
 
   const [selectedGymForBranch, setSelectedGymForBranch] = useState(selectedGym || "");
 
