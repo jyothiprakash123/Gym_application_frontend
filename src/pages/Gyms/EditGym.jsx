@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import useEscapeKey from "../../hooks/useEscapeKey";
+import SearchableSelect from "../../components/ui/SearchableSelect";
 import "./CreateGym.css"; // Reuse the side panel styles
 
 const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
@@ -16,6 +17,8 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
   });
 
   const [billingPlans, setBillingPlans] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -40,8 +43,12 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
           isActive: gym.is_active,
         });
 
-        const plansResponse = await api.get("/gyms/billing-plans");
+        const [plansResponse, countriesResponse] = await Promise.all([
+          api.get("/gyms/billing-plans"),
+          api.get("/locations/countries"),
+        ]);
         setBillingPlans(plansResponse.data.data.billingPlans || []);
+        setCountries(countriesResponse.data.data?.countries || []);
       } catch (err) {
         setError(err.response?.data?.message || "Failed to load gym details");
       } finally {
@@ -53,6 +60,25 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
       fetchGym();
     }
   }, [isOpen, gymId]);
+
+  useEffect(() => {
+    if (!isOpen || !formData.country) {
+      setStates([]);
+      return;
+    }
+    const fetchStates = async () => {
+      try {
+        const res = await api.get("/locations/states", {
+          params: { countryName: formData.country },
+        });
+        setStates(res.data.data?.states || []);
+      } catch (err) {
+        console.error("Failed to fetch states:", err);
+        setStates([]);
+      }
+    };
+    fetchStates();
+  }, [isOpen, formData.country]);
 
   if (!isOpen) return null;
 
@@ -193,25 +219,39 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                 </div>
 
                 <div className="form-group full-width">
-                  <label>State</label>
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleChange}
-                    placeholder="Tamil Nadu"
+                  <label>Country</label>
+                  <SearchableSelect
+                    value={formData.country}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, country: val, state: "" }))
+                    }
+                    options={countries.map((c) => ({ value: c.name, label: c.name }))}
+                    placeholder="Select a Country"
+                    searchPlaceholder="Search country..."
                   />
                 </div>
 
                 <div className="form-group full-width">
-                  <label>Country</label>
-                  <input
-                    type="text"
-                    name="country"
-                    value={formData.country}
-                    onChange={handleChange}
-                    placeholder="India"
-                  />
+                  <label>State</label>
+                  {states.length > 0 ? (
+                    <SearchableSelect
+                      value={formData.state || ""}
+                      onChange={(val) =>
+                        setFormData((prev) => ({ ...prev, state: val }))
+                      }
+                      options={states.map((s) => ({ value: s.name, label: s.name }))}
+                      placeholder="Select a State"
+                      searchPlaceholder="Search state..."
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      name="state"
+                      value={formData.state || ""}
+                      onChange={handleChange}
+                      placeholder="Enter state / province"
+                    />
+                  )}
                 </div>
 
                 <div className="form-group full-width">

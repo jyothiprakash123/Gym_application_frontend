@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
-import { Ban, Trash2, Printer } from "lucide-react";
+import { Ban, Trash2, Printer, Copy } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
@@ -32,6 +32,7 @@ const Payments = () => {
   const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [editPaymentId, setEditPaymentId] = useState(null);
   const [receiptPaymentId, setReceiptPaymentId] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -382,6 +383,16 @@ const Payments = () => {
                             onEdit={() => setEditPaymentId(payment.id)}
                           >
                             <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(payment);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
+                            <ActionMenuItem
                               icon={Printer}
                               onClick={() => {
                                 setReceiptPaymentId(payment.id);
@@ -460,7 +471,11 @@ const Payments = () => {
 
       <CreatePayment
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setDuplicateData(null);
+        }}
         onSuccess={() => fetchPayments(currentPage, limit, debouncedSearch)}
       />
 

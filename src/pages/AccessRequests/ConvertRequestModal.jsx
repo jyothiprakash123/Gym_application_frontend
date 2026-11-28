@@ -21,6 +21,7 @@ import {
   FileText
 } from "lucide-react";
 import useEscapeKey from "../../hooks/useEscapeKey";
+import SearchableSelect from "../../components/ui/SearchableSelect";
 
 /**
  * Generate secure temporary password
@@ -52,6 +53,8 @@ const ConvertRequestModal = ({ isOpen, onClose, request, onSuccess }) => {
   });
 
   const [billingPlans, setBillingPlans] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -83,7 +86,7 @@ const ConvertRequestModal = ({ isOpen, onClose, request, onSuccess }) => {
         adminNotes: `Approved from web request for ${request.plan_name} plan (${request.billing_cycle || 'yearly'}).`,
       });
 
-      // Load active billing plans
+      // Load active billing plans and countries
       api.get("/billing-plans?limit=100")
         .then((res) => {
           const plans = res.data?.data?.billingPlans || [];
@@ -104,8 +107,31 @@ const ConvertRequestModal = ({ isOpen, onClose, request, onSuccess }) => {
         .catch((err) => {
           console.error("Failed to load billing plans:", err);
         });
+
+      api.get("/locations/countries")
+        .then((res) => {
+          setCountries(res.data?.data?.countries || []);
+        })
+        .catch((err) => {
+          console.error("Failed to load countries:", err);
+        });
     }
   }, [isOpen, request]);
+
+  useEffect(() => {
+    if (!isOpen || !formData.country) {
+      setStates([]);
+      return;
+    }
+    api.get("/locations/states", { params: { countryName: formData.country } })
+      .then((res) => {
+        setStates(res.data?.data?.states || []);
+      })
+      .catch((err) => {
+        console.error("Failed to load states:", err);
+        setStates([]);
+      });
+  }, [isOpen, formData.country]);
 
   if (!isOpen || !request) return null;
 
@@ -402,6 +428,45 @@ const ConvertRequestModal = ({ isOpen, onClose, request, onSuccess }) => {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                {/* Country */}
+                <div className="req-field-group">
+                  <label className="req-label">Country</label>
+                  <SearchableSelect
+                    value={formData.country}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, country: val, state: "" }))
+                    }
+                    options={countries.map((c) => ({ value: c.name, label: c.name }))}
+                    placeholder="Select a Country"
+                    searchPlaceholder="Search country..."
+                  />
+                </div>
+
+                {/* State */}
+                <div className="req-field-group">
+                  <label className="req-label">State</label>
+                  {states.length > 0 ? (
+                    <SearchableSelect
+                      value={formData.state}
+                      onChange={(val) =>
+                        setFormData((prev) => ({ ...prev, state: val }))
+                      }
+                      options={states.map((s) => ({ value: s.name, label: s.name }))}
+                      placeholder="Select a State"
+                      searchPlaceholder="Search state..."
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      name="state"
+                      value={formData.state}
+                      onChange={handleChange}
+                      placeholder="Enter state / province"
+                      className="req-input"
+                    />
+                  )}
                 </div>
 
                 {/* Password with generator */}

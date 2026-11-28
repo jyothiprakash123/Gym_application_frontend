@@ -4,7 +4,7 @@ import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
 import api from "../../api/axios";
-import { Pencil, Trash2, Lock, PieChart, Calendar, ChevronDown, ChevronUp, TrendingUp, TrendingDown } from "lucide-react";
+import { Pencil, Trash2, Lock, PieChart, Calendar, ChevronDown, ChevronUp, TrendingUp, TrendingDown, Copy } from "lucide-react";
 import CreateExpense from "./CreateExpense";
 import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
@@ -55,6 +55,7 @@ const Expenses = () => {
 
   // Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState(null);
   const [activeDropdownId, setActiveDropdownId] = useState(null);
@@ -901,6 +902,18 @@ const Expenses = () => {
                             rowIndex={i}
                             rowCount={expenses.length}
                           >
+                            {canAddExpense && (
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  setDuplicateData(expense);
+                                  setIsCreateModalOpen(true);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+                            )}
                             {canEditExpense && (
                               <ActionMenuItem
                                 icon={Pencil}
@@ -964,7 +977,11 @@ const Expenses = () => {
 
       <CreateExpense
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setDuplicateData(null);
+        }}
         onSuccess={() => {
           fetchExpenses();
           fetchCategoryBreakdown();

@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban } from "lucide-react";
+import { Pencil, Trash2, Ban, Copy } from "lucide-react";
 import "../Members/Members.css"; // Reuse members design
 import EmptyState from "../../components/EmptyState";
 
@@ -42,6 +42,7 @@ const Gyms = () => {
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [filters, setFilters] = useState({ status: "all", createdDate: null });
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
@@ -419,6 +420,16 @@ const Gyms = () => {
                             rowCount={gyms.length}
                             onEdit={() => setEditGymId(gym.id)}
                           >
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(gym);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
                             {gym.is_active && (
                               <ActionMenuItem
                                 icon={Ban}
@@ -544,7 +555,7 @@ const Gyms = () => {
         )}
       </div>
 
-      <CreateGym isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters)} />
+      <CreateGym isOpen={isCreateOpen} initialData={duplicateData} onClose={() => { setIsCreateOpen(false); setDuplicateData(null); }} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters)} />
       <EditGym isOpen={!!editGymId} gymId={editGymId} onClose={() => setEditGymId(null)} onSuccess={() => fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters)} />
 
       <ConfirmationPopup

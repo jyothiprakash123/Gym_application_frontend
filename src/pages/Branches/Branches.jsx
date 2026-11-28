@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { Pencil, Trash2, Ban } from "lucide-react";
+import { Pencil, Trash2, Ban, Copy } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
@@ -42,6 +42,7 @@ const Branches = () => {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activeDropdownId, setActiveDropdownId] = useState(null);
+  const [duplicateData, setDuplicateData] = useState(null);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filters, setFilters] = useState({ status: "all", createdDate: null });
@@ -410,6 +411,16 @@ const Branches = () => {
                             rowCount={branches.length}
                             onEdit={() => setEditBranchId(branch.id)}
                           >
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(branch);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
                             {branch.is_active && (
                               <ActionMenuItem
                                 icon={Ban}
@@ -532,7 +543,7 @@ const Branches = () => {
         )}
       </div>
 
-      <CreateBranch isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={() => fetchBranches(currentPage, limit, debouncedSearch)} />
+      <CreateBranch isOpen={isCreateOpen} initialData={duplicateData} onClose={() => { setIsCreateOpen(false); setDuplicateData(null); }} onSuccess={() => fetchBranches(currentPage, limit, debouncedSearch)} />
       <EditBranch isOpen={!!editBranchId} branchId={editBranchId} onClose={() => setEditBranchId(null)} onSuccess={() => fetchBranches(currentPage, limit, debouncedSearch)} />
 
       <ConfirmationPopup

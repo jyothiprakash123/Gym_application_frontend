@@ -5,7 +5,7 @@ import { validateMoneyAmount } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
-const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
+const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     gymId: "",
@@ -106,23 +106,36 @@ const CreatePayment = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [formData.branchId, members, plans]);
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        gymId: "",
-        branchId: "",
-        memberId: "",
-        planId: "",
-        amount: "",
-        paymentMode: "Cash",
-        paymentRef: "",
-        notes: "",
-      });
+      if (initialData) {
+        setFormData({
+          gymId: initialData.gym_id || "",
+          branchId: initialData.branch_id || "",
+          memberId: initialData.member_id || "",
+          planId: initialData.plan_id || "",
+          amount: initialData.amount ? String(initialData.amount) : "",
+          paymentMode: initialData.payment_mode || "Cash",
+          paymentRef: "",
+          notes: initialData.notes || "",
+        });
+      } else {
+        setFormData({
+          gymId: "",
+          branchId: "",
+          memberId: "",
+          planId: "",
+          amount: "",
+          paymentMode: "Cash",
+          paymentRef: "",
+          notes: "",
+        });
+      }
       setReceiptData(null);
       setError("");
     }
-  }, [isOpen]);
+  }, [isOpen, initialData]);
 
   if (!isOpen && !receiptData) return null;
 

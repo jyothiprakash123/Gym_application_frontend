@@ -7,7 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
 
-const CreateStaff = ({ isOpen, onClose, onSuccess }) => {
+const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
@@ -83,21 +83,38 @@ const CreateStaff = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [formData.gymId, isOpen, userRole]);
 
-  // Reset form when panel opens
+  // Reset or prefill form when panel opens
   useEffect(() => {
     if (isOpen) {
-      setFormData({
-        gymId: "",
-        branchId: user?.branch_id || "",
-        fullName: "",
-        email: "",
-        phone: "",
-        role: "trainer",
-        password: "",
-        designation: "",
-        salary: "",
-        joiningDate: "",
-      });
+      if (initialData) {
+        const rawJoin = initialData.joining_date || "";
+        const formattedJoin = rawJoin.includes("T") ? rawJoin.split("T")[0] : rawJoin;
+        setFormData({
+          gymId: initialData.gym_id || "",
+          branchId: initialData.branch_id || user?.branch_id || "",
+          fullName: initialData.full_name ? `${initialData.full_name} (Copy)` : "",
+          email: "",
+          phone: "",
+          role: initialData.role_name || "trainer",
+          password: "",
+          designation: initialData.designation || "",
+          salary: initialData.salary ? String(initialData.salary) : "",
+          joiningDate: formattedJoin,
+        });
+      } else {
+        setFormData({
+          gymId: "",
+          branchId: user?.branch_id || "",
+          fullName: "",
+          email: "",
+          phone: "",
+          role: "trainer",
+          password: "",
+          designation: "",
+          salary: "",
+          joiningDate: "",
+        });
+      }
       setShowPassword(false);
       setError("");
       setErrors({});

@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban, MessageSquareText } from "lucide-react";
+import { Pencil, Trash2, Ban, MessageSquareText, Copy } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import "../Members/Members.css"; // Reuse members design
@@ -85,6 +85,7 @@ const Leads = () => {
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [duplicateData, setDuplicateData] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
   const [interactionsModalLead, setInteractionsModalLead] = useState(null);
@@ -400,6 +401,17 @@ const Leads = () => {
                             </ActionMenuItem>
                             <ActionMenuDivider />
                             <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(lead);
+                                setIsCreateModalOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
                               icon={Pencil}
                               onClick={() => {
                                 setSelectedLead(lead);
@@ -470,7 +482,11 @@ const Leads = () => {
 
       <CreateLead
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        initialData={duplicateData}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setDuplicateData(null);
+        }}
         onSuccess={() => fetchLeads(currentPage, limit, debouncedSearch, sortConfig)}
       />
 

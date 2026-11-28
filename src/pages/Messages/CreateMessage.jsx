@@ -34,7 +34,7 @@ const QUICK_SUGGESTIONS = [
   },
 ];
 
-const CreateMessage = ({ isOpen, onClose, onSuccess, defaultBranchId = "" }) => {
+const CreateMessage = ({ isOpen, onClose, onSuccess, defaultBranchId = "", initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -76,20 +76,34 @@ const CreateMessage = ({ isOpen, onClose, onSuccess, defaultBranchId = "" }) => 
             const activeBranches = (resBranches.data.data.branches || []).filter(b => b.is_active);
             setBranches(activeBranches);
 
-            const initialBranch = defaultBranchId || (selectedBranch && selectedBranch !== "all" ? selectedBranch : "");
+            const initialBranch = initialData?.branch_id || defaultBranchId || (selectedBranch && selectedBranch !== "all" ? selectedBranch : "");
             setScope(initialBranch ? "specific" : "common");
 
-            setFormData({
-              gymId: targetGymId,
-              branchId: initialBranch,
-              title: "",
-              content: "",
-              category: "Closure / Holiday",
-              priority: "Normal",
-              startDate: new Date().toISOString().split("T")[0],
-              endDate: "",
-              isActive: true,
-            });
+            if (initialData) {
+              setFormData({
+                gymId: initialData.gym_id || targetGymId,
+                branchId: initialBranch,
+                title: initialData.title ? `${initialData.title} (Copy)` : "",
+                content: initialData.content || "",
+                category: initialData.category || "Closure / Holiday",
+                priority: initialData.priority || "Normal",
+                startDate: initialData.start_date ? String(initialData.start_date).split("T")[0] : new Date().toISOString().split("T")[0],
+                endDate: initialData.end_date ? String(initialData.end_date).split("T")[0] : "",
+                isActive: initialData.is_active !== false,
+              });
+            } else {
+              setFormData({
+                gymId: targetGymId,
+                branchId: initialBranch,
+                title: "",
+                content: "",
+                category: "Closure / Holiday",
+                priority: "Normal",
+                startDate: new Date().toISOString().split("T")[0],
+                endDate: "",
+                isActive: true,
+              });
+            }
           }
         } catch (err) {
           console.error("Failed to load gyms/branches", err);
