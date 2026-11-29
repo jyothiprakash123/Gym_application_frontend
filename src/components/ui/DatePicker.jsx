@@ -45,6 +45,11 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December"
 ];
 
+const SHORT_MONTH_NAMES = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
 const WEEK_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 export default function DatePicker({
@@ -64,6 +69,7 @@ export default function DatePicker({
   displayFormat = null,
   showPresets = true,
   showInputs = true,
+  showQuickRanges = false,
   closeOnSelect = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -133,14 +139,26 @@ export default function DatePicker({
   const [startDate, setStartDate] = useState(propStart);
   const [endDate, setEndDate] = useState(propEnd);
   const [hoverDate, setHoverDate] = useState(null);
+  const isPickingRangeRef = useRef(false);
 
   // Month & Year being viewed in calendar
   const initialViewDate = propStart || new Date();
   const [viewYear, setViewYear] = useState(initialViewDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialViewDate.getMonth());
+  const [pickerMode, setPickerMode] = useState(showQuickRanges ? "quick" : "days"); // "quick" | "days" | "months"
 
   // Sync internal state with external value changes
   useEffect(() => {
+    if (!value) {
+      isPickingRangeRef.current = false;
+      setStartDate(null);
+      setEndDate(null);
+      return;
+    }
+    if (isPickingRangeRef.current) {
+      // Preserve in-progress range selection (startDate set, awaiting second click for endDate)
+      return;
+    }
     const { start, end } = getInitialDates();
     setStartDate(start);
     setEndDate(end);
@@ -152,17 +170,33 @@ export default function DatePicker({
 
   // Close popup on outside click
   useEffect(() => {
+    const closeAndFinalize = () => {
+      if (isPickingRangeRef.current && startDate) {
+        setEndDate(startDate);
+        isPickingRangeRef.current = false;
+        const key = formatDateKey(startDate);
+        const payload = {
+          startDate: key,
+          endDate: key,
+          isSingle: true,
+          formatted: formatCustomDate(startDate),
+        };
+        onChange && onChange(asString ? key : payload);
+      }
+      setIsOpen(false);
+      setHoverDate(null);
+      setPickerMode(showQuickRanges ? "quick" : "days");
+    };
+
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setIsOpen(false);
-        setHoverDate(null);
+        closeAndFinalize();
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
-        setIsOpen(false);
-        setHoverDate(null);
+        closeAndFinalize();
       }
     };
 
@@ -174,11 +208,15 @@ export default function DatePicker({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, startDate]);
 
-  // Navigate months
+  // Navigate months (or years in month-wise mode)
   const handlePrevMonth = (e) => {
     e.stopPropagation();
+    if (pickerMode === "months") {
+      setViewYear((y) => y - 1);
+      return;
+    }
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((y) => y - 1);
@@ -189,6 +227,10 @@ export default function DatePicker({
 
   const handleNextMonth = (e) => {
     e.stopPropagation();
+    if (pickerMode === "months") {
+      setViewYear((y) => y + 1);
+      return;
+    }
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear((y) => y + 1);
@@ -277,25 +319,15 @@ export default function DatePicker({
       return;
     }
 
-    // Range mode
-    if (!startDate || (startDate && endDate)) {
-      // Starting fresh selection
+    // Range mode:
+    // 1st click sets startDate and keeps calendar open; defer onChange until 2nd click (or close)
+    if (!isPickingRangeRef.current) {
+      isPickingRangeRef.current = true;
       setStartDate(dateObj);
       setEndDate(null);
       setHoverDate(null);
-      const key = formatDateKey(dateObj);
-      const payload = {
-        startDate: key,
-        endDate: key,
-        isSingle: true,
-        formatted: formatCustomDate(dateObj)
-      };
-      onChange && onChange(asString ? key : payload);
-      if (closeOnSelect) {
-        setIsOpen(false);
-      }
-    } else if (startDate && !endDate) {
-      // Completing the range
+    } else if (startDate) {
+      isPickingRangeRef.current = false;
       let finalStart = startDate;
       let finalEnd = dateObj;
 
@@ -340,23 +372,105 @@ export default function DatePicker({
     } else if (type === "prev_day") {
       s.setDate(today.getDate() - 2);
       e.setDate(today.getDate() - 2);
+    } else if (type === "last_7_days") {
+      s.setDate(today.getDate() - 6);
+    } else if (type === "last_30_days") {
+      s.setDate(today.getDate() - 29);
+    } else if (type === "this_week") {
+      const dayOfWeek = (today.getDay() + 6) % 7; // Mon = 0 ... Sun = 6
+      s.setDate(today.getDate() - dayOfWeek);
+    } else if (type === "this_month") {
+      s = new Date(today.getFullYear(), today.getMonth(), 1);
+      e = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    } else if (type === "this_quarter") {
+      const qStartMonth = Math.floor(today.getMonth() / 3) * 3;
+      s = new Date(today.getFullYear(), qStartMonth, 1);
+    } else if (type === "this_year") {
+      s = new Date(today.getFullYear(), 0, 1);
     } else if (type === "last_week") {
-      s.setDate(today.getDate() - 7);
-      e.setDate(today.getDate() - 1);
+      const dayOfWeek = (today.getDay() + 6) % 7;
+      s.setDate(today.getDate() - dayOfWeek - 7);
+      e.setDate(today.getDate() - dayOfWeek - 1);
     } else if (type === "last_month") {
       s = new Date(today.getFullYear(), today.getMonth() - 1, 1);
       e = new Date(today.getFullYear(), today.getMonth(), 0);
+    } else if (type === "last_quarter") {
+      const curQ = Math.floor(today.getMonth() / 3);
+      const prevQStartMonth = (curQ - 1) * 3;
+      s = new Date(today.getFullYear(), prevQStartMonth, 1);
+      e = new Date(today.getFullYear(), prevQStartMonth + 3, 0);
     } else if (type === "last_year") {
       s = new Date(today.getFullYear() - 1, 0, 1);
       e = new Date(today.getFullYear() - 1, 11, 31);
     }
 
+    if (maxDate) {
+      const maxD = typeof maxDate === "string" ? parseDateKey(maxDate) : new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+      if (maxD && e.getTime() > maxD.getTime()) e = maxD;
+    }
+
     if (isDateDisabled(s) || isDateDisabled(e)) return;
 
+    isPickingRangeRef.current = false;
     setStartDate(s);
     setEndDate(e);
     setViewYear(s.getFullYear());
     setViewMonth(s.getMonth());
+    setPickerMode(showQuickRanges ? "quick" : "days");
+
+    const startKey = formatDateKey(s);
+    const endKey = formatDateKey(e);
+    const isSingle = startKey === endKey;
+
+    const payload = {
+      startDate: startKey,
+      endDate: endKey,
+      isSingle,
+      formatted: isSingle
+        ? formatCustomDate(s)
+        : `${formatCustomDate(s)} – ${formatCustomDate(e)}`
+    };
+
+    onChange && onChange(asString && isSingle ? startKey : payload);
+    setIsOpen(false);
+  };
+
+  // Month-wise selection: select an entire month (clamped to minDate/maxDate)
+  const isMonthDisabled = (year, monthIdx) => {
+    const monthStart = new Date(year, monthIdx, 1);
+    const monthEnd = new Date(year, monthIdx + 1, 0);
+    if (minDate) {
+      const minD = typeof minDate === "string" ? parseDateKey(minDate) : new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+      if (minD && monthEnd.getTime() < minD.getTime()) return true;
+    }
+    if (maxDate) {
+      const maxD = typeof maxDate === "string" ? parseDateKey(maxDate) : new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+      if (maxD && monthStart.getTime() > maxD.getTime()) return true;
+    }
+    return false;
+  };
+
+  const handleMonthSelect = (monthIdx) => {
+    if (isMonthDisabled(viewYear, monthIdx)) return;
+
+    let s = new Date(viewYear, monthIdx, 1);
+    let e = new Date(viewYear, monthIdx + 1, 0);
+
+    if (minDate) {
+      const minD = typeof minDate === "string" ? parseDateKey(minDate) : new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+      if (minD && s.getTime() < minD.getTime()) s = minD;
+    }
+    if (maxDate) {
+      const maxD = typeof maxDate === "string" ? parseDateKey(maxDate) : new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+      if (maxD && e.getTime() > maxD.getTime()) e = maxD;
+    }
+
+    isPickingRangeRef.current = false;
+    setStartDate(s);
+    setEndDate(e);
+    setHoverDate(null);
+    setViewMonth(monthIdx);
+    setPickerMode("days");
 
     const startKey = formatDateKey(s);
     const endKey = formatDateKey(e);
@@ -424,6 +538,52 @@ export default function DatePicker({
     yearOptions.push(y);
   }
 
+  const getPresetDates = (type) => {
+    const today = new Date();
+    let s = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    let e = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (type === "today") {
+      // today
+    } else if (type === "yesterday") {
+      s.setDate(today.getDate() - 1);
+      e.setDate(today.getDate() - 1);
+    } else if (type === "last_7_days") {
+      s.setDate(today.getDate() - 6);
+    } else if (type === "last_30_days") {
+      s.setDate(today.getDate() - 29);
+    } else if (type === "this_week") {
+      const dayOfWeek = (today.getDay() + 6) % 7;
+      s.setDate(today.getDate() - dayOfWeek);
+    } else if (type === "this_month") {
+      s = new Date(today.getFullYear(), today.getMonth(), 1);
+    } else if (type === "this_quarter") {
+      s = new Date(today.getFullYear(), Math.floor(today.getMonth() / 3) * 3, 1);
+    } else if (type === "this_year") {
+      s = new Date(today.getFullYear(), 0, 1);
+    } else if (type === "last_week") {
+      const dayOfWeek = (today.getDay() + 6) % 7;
+      s.setDate(today.getDate() - dayOfWeek - 7);
+      e.setDate(today.getDate() - dayOfWeek - 1);
+    } else if (type === "last_month") {
+      s = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      e = new Date(today.getFullYear(), today.getMonth(), 0);
+    } else if (type === "last_quarter") {
+      const curQ = Math.floor(today.getMonth() / 3);
+      s = new Date(today.getFullYear(), (curQ - 1) * 3, 1);
+      e = new Date(today.getFullYear(), curQ * 3, 0);
+    } else if (type === "last_year") {
+      s = new Date(today.getFullYear() - 1, 0, 1);
+      e = new Date(today.getFullYear() - 1, 11, 31);
+    }
+    return { sKey: formatDateKey(s), eKey: formatDateKey(e) };
+  };
+
+  const isPresetActive = (type) => {
+    if (!startDate || !endDate) return false;
+    const { sKey, eKey } = getPresetDates(type);
+    return formatDateKey(startDate) === sKey && formatDateKey(endDate) === eKey;
+  };
+
   return (
     <div
       className={`p-datepicker-wrapper ${fullWidth ? "p-datepicker-full-width" : ""} ${className}`}
@@ -433,7 +593,11 @@ export default function DatePicker({
       <button
         type="button"
         className={`p-datepicker-trigger ${isOpen ? "active" : ""} ${hasSelectedDate ? "has-value" : ""}`}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={() => {
+          if (disabled) return;
+          if (!isOpen && showQuickRanges) setPickerMode("quick");
+          setIsOpen(!isOpen);
+        }}
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
@@ -489,8 +653,129 @@ export default function DatePicker({
 
       {/* Floating Popover Calendar */}
       {isOpen && (
-        <div className={`p-datepicker-popover align-${align}`}>
-          {/* Header with Navigation and Quick Selectors */}
+        <div className={`p-datepicker-popover align-${align} ${pickerMode === "quick" ? "is-quick-hub" : ""}`}>
+          {pickerMode === "quick" ? (
+            <div className="p-datepicker-quick-hub">
+              <div className="p-quick-hub-header">
+                <span className="p-quick-hub-title">Filter Period</span>
+                {hasSelectedDate && (
+                  <span className="p-quick-hub-badge">{getTriggerText()}</span>
+                )}
+              </div>
+
+              <div className="p-quick-hub-section">
+                <div className="p-quick-hub-section-label">Recent</div>
+                <div className="p-quick-hub-grid">
+                  {[
+                    { id: "today", label: "Today" },
+                    { id: "yesterday", label: "Yesterday" },
+                    { id: "last_7_days", label: "Last 7 Days" },
+                    { id: "last_30_days", label: "Last 30 Days" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`p-quick-chip ${isPresetActive(item.id) ? "active" : ""}`}
+                      onClick={() => handlePreset(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-quick-hub-section">
+                <div className="p-quick-hub-section-label">Current Period</div>
+                <div className="p-quick-hub-grid">
+                  {[
+                    { id: "this_week", label: "This Week" },
+                    { id: "this_month", label: "This Month" },
+                    { id: "this_quarter", label: "This Quarter" },
+                    { id: "this_year", label: "This Year" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`p-quick-chip ${isPresetActive(item.id) ? "active" : ""}`}
+                      onClick={() => handlePreset(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-quick-hub-section">
+                <div className="p-quick-hub-section-label">Previous Period</div>
+                <div className="p-quick-hub-grid">
+                  {[
+                    { id: "last_week", label: "Last Week" },
+                    { id: "last_month", label: "Last Month" },
+                    { id: "last_quarter", label: "Last Quarter" },
+                    { id: "last_year", label: "Last Year" },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`p-quick-chip ${isPresetActive(item.id) ? "active" : ""}`}
+                      onClick={() => handlePreset(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-quick-hub-actions">
+                <button
+                  type="button"
+                  className="p-quick-action-btn secondary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPickerMode("months");
+                  }}
+                >
+                  By Month
+                </button>
+                <button
+                  type="button"
+                  className="p-quick-action-btn primary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPickerMode("days");
+                  }}
+                >
+                  <span>Custom Range</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {showQuickRanges && (
+                <div className="p-datepicker-back-bar">
+                  <button
+                    type="button"
+                    className="p-datepicker-back-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPickerMode("quick");
+                    }}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                    <span>Quick Ranges</span>
+                  </button>
+                  <span className="p-datepicker-mode-tag">
+                    {pickerMode === "months" ? "Select Month" : "Custom Range"}
+                  </span>
+                </div>
+              )}
+
+              {/* Header with Navigation and Quick Selectors */}
           <div className="p-datepicker-header">
             <button
               type="button"
@@ -504,18 +789,20 @@ export default function DatePicker({
             </button>
 
             <div className="p-datepicker-title">
-              <select
-                className="p-datepicker-header-select p-datepicker-month-select"
-                value={viewMonth}
-                onChange={(e) => setViewMonth(Number(e.target.value))}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {MONTH_NAMES.map((name, idx) => (
-                  <option key={name} value={idx}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              {pickerMode === "days" && (
+                <select
+                  className="p-datepicker-header-select p-datepicker-month-select"
+                  value={viewMonth}
+                  onChange={(e) => setViewMonth(Number(e.target.value))}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {MONTH_NAMES.map((name, idx) => (
+                    <option key={name} value={idx}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               <select
                 className="p-datepicker-header-select p-datepicker-year-select"
@@ -563,7 +850,14 @@ export default function DatePicker({
           {/* Quick Preset Links */}
           {showPresets && (
             allowRange ? (
-              <div className="p-datepicker-presets-row">
+              <div className="p-datepicker-presets-row p-datepicker-presets-wrap">
+                <button
+                  type="button"
+                  className="p-datepicker-preset-btn"
+                  onClick={() => handlePreset("this_month")}
+                >
+                  This month
+                </button>
                 <button
                   type="button"
                   className="p-datepicker-preset-btn"
@@ -584,6 +878,16 @@ export default function DatePicker({
                   onClick={() => handlePreset("last_year")}
                 >
                   Last year
+                </button>
+                <button
+                  type="button"
+                  className={`p-datepicker-preset-btn p-datepicker-mode-btn ${pickerMode === "months" ? "active" : ""}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPickerMode((m) => (m === "months" ? "days" : "months"));
+                  }}
+                >
+                  {pickerMode === "months" ? "By Day" : "By Month"}
                 </button>
               </div>
             ) : (
@@ -613,74 +917,109 @@ export default function DatePicker({
             )
           )}
 
-          {/* Weekday Headers */}
-          <div className="p-datepicker-weekdays">
-            {WEEK_DAYS.map((day) => (
-              <div key={day} className="p-datepicker-weekday">
-                {day}
-              </div>
-            ))}
-          </div>
+          {pickerMode === "months" ? (
+            <div className="p-datepicker-months-grid">
+              {SHORT_MONTH_NAMES.map((mName, idx) => {
+                const disabled = isMonthDisabled(viewYear, idx);
+                const isSelectedMonth =
+                  startDate &&
+                  endDate &&
+                  startDate.getFullYear() === viewYear &&
+                  endDate.getFullYear() === viewYear &&
+                  startDate.getMonth() <= idx &&
+                  endDate.getMonth() >= idx &&
+                  startDate.getDate() === 1;
+                const isCurrentMonth =
+                  new Date().getFullYear() === viewYear &&
+                  new Date().getMonth() === idx;
 
-          {/* Calendar Days Grid */}
-          <div className="p-datepicker-grid">
-            {getCalendarDays().map((cell, idx) => {
-              const dayTime = cell.date.getTime();
-              const startTime = effectiveStart ? effectiveStart.getTime() : null;
-              const endTime = rangeHigh ? rangeHigh.getTime() : (endDate ? endDate.getTime() : null);
-
-              const isStart = startTime && dayTime === startTime;
-              const isEnd = endTime && dayTime === endTime;
-              const isSingleDay = isStart && (isEnd || !endTime);
-              const isInRange = startTime && endTime && dayTime > startTime && dayTime < endTime;
-              const isRangeActive = Boolean(startTime && endTime && startTime !== endTime);
-
-              const hasDot = checkHasDot(cell.key, cell.date);
-
-              // Position in week (0 = Monday, 6 = Sunday)
-              const colIndex = idx % 7;
-              const isWeekStart = colIndex === 0;
-              const isWeekEnd = colIndex === 6;
-
-              let cellClasses = "p-datepicker-cell";
-              if (!cell.isCurrentMonth) cellClasses += " out-month";
-              if (cell.isDisabled) cellClasses += " cell-disabled";
-              if (isInRange) cellClasses += " in-range";
-              if (isStart && isRangeActive) cellClasses += " range-start";
-              if (isEnd && isRangeActive) cellClasses += " range-end";
-              if (isWeekStart) cellClasses += " row-start";
-              if (isWeekEnd) cellClasses += " row-end";
-
-              let dayBtnClasses = "p-datepicker-day";
-              if (isStart || isEnd) dayBtnClasses += " selected";
-              if (isSingleDay) dayBtnClasses += " single-selected";
-              if (cell.isToday && !isStart && !isEnd) dayBtnClasses += " today";
-              if (hasDot) dayBtnClasses += " has-dot";
-              if (cell.isDisabled) dayBtnClasses += " disabled";
-
-              return (
-                <div
-                  key={cell.key + idx}
-                  className={cellClasses}
-                  onMouseEnter={() => {
-                    if (allowRange && startDate && !endDate && !cell.isDisabled) {
-                      setHoverDate(cell.date);
-                    }
-                  }}
-                >
+                return (
                   <button
+                    key={mName}
                     type="button"
-                    className={dayBtnClasses}
-                    onClick={() => handleDateClick(cell.date)}
-                    disabled={cell.isDisabled}
+                    disabled={disabled}
+                    className={`p-datepicker-month-cell ${isSelectedMonth ? "selected" : ""} ${isCurrentMonth ? "current" : ""} ${disabled ? "disabled" : ""}`}
+                    onClick={() => handleMonthSelect(idx)}
                   >
-                    <span className="p-day-num">{cell.dayNumber}</span>
-                    {hasDot && !cell.isDisabled && <span className="p-day-dot"></span>}
+                    {mName}
                   </button>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              {/* Weekday Headers */}
+              <div className="p-datepicker-weekdays">
+                {WEEK_DAYS.map((day) => (
+                  <div key={day} className="p-datepicker-weekday">
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              {/* Calendar Days Grid */}
+              <div className="p-datepicker-grid">
+                {getCalendarDays().map((cell, idx) => {
+                  const dayTime = cell.date.getTime();
+                  const startTime = effectiveStart ? effectiveStart.getTime() : null;
+                  const endTime = rangeHigh ? rangeHigh.getTime() : (endDate ? endDate.getTime() : null);
+
+                  const isStart = startTime && dayTime === startTime;
+                  const isEnd = endTime && dayTime === endTime;
+                  const isSingleDay = isStart && (isEnd || !endTime);
+                  const isInRange = startTime && endTime && dayTime > startTime && dayTime < endTime;
+                  const isRangeActive = Boolean(startTime && endTime && startTime !== endTime);
+
+                  const hasDot = checkHasDot(cell.key, cell.date);
+
+                  // Position in week (0 = Monday, 6 = Sunday)
+                  const colIndex = idx % 7;
+                  const isWeekStart = colIndex === 0;
+                  const isWeekEnd = colIndex === 6;
+
+                  let cellClasses = "p-datepicker-cell";
+                  if (!cell.isCurrentMonth) cellClasses += " out-month";
+                  if (cell.isDisabled) cellClasses += " cell-disabled";
+                  if (isInRange) cellClasses += " in-range";
+                  if (isStart && isRangeActive) cellClasses += " range-start";
+                  if (isEnd && isRangeActive) cellClasses += " range-end";
+                  if (isWeekStart) cellClasses += " row-start";
+                  if (isWeekEnd) cellClasses += " row-end";
+
+                  let dayBtnClasses = "p-datepicker-day";
+                  if (isStart || isEnd) dayBtnClasses += " selected";
+                  if (isSingleDay) dayBtnClasses += " single-selected";
+                  if (cell.isToday && !isStart && !isEnd) dayBtnClasses += " today";
+                  if (hasDot) dayBtnClasses += " has-dot";
+                  if (cell.isDisabled) dayBtnClasses += " disabled";
+
+                  return (
+                    <div
+                      key={cell.key + idx}
+                      className={cellClasses}
+                      onMouseEnter={() => {
+                        if (allowRange && startDate && !endDate && !cell.isDisabled) {
+                          setHoverDate(cell.date);
+                        }
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className={dayBtnClasses}
+                        onClick={() => handleDateClick(cell.date)}
+                        disabled={cell.isDisabled}
+                      >
+                        <span className="p-day-num">{cell.dayNumber}</span>
+                        {hasDot && !cell.isDisabled && <span className="p-day-dot"></span>}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+            </>
+          )}
         </div>
       )}
     </div>

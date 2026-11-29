@@ -6,6 +6,8 @@ import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { Card, CardHeader, CardContent } from "../../components/ui/Card";
 import { Skeleton } from "../../components/ui/Skeleton";
+import DatePicker from "../../components/ui/DatePicker";
+import { buildDateFilterParams } from "../../utils/dateUtils";
 import { 
   Users, Calendar, CreditCard, TrendingUp, Activity,
   UserPlus, Clock, AlertCircle, TrendingDown, Building2, MapPin, Lock, RefreshCw
@@ -95,7 +97,7 @@ const Dashboard = () => {
 
   const [financeSummary, setFinanceSummary] = useState(null);
   const [financeLoading, setFinanceLoading] = useState(false);
-  const [selectedFinanceMonth, setSelectedFinanceMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [dateFilter, setDateFilter] = useState(null);
 
   const effectiveGymId = isSystemAdmin
     ? selectedGym
@@ -115,7 +117,10 @@ const Dashboard = () => {
       try {
         setLoading(true);
         setError("");
-        const params = { months: chartMonths };
+        const params = {
+          months: chartMonths,
+          ...buildDateFilterParams(dateFilter),
+        };
         if (effectiveGymId) params.gymId = effectiveGymId;
         if (effectiveBranchId) params.branchId = effectiveBranchId;
 
@@ -142,16 +147,18 @@ const Dashboard = () => {
     return () => {
       isCancelled = true;
     };
-  }, [authLoading, user, loadingFilters, effectiveGymId, effectiveBranchId, chartMonths, retryCount]);
+  }, [authLoading, user, loadingFilters, effectiveGymId, effectiveBranchId, chartMonths, dateFilter, retryCount]);
 
   useEffect(() => {
-    if (!canViewFinance || authLoading || !user) return;
+    if (!canViewFinance || authLoading || !user || loadingFilters) return;
     let isCancelled = false;
 
     const fetchFinance = async () => {
       try {
         setFinanceLoading(true);
-        const params = { month: selectedFinanceMonth };
+        const params = {
+          ...buildDateFilterParams(dateFilter),
+        };
         if (effectiveGymId) params.gymId = effectiveGymId;
         if (effectiveBranchId) params.branchId = effectiveBranchId;
         const res = await api.get("/expenses/net-summary", { params });
@@ -173,7 +180,7 @@ const Dashboard = () => {
     return () => {
       isCancelled = true;
     };
-  }, [canViewFinance, authLoading, user, effectiveGymId, effectiveBranchId, selectedFinanceMonth, retryCount]);
+  }, [canViewFinance, authLoading, user, loadingFilters, effectiveGymId, effectiveBranchId, dateFilter, retryCount]);
 
   const handleRetry = () => {
     if (isPageLoading) return;
@@ -464,6 +471,23 @@ const Dashboard = () => {
               placeholder="All Branches"
             />
           </div>
+
+          <div className="dashboard-filter-group">
+            <label className="dashboard-filter-label">
+              <Calendar size={14} />
+              <span>Date</span>
+            </label>
+            <DatePicker
+              value={dateFilter}
+              onChange={(val) => setDateFilter(val)}
+              placeholder="Select date"
+              allowRange={true}
+              allowClear={true}
+              showQuickRanges={true}
+              align="right"
+              maxDate={new Date()}
+            />
+          </div>
         </div>
       </div>
 
@@ -511,9 +535,9 @@ const Dashboard = () => {
           {/* KPI GRID */}
           <div className="kpi-grid">
             {renderKPI("Active Members", data?.kpis?.activeMembers ?? 0, <Users size={20} />, "blue", data?.kpis?.memberGrowthText, data?.kpis?.memberGrowthType)}
-            {renderKPI("Revenue", data?.kpis?.monthlyRevenue >= 100000 ? `₹${(data?.kpis?.monthlyRevenue / 100000).toFixed(2)}L` : `₹${(data?.kpis?.monthlyRevenue ?? 0).toLocaleString("en-IN")}`, <CreditCard size={20} />, "purple", "This month", "neutral")}
+            {renderKPI("Revenue", data?.kpis?.monthlyRevenue >= 100000 ? `₹${(data?.kpis?.monthlyRevenue / 100000).toFixed(2)}L` : `₹${(data?.kpis?.monthlyRevenue ?? 0).toLocaleString("en-IN")}`, <CreditCard size={20} />, "purple", dateFilter ? (dateFilter.formatted || "Selected period") : "This month", "neutral")}
             {renderKPI("Expiring Soon", data?.kpis?.expiringMemberships ?? 0, <AlertCircle size={20} />, "orange", data?.kpis?.expiringText || "0 expiring this month", "neutral")}
-            {renderKPI("Today's Attendance", data?.kpis?.todayCheckins ?? 0, <Calendar size={20} />, "blue", "Check-ins today", "neutral")}
+            {renderKPI(dateFilter ? "Attendance" : "Today's Attendance", data?.kpis?.todayCheckins ?? 0, <Calendar size={20} />, "blue", dateFilter ? (dateFilter.formatted || "In selected period") : "Check-ins today", "neutral")}
           </div>
 
           {/* NET FINANCIAL SUMMARY (Revenue vs Expenses & Net Profit/Loss) */}
@@ -530,30 +554,11 @@ const Dashboard = () => {
               }}>
                 <div>
                   <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "600", color: "var(--text-primary)" }}>
-                    Monthly Financial Summary
+                    {dateFilter ? "Financial Summary" : "Monthly Financial Summary"}
                   </h3>
                   <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px" }}>
-                    {financeSummary?.period?.monthLabel || "Current Month"} · {financeSummary?.branchName || "Selected Scope"}
+                    {financeSummary?.period?.monthLabel || (dateFilter?.formatted || "Current Month")} · {financeSummary?.branchName || "Selected Scope"}
                   </div>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <Calendar size={14} style={{ color: "var(--text-secondary)" }} />
-                  <input
-                    type="month"
-                    value={selectedFinanceMonth}
-                    onChange={(e) => setSelectedFinanceMonth(e.target.value)}
-                    aria-label="Filter dashboard financial summary by month"
-                    style={{
-                      padding: "5px 10px",
-                      borderRadius: "6px",
-                      border: "1px solid var(--border-subtle)",
-                      background: "var(--bg-surface)",
-                      color: "var(--text-primary)",
-                      fontSize: "12.5px",
-                      outline: "none",
-                    }}
-                  />
                 </div>
               </div>
 
@@ -573,7 +578,7 @@ const Dashboard = () => {
                   }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                       <span style={{ fontSize: "12.5px", fontWeight: "500", color: "var(--text-secondary)" }}>
-                        Monthly Revenue
+                        {dateFilter ? "Period Revenue" : "Monthly Revenue"}
                       </span>
                       <TrendingUp size={16} color="var(--accent-blue, #2563eb)" />
                     </div>
@@ -594,7 +599,7 @@ const Dashboard = () => {
                   }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                       <span style={{ fontSize: "12.5px", fontWeight: "500", color: "var(--text-secondary)" }}>
-                        Monthly Expenses
+                        {dateFilter ? "Period Expenses" : "Monthly Expenses"}
                       </span>
                       <TrendingDown size={16} color="var(--accent-orange, #d97706)" />
                     </div>
@@ -694,9 +699,13 @@ const Dashboard = () => {
           <div className="dashboard-charts-grid">
             <Card className="chart-card">
               <CardHeader
-                title="Monthly Revenue"
-                subtitle={`Completed payments — last ${chartMonths} months`}
-                action={renderPeriodToggle()}
+                title={dateFilter ? "Revenue Trend" : "Monthly Revenue"}
+                subtitle={
+                  dateFilter
+                    ? `Completed payments — ${dateFilter.formatted || "Selected range"}`
+                    : `Completed payments — last ${chartMonths} months`
+                }
+                action={!dateFilter ? renderPeriodToggle() : null}
               />
               <CardContent>
                 <div className="chart-panel-body">
@@ -712,16 +721,20 @@ const Dashboard = () => {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={data.revenueTrend}
-                        barSize={chartMonths === 12 ? 22 : 42}
+                        barSize={
+                          dateFilter
+                            ? (data.revenueTrend.length > 15 ? 14 : 36)
+                            : (chartMonths === 12 ? 22 : 42)
+                        }
                         margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
                         <XAxis
-                          dataKey={chartMonths === 12 ? "axisLabel" : "name"}
+                          dataKey={dateFilter || chartMonths === 12 ? "axisLabel" : "name"}
                           axisLine={false}
                           tickLine={false}
                           minTickGap={8}
-                          tick={{ fill: 'var(--text-secondary)', fontSize: chartMonths === 12 ? 11 : 12 }}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12 }}
                           dy={8}
                         />
                         <YAxis
@@ -746,8 +759,12 @@ const Dashboard = () => {
             <Card className="chart-card">
               <CardHeader
                 title="Member Growth"
-                subtitle={`New registrations — last ${chartMonths} months`}
-                action={renderPeriodToggle()}
+                subtitle={
+                  dateFilter
+                    ? `New registrations — ${dateFilter.formatted || "Selected range"}`
+                    : `New registrations — last ${chartMonths} months`
+                }
+                action={!dateFilter ? renderPeriodToggle() : null}
               />
               <CardContent>
                 <div className="chart-panel-body">
@@ -773,11 +790,11 @@ const Dashboard = () => {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
                         <XAxis
-                          dataKey={chartMonths === 12 ? "axisLabel" : "name"}
+                          dataKey={dateFilter || chartMonths === 12 ? "axisLabel" : "name"}
                           axisLine={false}
                           tickLine={false}
                           minTickGap={8}
-                          tick={{ fill: 'var(--text-secondary)', fontSize: chartMonths === 12 ? 11 : 12 }}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12 }}
                           dy={8}
                         />
                         <YAxis

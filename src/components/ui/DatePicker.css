@@ -248,6 +248,12 @@
   margin-bottom: 6px;
 }
 
+.p-datepicker-presets-row.p-datepicker-presets-wrap {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 3px 6px;
+}
+
 .p-datepicker-preset-btn {
   background: transparent;
   border: none;
@@ -263,6 +269,229 @@
 .p-datepicker-preset-btn:hover {
   color: var(--accent-blue, #2563eb);
   background: #f8fafc;
+}
+
+.p-datepicker-mode-btn {
+  margin-left: auto;
+  color: var(--accent-blue, #2563eb);
+  background: #eff6ff;
+  padding: 2px 7px;
+}
+
+.p-datepicker-mode-btn.active {
+  background: var(--accent-blue, #2563eb);
+  color: #ffffff;
+}
+
+/* --- Month-wise 3x4 Grid --- */
+.p-datepicker-months-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px 2px 2px;
+}
+
+.p-datepicker-month-cell {
+  height: 36px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.p-datepicker-month-cell:hover:not(:disabled) {
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+  background: #eff6ff;
+}
+
+.p-datepicker-month-cell.current:not(.selected) {
+  border-color: #93c5fd;
+  color: var(--accent-blue, #2563eb);
+}
+
+.p-datepicker-month-cell.selected {
+  background: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #2563eb);
+  color: #ffffff;
+}
+
+.p-datepicker-month-cell.disabled,
+.p-datepicker-month-cell:disabled {
+  color: #cbd5e1;
+  background: #f8fafc;
+  border-color: #f1f5f9;
+  cursor: not-allowed;
+}
+
+/* --- Flezora Quick Ranges Hub --- */
+.p-datepicker-popover.is-quick-hub {
+  width: 280px;
+  padding: 12px;
+}
+
+.p-datepicker-quick-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p-quick-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.p-quick-hub-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.p-quick-hub-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent-blue, #2563eb);
+  background: #eff6ff;
+  padding: 2px 7px;
+  border-radius: 999px;
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-quick-hub-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.p-quick-hub-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #94a3b8;
+}
+
+.p-quick-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.p-quick-chip {
+  height: 29px;
+  padding: 0 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  font-family: inherit;
+}
+
+.p-quick-chip:hover {
+  border-color: #93c5fd;
+  background: #f8fafc;
+  color: var(--accent-blue, #2563eb);
+}
+
+.p-quick-chip.active {
+  background: #eff6ff;
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+  font-weight: 600;
+}
+
+.p-quick-hub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.p-quick-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.p-quick-action-btn.secondary {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+
+.p-quick-action-btn.secondary:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.p-quick-action-btn.primary {
+  background: var(--accent-blue, #2563eb);
+  border: 1px solid var(--accent-blue, #2563eb);
+  color: #ffffff;
+}
+
+.p-quick-action-btn.primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.p-datepicker-back-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.p-datepicker-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-blue, #2563eb);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.p-datepicker-back-btn:hover {
+  background: #eff6ff;
+}
+
+.p-datepicker-mode-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
 }
 
 /* --- Weekday Column Labels --- */
