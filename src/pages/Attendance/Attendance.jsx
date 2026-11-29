@@ -360,7 +360,6 @@ const Attendance = () => {
             }}
             placeholder="Filter by date"
             allowRange={true}
-            closeOnSelect={true}
             dots={attendance.map((a) => a.attendance_date).filter(Boolean)}
             className="attendance-date-filter-picker"
           />
@@ -374,7 +373,6 @@ const Attendance = () => {
             placeholder="Created date"
             allowRange={true}
             allowClear={true}
-            closeOnSelect={true}
             maxDate={new Date()}
           />
 

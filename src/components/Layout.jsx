@@ -186,7 +186,7 @@ const Layout = () => {
   const handleMarkAsRead = async (id) => {
     try {
       await api.put(`/notifications/${id}/read`);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, status: 'read' } : n));
+      setNotifications(prev => prev.map(n => n.id === id ? { ...n, status: 'read', is_read: 1 } : n));
     } catch (error) {
       console.error("Failed to mark notification as read", error);
     }
@@ -314,22 +314,6 @@ const Layout = () => {
       }
     }
 
-    // Rename "System Administration" heading to "Masters" for System Admin
-    if (item.type === "heading" && (item.text === "System Administration" || item.text === "Masters")) {
-      if (!isSystemAdmin) return acc;
-      acc.push({ ...item, text: "Masters" });
-      acc.push({
-        id: "master-settings-link",
-        type: "link",
-        path: "/settings?tab=masters",
-        icon: "Sliders",
-        text: "Master Settings",
-        plan: "Starter",
-        required_role: "system-admin"
-      });
-      return acc;
-    }
-
     if (item.type === "heading") {
       acc.push(item);
     } else {
@@ -350,18 +334,6 @@ const Layout = () => {
     }
     return acc;
   }, []);
-
-  // Ensure Masters section is present for System Admin even if not in backend sidebarConfig
-  if (isSystemAdmin && !filteredSidebar.some(i => i.text === "Masters")) {
-    filteredSidebar.push(
-      { type: "heading", text: "Masters" },
-      { id: "master-settings-link", type: "link", path: "/settings?tab=masters", icon: "Sliders", text: "Master Settings", required_role: "system-admin" },
-      { id: "master-gyms-link", type: "link", path: "/gyms", icon: "Building", text: "Gyms", required_role: "system-admin" },
-      { id: "master-branches-link", type: "link", path: "/branches", icon: "Building2", text: "Branches", required_role: "system-admin" },
-      { id: "master-users-link", type: "link", path: "/users", icon: "UserCog", text: "Manage Users", required_role: "system-admin" },
-      { id: "master-billing-link", type: "link", path: "/billing-plans", icon: "CreditCard", text: "Billing Plans", required_role: "system-admin" }
-    );
-  }
 
   // Reveal Beta Features to System Admin when toggled on
   if (isSystemAdmin && showBetaFeatures) {
