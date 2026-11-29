@@ -5,7 +5,8 @@
 .zoho-settings-container {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 70px);
+  height: calc(100vh - 52px);
+  overflow: hidden;
   background-color: #ffffff;
   color: #1e293b;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -196,8 +197,15 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ======================================================
@@ -206,7 +214,8 @@
 .zoho-layout {
   display: flex;
   flex: 1;
-  min-height: calc(100vh - 124px);
+  min-height: 0;
+  overflow: hidden;
   background-color: #ffffff;
 }
 
@@ -214,11 +223,35 @@
 .zoho-sidebar {
   width: 250px;
   min-width: 250px;
+  height: 100%;
   background-color: #ffffff;
   border-right: 1px solid #e2e8f0;
   padding: 16px 0;
   overflow-y: auto;
   user-select: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.14) transparent;
+}
+
+.zoho-sidebar::-webkit-scrollbar,
+.zoho-main-content::-webkit-scrollbar {
+  width: 5px;
+}
+
+.zoho-sidebar::-webkit-scrollbar-track,
+.zoho-main-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.zoho-sidebar::-webkit-scrollbar-thumb,
+.zoho-main-content::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.12);
+  border-radius: 999px;
+}
+
+.zoho-sidebar::-webkit-scrollbar-thumb:hover,
+.zoho-main-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.24);
 }
 
 .zoho-sidebar-group {
@@ -312,9 +345,13 @@
 /* Main Content Panel */
 .zoho-main-content {
   flex: 1;
+  height: 100%;
   padding: 28px 40px 60px 40px;
   overflow-y: auto;
   background-color: #ffffff;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.14) transparent;
 }
 
 /* ======================================================
@@ -948,8 +985,15 @@
 }
 
 @keyframes modalScale {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .zoho-modal-header {
@@ -1221,11 +1265,11 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-.masters-toggle-switch input:checked + .masters-slider {
+.masters-toggle-switch input:checked+.masters-slider {
   background-color: #2563eb;
 }
 
-.masters-toggle-switch input:checked + .masters-slider:before {
+.masters-toggle-switch input:checked+.masters-slider:before {
   transform: translateX(22px);
 }
 
@@ -1280,6 +1324,7 @@
     border-bottom: 1px solid var(--border-subtle, #e2e8f0);
   }
 }
+
 
 /* ======================================================
    DAY 11 PROMPT 4: SETTINGS DARK THEME SUPPORT
@@ -1337,4 +1382,596 @@
   background-color: var(--bg-subtle) !important;
   border-color: var(--border-subtle) !important;
   color: var(--accent-blue) !important;
+}
+
+/* --- Plan Access Table & Details Panel (Premium SaaS) --- */
+.flezora-plans-shell {
+  width: 100%;
+  max-width: 100%;
+}
+
+.flezora-plans-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.flezora-plans-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-primary, #0f172a);
+}
+
+.flezora-plans-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.flezora-plans-card {
+  width: 100%;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: visible;
+}
+
+.flezora-plans-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.flezora-plans-table th {
+  text-align: left;
+  padding: 12px 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.flezora-plans-table td {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--text-primary, #0f172a);
+  vertical-align: middle;
+}
+
+.flezora-plans-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.flezora-plans-row:hover {
+  background-color: #f8fafc;
+}
+
+.flezora-plans-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.flezora-plans-sno {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.flezora-plans-empty {
+  text-align: center;
+  padding: 32px !important;
+  color: #64748b;
+}
+
+.flezora-plan-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.flezora-plan-name {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.flezora-plan-tier-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #94a3b8;
+}
+
+.flezora-plan-tier-dot.tier-starter {
+  background: #64748b;
+}
+
+.flezora-plan-tier-dot.tier-growth {
+  background: #2563eb;
+}
+
+.flezora-plan-tier-dot.tier-pro {
+  background: #7c3aed;
+}
+
+.flezora-plan-tier-dot.tier-enterprise {
+  background: #059669;
+}
+
+.flezora-plan-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.flezora-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.flezora-plan-status.active {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.flezora-plan-status.inactive {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.flezora-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.flezora-eye-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14);
+}
+
+.flezora-plan-detail-card {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  overflow: visible;
+}
+
+.flezora-plan-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 22px;
+  background: #fafbfc;
+  border-bottom: 1px solid #e2e8f0;
+  border-radius: 14px 14px 0 0;
+}
+
+.flezora-plan-detail-head.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: rgba(250, 251, 252, 0.96);
+  backdrop-filter: blur(6px);
+}
+
+.flezora-plan-inline-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  padding-left: 4px;
+}
+
+.flezora-unsaved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.flezora-unsaved-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d97706;
+}
+
+.flezora-plan-detail-body {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.flezora-entitlements-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.flezora-entitlements-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.flezora-entitlements-chips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.flezora-entitlement-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.flezora-back-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.flezora-back-pill-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.flezora-save-perms-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+}
+
+.flezora-save-perms-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.flezora-save-perms-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.flezora-plan-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.flezora-plan-section-title {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.flezora-plan-features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.flezora-plan-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+}
+
+.flezora-plan-feature-check-wrap {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.flezora-plan-perms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.flezora-plan-perm-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.flezora-plan-perm-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.flezora-plan-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.flezora-plan-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.flezora-plan-meta-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flezora-plan-meta-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.flezora-plan-section-head {
+  margin-bottom: 12px;
+}
+
+.flezora-plan-section-head.is-sticky-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: nowrap;
+  position: sticky;
+  top: -28px;
+  min-height: 60px;
+  box-sizing: border-box;
+  z-index: 35;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(6px);
+  padding: 10px 0;
+  margin-bottom: 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.flezora-plan-section-head.is-sticky-bar > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.flezora-plan-section-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.flezora-module-groups-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.flezora-module-group-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flezora-module-group-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.flezora-controls-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.flezora-compact-table th {
+  padding: 10px 18px;
+  position: sticky;
+  top: 32px;
+  z-index: 30;
+  background: #f8fafc;
+}
+
+.flezora-compact-table thead tr:first-child th:first-child {
+  border-top-left-radius: 12px;
+}
+
+.flezora-compact-table thead tr:first-child th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.flezora-compact-table td {
+  padding: 10px 18px;
+}
+
+.flezora-type-pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.flezora-type-pill.tone-module {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.flezora-type-pill.tone-operational {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.flezora-type-pill.tone-ui {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* --- Table Pagination Footer --- */
+.flezora-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 0 0 12px 12px;
+}
+
+.flezora-pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.flezora-pagination-limit {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+.flezora-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.flezora-page-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.flezora-page-btn:hover:not(:disabled):not(.active) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.flezora-page-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.flezora-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

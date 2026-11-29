@@ -10,6 +10,7 @@ import { AppContext } from "../context/AppContext";
 import { usePermissions } from "../context/PermissionContext";
 import defaultSidebarConfig from "../config/sidebar.json";
 import placeholderItems from "../config/placeholderItems.json";
+import { PATH_TO_PLAN_MODULE } from "../config/modulesConfig";
 import useEscapeKey from "../hooks/useEscapeKey";
 import "./Layout.css";
 
@@ -18,7 +19,7 @@ const Layout = () => {
   const location = useLocation();
 
   const { user, logout, setUser } = useContext(AuthContext);
-  const { isModuleEnabled, hasPermission } = usePermissions();
+  const { isModuleEnabled, hasPermission, planPermissions, planSidebarVisibility, planFeatureControls } = usePermissions();
   const {
     selectedGym,
     setSelectedGym,
@@ -282,6 +283,19 @@ const Layout = () => {
   const userRoleName = String(rawRole).toLowerCase().trim().replace(/[\s_]+/g, "-");
   const isSystemAdmin = userRoleName === "system-admin";
 
+  const isQuickNavEnabled =
+    masterConfigs?.quick_navigation !== false &&
+    (isSystemAdmin || planFeatureControls?.quick_navigation !== false);
+  const isColorThemeEnabled =
+    masterConfigs?.dark_theme !== false &&
+    (isSystemAdmin || planFeatureControls?.color_theme !== false);
+
+  useEffect(() => {
+    if (!isColorThemeEnabled && theme !== "light") {
+      setTheme("light");
+    }
+  }, [isColorThemeEnabled, theme, setTheme]);
+
   const filteredSidebar = sidebarConfig.reduce((acc, rawItem) => {
     let item = { ...rawItem };
 
@@ -324,11 +338,24 @@ const Layout = () => {
 
       const itemLevel = planLevels[item.plan] || 1;
       const isPlanFilterActive = masterConfigs?.plan_sidebar_visibility !== false;
+      const planModKey = item.path ? PATH_TO_PLAN_MODULE[item.path] : null;
+      const hasExplicitPlanPerm =
+        planPermissions && planModKey && planPermissions[planModKey] !== undefined;
 
       // 1. Plan-Based Sidebar Visibility:
-      // When enabled: only modules with itemLevel <= subscription_type (or system-admin) are shown.
-      // When disabled: plan restrictions are bypassed and all modules are shown!
-      if (!isPlanFilterActive || isSystemAdmin || itemLevel <= subscription_type) {
+      // Prefer saved billing_plans.features.permissions; fall back to planLevels tier.
+      const allowedByPlan = !isPlanFilterActive || isSystemAdmin
+        ? true
+        : hasExplicitPlanPerm
+          ? Boolean(planPermissions[planModKey])
+          : itemLevel <= subscription_type;
+
+      const visibleInSidebar =
+        isSystemAdmin || !planSidebarVisibility || !planModKey || planSidebarVisibility[planModKey] === undefined
+          ? true
+          : Boolean(planSidebarVisibility[planModKey]);
+
+      if (allowedByPlan && visibleInSidebar) {
         acc.push(item);
       }
     }
@@ -731,7 +758,7 @@ const Layout = () => {
           </div>
 
           <div className="topbar-right">
-            {masterConfigs?.quick_navigation !== false && (
+            {isQuickNavEnabled && (
               <button className="icon-btn" title="Quick Navigation" onClick={() => setIsQuickAddModalOpen(true)}>
                 <i className="fa-solid fa-plus"></i>
               </button>
@@ -851,7 +878,8 @@ const Layout = () => {
                     <span>Edit Profile</span>
                   </button>
 
-                  {/* Jira-style Theme Option with flyout */}
+                  {/* Jira-style Theme Option with flyout (hidden if disabled for plan) */}
+                  {isColorThemeEnabled && (
                   <div
                     className="profile-theme-wrapper"
                     onMouseEnter={() => setIsThemeFlyoutOpen(true)}
@@ -951,6 +979,7 @@ const Layout = () => {
                       </div>
                     )}
                   </div>
+                  )}
 
                   <div className="dropdown-divider"></div>
 
