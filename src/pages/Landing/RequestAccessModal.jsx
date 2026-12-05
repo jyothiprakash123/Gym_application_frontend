@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import {
   X,
@@ -51,7 +52,16 @@ const PLAN_PRESETS = [
   }
 ];
 
-const RequestAccessModal = ({ isOpen, onClose, selectedPlan, isYearly = true }) => {
+const TRIAL_STORAGE_KEY = "flezora_trial_request_submitted";
+
+const RequestAccessModal = ({
+  isOpen,
+  onClose,
+  selectedPlan,
+  isYearly = true,
+  existingSubmission = null,
+  onRequestSubmitted = null,
+}) => {
   useEscapeKey(onClose, isOpen);
 
   // Form states
@@ -81,10 +91,16 @@ const RequestAccessModal = ({ isOpen, onClose, selectedPlan, isYearly = true }) 
       }
       setActiveInterval(isYearly ? "yearly" : "monthly");
       setError("");
-      setIsSuccess(false);
-      setSubmittedData(null);
+
+      if (existingSubmission) {
+        setSubmittedData(existingSubmission);
+        setIsSuccess(true);
+      } else {
+        setIsSuccess(false);
+        setSubmittedData(null);
+      }
     }
-  }, [isOpen, selectedPlan, isYearly]);
+  }, [isOpen, selectedPlan, isYearly, existingSubmission]);
 
   if (!isOpen) return null;
 
@@ -107,29 +123,34 @@ const RequestAccessModal = ({ isOpen, onClose, selectedPlan, isYearly = true }) 
     e.preventDefault();
     setError("");
 
+    const showValidationError = (msg) => {
+      setError(msg);
+      toast.error(msg);
+    };
+
     if (!formData.gymName.trim()) {
-      setError("Please enter your Gym or Fitness Center name.");
+      showValidationError("Please enter your Gym or Fitness Center name.");
       return;
     }
 
     if (!formData.fullName.trim()) {
-      setError("Please enter your contact / full name.");
+      showValidationError("Please enter your contact / full name.");
       return;
     }
 
     if (!formData.email.trim()) {
-      setError("Please enter a valid email address.");
+      showValidationError("Please enter a valid email address.");
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email.trim())) {
-      setError("Please enter a valid email address format.");
+      showValidationError("Please enter a valid email address format.");
       return;
     }
 
     if (!formData.phone.trim() || formData.phone.length < 10) {
-      setError("Please enter a valid 10 to 15 digit mobile phone number.");
+      showValidationError("Please enter a valid 10 to 15 digit mobile phone number.");
       return;
     }
 
@@ -157,17 +178,29 @@ const RequestAccessModal = ({ isOpen, onClose, selectedPlan, isYearly = true }) 
 
       const response = await api.post("/access-requests", payload);
 
-      setSubmittedData({
+      const savedSubmission = {
         ...payload,
         id: response.data?.data?.request?.id,
-      });
+        submittedAt: new Date().toISOString(),
+      };
+      try {
+        localStorage.setItem(TRIAL_STORAGE_KEY, JSON.stringify(savedSubmission));
+      } catch {
+        // Ignore storage quota errors
+      }
+      setSubmittedData(savedSubmission);
       setIsSuccess(true);
+      toast.success("Access request submitted successfully!");
+      if (typeof onRequestSubmitted === "function") {
+        onRequestSubmitted(savedSubmission);
+      }
     } catch (err) {
       console.error("Failed to submit plan access request:", err);
       const msg =
         err.response?.data?.message ||
         "Failed to submit access request. Please check your network and try again.";
       setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

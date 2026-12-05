@@ -29,6 +29,30 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [gstConfig, setGstConfig] = useState({
+    gstRate: 18,
+    gstType: "intra",
+    taxInclusive: true,
+  });
+
+  useEffect(() => {
+    if (!isOpen || !formData.gymId) return;
+    api
+      .get("/settings", { params: { gymId: formData.gymId } })
+      .then((res) => {
+        const rows = res.data?.data?.settings || [];
+        const gstRow = rows.find((r) => r.key === "gst_config");
+        if (gstRow?.value) {
+          const parsed = typeof gstRow.value === "string" ? JSON.parse(gstRow.value) : gstRow.value;
+          setGstConfig({
+            gstRate: parsed.defaultTaxRate !== undefined ? Number(parsed.defaultTaxRate) : 18,
+            gstType: parsed.defaultGstType === "inter" ? "inter" : "intra",
+            taxInclusive: parsed.taxInclusive !== undefined ? Boolean(parsed.taxInclusive) : true,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [isOpen, formData.gymId]);
 
   // Fetch gyms, branches, and members
   useEffect(() => {
@@ -188,6 +212,9 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         paymentMode: formData.paymentMode,
         paymentRef: formData.paymentRef.trim() || null,
         notes: formData.notes.trim() || null,
+        gstRate: Number(gstConfig.gstRate),
+        gstType: gstConfig.gstType,
+        taxInclusive: gstConfig.taxInclusive,
       });
 
       const createdPayment = response.data?.data?.payment;
@@ -332,6 +359,70 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                   </select>
                 </div>
               </div>
+
+              <div style={{ display: 'flex', gap: '15px' }}>
+                <div className="form-group" style={{ flex: 1 }}>
+                  <label>GST Slab (%)</label>
+                  <select
+                    value={String(gstConfig.gstRate)}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, gstRate: Number(e.target.value) }))}
+                    className="form-select"
+                  >
+                    <option value="18">18% GST</option>
+                    <option value="12">12% GST</option>
+                    <option value="5">5% GST</option>
+                    <option value="28">28% GST</option>
+                    <option value="0">0% (Exempt)</option>
+                  </select>
+                </div>
+                <div className="form-group" style={{ flex: 1 }}>
+                  <label>Supply Type</label>
+                  <select
+                    value={gstConfig.gstType}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, gstType: e.target.value }))}
+                    className="form-select"
+                  >
+                    <option value="intra">Intra-State (CGST + SGST)</option>
+                    <option value="inter">Inter-State (IGST)</option>
+                  </select>
+                </div>
+              </div>
+
+              {Number(formData.amount) > 0 && Number(gstConfig.gstRate) > 0 && (() => {
+                const rawAmt = Number(formData.amount) || 0;
+                const rate = Number(gstConfig.gstRate) || 0;
+                const taxable = gstConfig.taxInclusive
+                  ? Math.round((rawAmt / (1 + rate / 100)) * 100) / 100
+                  : Math.round(rawAmt * 100) / 100;
+                const totalTax = gstConfig.taxInclusive
+                  ? Math.round((rawAmt - taxable) * 100) / 100
+                  : Math.round(((rawAmt * rate) / 100) * 100) / 100;
+                const grandTotal = gstConfig.taxInclusive ? rawAmt : Math.round((taxable + totalTax) * 100) / 100;
+                return (
+                  <div
+                    className="form-group full-width"
+                    style={{
+                      background: "var(--bg-subtle, #f8fafc)",
+                      border: "1px solid var(--border-subtle, #e2e8f0)",
+                      borderRadius: "8px",
+                      padding: "10px 12px",
+                      fontSize: "12.5px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                    }}
+                  >
+                    <span>Taxable: <strong>₹{taxable.toFixed(2)}</strong></span>
+                    {gstConfig.gstType === "inter" ? (
+                      <span>IGST ({rate}%): <strong>₹{totalTax.toFixed(2)}</strong></span>
+                    ) : (
+                      <span>CGST+SGST ({rate / 2}%+{rate / 2}%): <strong>₹{totalTax.toFixed(2)}</strong></span>
+                    )}
+                    <span>Total: <strong>₹{grandTotal.toFixed(2)}</strong></span>
+                  </div>
+                );
+              })()}
 
               <div className="form-group full-width">
                 <label>Reference Number</label>

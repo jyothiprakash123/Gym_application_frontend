@@ -1,7 +1,8 @@
 import { useState, useContext, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "../../config/supportConfig";
 import "./Login.css";
 
 const Login = () => {
@@ -160,7 +161,17 @@ const Login = () => {
             </button>
           </form>
         </div>
-        <p className="help">Need help? <a href="#">Contact support</a></p>
+        <p className="help">
+          Gym member? <Link to="/member/login">Go to Member Portal</Link>
+        </p>
+        {(SUPPORT_EMAIL || SUPPORT_PHONE) && (
+          <p className="help">
+            Need help?{" "}
+            {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>}
+            {SUPPORT_EMAIL && SUPPORT_PHONE && " · "}
+            {SUPPORT_PHONE && <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a>}
+          </p>
+        )}
       </main>
     </div>
   );

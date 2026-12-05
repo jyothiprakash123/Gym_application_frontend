@@ -150,7 +150,10 @@
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
 }
 
 .flezora-modmgmt-table {
@@ -291,4 +294,25 @@
 
 .flezora-modmgmt-switch input:checked + .flezora-modmgmt-slider::before {
   transform: translateX(16px);
+}
+
+@media (max-width: 768px) {
+  .flezora-modmgmt-header {
+    position: static;
+    padding: 8px 0 12px;
+  }
+
+  .flezora-modmgmt-tabs {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .flezora-modmgmt-filters {
+    width: 100%;
+  }
+
+  .flezora-modmgmt-search {
+    width: 100%;
+    flex: 1;
+  }
 }

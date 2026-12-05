@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import './Settings.css';
 import ModuleManagement from '../ModuleManagement/ModuleManagement';
+import ConfirmationPopup from '../../components/ConfirmationPopup';
 import {
   PLAN_ORDER,
   PLAN_MODULE_GROUPS,
@@ -381,9 +382,73 @@ const Settings = () => {
     email_notifications: true
   });
 
+  // GST / Tax Configuration State
+  const [gstConfig, setGstConfig] = useState({
+    gstin: '',
+    defaultTaxRate: 18,
+    taxInclusive: true,
+    defaultGstType: 'intra',
+  });
+  const [savingGst, setSavingGst] = useState(false);
+
+  useEffect(() => {
+    const loadGstConfig = async () => {
+      try {
+        const targetGymId = selectedGym || user?.gym_id || '';
+        const res = await api.get('/settings', {
+          params: targetGymId ? { gymId: targetGymId } : {},
+        });
+        const rows = res.data?.data?.settings || [];
+        const gstRow = rows.find((r) => r.key === 'gst_config');
+        if (gstRow?.value) {
+          const parsed = typeof gstRow.value === 'string' ? JSON.parse(gstRow.value) : gstRow.value;
+          setGstConfig({
+            gstin: parsed.gstin || '',
+            defaultTaxRate: parsed.defaultTaxRate !== undefined ? Number(parsed.defaultTaxRate) : 18,
+            taxInclusive: parsed.taxInclusive !== undefined ? Boolean(parsed.taxInclusive) : true,
+            defaultGstType: parsed.defaultGstType === 'inter' ? 'inter' : 'intra',
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load GST settings:', err);
+      }
+    };
+    loadGstConfig();
+  }, [selectedGym, user?.gym_id]);
+
+  const handleSaveGstConfig = async () => {
+    const cleanGstin = (gstConfig.gstin || '').trim().toUpperCase();
+    const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    if (cleanGstin && !gstinRegex.test(cleanGstin)) {
+      showToast('error', 'Invalid GSTIN format (expected 15 characters, e.g. 33AABCF1234F1Z9).');
+      return;
+    }
+    try {
+      setSavingGst(true);
+      const payload = {
+        ...gstConfig,
+        gstin: cleanGstin,
+        defaultTaxRate: Number(gstConfig.defaultTaxRate),
+      };
+      await api.post('/settings', {
+        gymId: selectedGym || user?.gym_id || null,
+        key: 'gst_config',
+        value: payload,
+      });
+      setGstConfig(payload);
+      showToast('success', 'Tax configuration saved.');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to save tax configuration.');
+    } finally {
+      setSavingGst(false);
+    }
+  };
+
   // Keyboard shortcut listener for '/'
   useEffect(() => {
     const handleKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === '/' && document.activeElement !== searchInputRef.current) {
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -765,26 +830,33 @@ const Settings = () => {
     setViewMode('roles-list');
   };
 
+  const [roleToDelete, setRoleToDelete] = useState(null);
+  const [deletingRole, setDeletingRole] = useState(false);
+
   // Delete Role
-  const handleDeleteRole = async (role, e) => {
+  const handleDeleteRole = (role, e) => {
     e.stopPropagation();
     if (role.is_default) {
       showToast('error', 'This is a default system role and cannot be deleted.');
       return;
     }
+    setRoleToDelete(role);
+  };
 
-    if (!window.confirm(`Are you sure you want to delete role "${role.name}"?`)) {
-      return;
-    }
-
+  const confirmDeleteRole = async () => {
+    if (!roleToDelete) return;
+    setDeletingRole(true);
     try {
-      if (role.id) {
-        await api.delete(`/settings/roles/${role.id}`);
+      if (roleToDelete.id) {
+        await api.delete(`/settings/roles/${roleToDelete.id}`);
       }
       await loadRoles();
-      showToast('success', `Role "${role.name}" deleted.`);
+      showToast('success', `Role "${roleToDelete.name}" deleted.`);
+      setRoleToDelete(null);
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to delete role.');
+    } finally {
+      setDeletingRole(false);
     }
   };
 
@@ -2212,7 +2284,7 @@ const Settings = () => {
             <div className="settings-section-card">
               <h2 className="settings-card-title">Taxes &amp; Compliance</h2>
               <p className="settings-card-desc">
-                GST configuration, HSN/SAC codes, and tax rates applied on membership fees.
+                GSTIN configuration, CGST/SGST (intra-state) vs IGST (inter-state), and tax rates applied on membership fees.
               </p>
               <div className="settings-fields-grid">
                 <div className="form-field-row">
@@ -2220,24 +2292,55 @@ const Settings = () => {
                   <input
                     type="text"
                     className="form-text-input"
-                    defaultValue="33AABCF1234F1Z9"
+                    maxLength={15}
+                    placeholder="e.g. 33AABCF1234F1Z9"
+                    value={gstConfig.gstin}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, gstin: e.target.value.toUpperCase() }))}
                   />
                 </div>
                 <div className="form-field-row">
                   <label className="form-field-label">Default Tax Slab</label>
-                  <select className="form-select-input" defaultValue="18">
+                  <select
+                    className="form-select-input"
+                    value={String(gstConfig.defaultTaxRate)}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, defaultTaxRate: Number(e.target.value) }))}
+                  >
                     <option value="18">GST 18% (Standard Fitness Services)</option>
                     <option value="12">GST 12% (Nutritional supplements)</option>
                     <option value="5">GST 5% (Basic Training)</option>
+                    <option value="28">GST 28% (Luxury / Premium)</option>
                     <option value="0">Exempt (0%)</option>
+                  </select>
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Default Supply Type</label>
+                  <select
+                    className="form-select-input"
+                    value={gstConfig.defaultGstType}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, defaultGstType: e.target.value }))}
+                  >
+                    <option value="intra">Intra-State (CGST + SGST)</option>
+                    <option value="inter">Inter-State (IGST)</option>
+                  </select>
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Pricing Mode</label>
+                  <select
+                    className="form-select-input"
+                    value={gstConfig.taxInclusive ? 'inclusive' : 'exclusive'}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, taxInclusive: e.target.value === 'inclusive' }))}
+                  >
+                    <option value="inclusive">Tax Inclusive (GST included in plan price)</option>
+                    <option value="exclusive">Tax Exclusive (GST added on top of amount)</option>
                   </select>
                 </div>
                 <button
                   type="button"
                   className="btn-proceed"
-                  onClick={() => showToast('success', 'Tax configuration updated.')}
+                  disabled={savingGst}
+                  onClick={handleSaveGstConfig}
                 >
-                  Save Tax Settings
+                  {savingGst ? 'Saving...' : 'Save Tax Settings'}
                 </button>
               </div>
             </div>
@@ -2369,6 +2472,17 @@ const Settings = () => {
           </div>
         </div>
       )}
+
+      <ConfirmationPopup
+        isOpen={Boolean(roleToDelete)}
+        title="Delete Role"
+        message={`Are you sure you want to delete role "${roleToDelete?.name}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+        isLoading={deletingRole}
+        onConfirm={confirmDeleteRole}
+        onClose={() => !deletingRole && setRoleToDelete(null)}
+      />
     </div>
   );
 };

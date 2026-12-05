@@ -26,6 +26,7 @@ import {
   HelpCircle
 } from "lucide-react";
 import RequestAccessModal from "./RequestAccessModal";
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "../../config/supportConfig";
 import "./LandingPage.css";
 
 const LandingPage = () => {
@@ -38,8 +39,17 @@ const LandingPage = () => {
   // Request Access Modal State
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const [modalSelectedPlan, setModalSelectedPlan] = useState(null);
+  const [submittedTrial, setSubmittedTrial] = useState(() => {
+    try {
+      const raw = localStorage.getItem("flezora_trial_request_submitted");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const handleOpenRequestModal = (plan = null) => {
+    if (submittedTrial) return;
     setModalSelectedPlan(plan);
     setIsRequestModalOpen(true);
   };
@@ -310,9 +320,12 @@ const LandingPage = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenRequestModal(plans[1])}
+                  disabled={Boolean(submittedTrial)}
+                  title={submittedTrial ? "Your trial request has already been submitted" : undefined}
                   className="btn-trial"
+                  style={submittedTrial ? { opacity: 0.7, cursor: "not-allowed" } : undefined}
                 >
-                  Start Free Trial
+                  {submittedTrial ? "Trial Requested ✓" : "Start Free Trial"}
                 </button>
               </>
             )}
@@ -453,9 +466,12 @@ const LandingPage = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenRequestModal(p)}
+                  disabled={Boolean(submittedTrial)}
+                  title={submittedTrial ? "Your trial request has already been submitted" : undefined}
                   className="plan-cta-btn"
+                  style={submittedTrial ? { opacity: 0.7, cursor: "not-allowed" } : undefined}
                 >
-                  {p.ctaText}
+                  {submittedTrial ? "Trial Requested ✓" : p.ctaText}
                 </button>
 
                 <span
@@ -798,9 +814,20 @@ const LandingPage = () => {
             No credit card required.
           </p>
           <div className="bottom-cta-buttons">
-            <Link to="/login" className="btn-trial" style={{ padding: "14px 28px", fontSize: "15px" }}>
-              Start 14-Day Free Trial
-            </Link>
+            <button
+              type="button"
+              onClick={() => handleOpenRequestModal(plans[1])}
+              disabled={Boolean(submittedTrial)}
+              title={submittedTrial ? "Your trial request has already been submitted" : undefined}
+              className="btn-trial"
+              style={{
+                padding: "14px 28px",
+                fontSize: "15px",
+                ...(submittedTrial ? { opacity: 0.7, cursor: "not-allowed" } : {}),
+              }}
+            >
+              {submittedTrial ? "Trial Requested ✓" : "Start 14-Day Free Trial"}
+            </button>
             <Link to="/login" className="btn-cta-secondary">
               Schedule Live Demo
             </Link>
@@ -823,6 +850,26 @@ const LandingPage = () => {
             <p style={{ color: "#94a3b8", lineHeight: 1.6, maxWidth: "300px" }}>
               The comprehensive gym management platform built for modern fitness chains, independent clubs, and health studios across India.
             </p>
+            {(SUPPORT_EMAIL || SUPPORT_PHONE) && (
+              <div style={{ marginTop: "14px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#cbd5e1" }}>
+                {SUPPORT_EMAIL && (
+                  <span>
+                    Support Email:{" "}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#60a5fa", textDecoration: "none" }}>
+                      {SUPPORT_EMAIL}
+                    </a>
+                  </span>
+                )}
+                {SUPPORT_PHONE && (
+                  <span>
+                    Support Mobile:{" "}
+                    <a href={SUPPORT_PHONE_HREF} style={{ color: "#60a5fa", textDecoration: "none" }}>
+                      {SUPPORT_PHONE}
+                    </a>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div>
@@ -888,6 +935,8 @@ const LandingPage = () => {
         onClose={() => setIsRequestModalOpen(false)}
         selectedPlan={modalSelectedPlan}
         isYearly={isYearly}
+        existingSubmission={submittedTrial}
+        onRequestSubmitted={(data) => setSubmittedTrial(data)}
       />
     </div>
   );

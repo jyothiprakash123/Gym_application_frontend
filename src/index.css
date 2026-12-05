@@ -674,9 +674,27 @@ p {
 
 /* Global Mobile Responsive Safeguards */
 .table-wrapper {
-  overflow-x: auto !important;
-  -webkit-overflow-scrolling: touch !important;
+  width: 100%;
   max-width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+.table-wrapper::-webkit-scrollbar {
+  height: 7px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.7);
+  border-radius: 4px;
 }
 
 @media (max-width: 768px) {
@@ -689,8 +707,54 @@ p {
   .plans-page,
   .payments-page,
   .notifications-page,
-  .achievements-page {
+  .achievements-page,
+  .messages-page,
+  .access-requests-page,
+  .billing-plans-page {
     padding: 12px 10px !important;
+    max-width: 100% !important;
+    overflow-x: clip;
+  }
+
+  .page-header,
+  .header-section {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .toolbar {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .toolbar .search-bar {
+    flex: 1 1 180px !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .table-footer {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .pagination-controls,
+  .pagination {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+  }
+
+  .modal-content,
+  .modal-container,
+  .modal-box,
+  .zoho-modal,
+  .create-modal {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 92vh !important;
+    overflow-y: auto !important;
   }
 
   /* DAY 11 PROMPT 3: Buttons at least 40px tall for touch */

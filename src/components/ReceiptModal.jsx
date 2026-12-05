@@ -236,6 +236,7 @@ const ReceiptModal = ({
                         </span>
                       )}
                       {invoice.gym_email && <span>Email: {invoice.gym_email}</span>}
+                      {invoice.gstin && <span>GSTIN: {invoice.gstin}</span>}
                     </div>
                   </div>
                 </div>
@@ -360,12 +361,30 @@ const ReceiptModal = ({
 
                 <div className="receipt-totals-box">
                   <div className="total-row subtotal">
-                    <span>Subtotal:</span>
-                    <span>{formatCurrency(invoice.amount)}</span>
+                    <span>{Number(invoice.total_tax) > 0 ? "Taxable Amount:" : "Subtotal:"}</span>
+                    <span>{formatCurrency(invoice.taxable_amount ?? invoice.subtotal ?? invoice.amount)}</span>
                   </div>
+                  {Number(invoice.total_tax) > 0 && invoice.gst_type === "inter" && (
+                    <div className="total-row subtotal">
+                      <span>IGST ({Number(invoice.gst_rate || 0)}%):</span>
+                      <span>{formatCurrency(invoice.igst_amount)}</span>
+                    </div>
+                  )}
+                  {Number(invoice.total_tax) > 0 && invoice.gst_type !== "inter" && (
+                    <>
+                      <div className="total-row subtotal">
+                        <span>CGST ({Number(invoice.gst_rate || 0) / 2}%):</span>
+                        <span>{formatCurrency(invoice.cgst_amount)}</span>
+                      </div>
+                      <div className="total-row subtotal">
+                        <span>SGST ({Number(invoice.gst_rate || 0) / 2}%):</span>
+                        <span>{formatCurrency(invoice.sgst_amount)}</span>
+                      </div>
+                    </>
+                  )}
                   <div className="total-row grand-total">
                     <span>Amount Paid:</span>
-                    <span className="grand-val">{formatCurrency(invoice.amount)}</span>
+                    <span className="grand-val">{formatCurrency(invoice.total ?? invoice.amount)}</span>
                   </div>
                 </div>
               </div>
