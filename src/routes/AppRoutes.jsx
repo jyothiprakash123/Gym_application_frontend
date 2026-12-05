@@ -26,7 +26,10 @@ import Expenses from "../pages/Expenses/Expenses";
 import BillingPlans from "../pages/BillingPlans/BillingPlans";
 import Messages from "../pages/Messages/Messages";
 import AccessRequests from "../pages/AccessRequests/AccessRequests";
+import ModuleManagement from "../pages/ModuleManagement/ModuleManagement";
 import NoPermission from "../pages/NoPermission/NoPermission";
+import MemberPortalLogin from "../pages/MemberPortal/MemberPortalLogin";
+import MemberPortal from "../pages/MemberPortal/MemberPortal";
 
 const ProtectedRoute = ({ children }) => {
   const { user, isLoading } = useContext(AuthContext);
@@ -124,6 +127,8 @@ const AppRoutes = () => {
               {/* Public Routes */}
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/index" element={<LandingPage />} />
+              <Route path="/member/login" element={<MemberPortalLogin />} />
+              <Route path="/member/portal" element={<MemberPortal />} />
 
               {/* Guest-only Auth Route (Redirects to /dashboard if already logged in) */}
               <Route
@@ -189,7 +194,7 @@ const AppRoutes = () => {
                 <Route
                   path="/staff"
                   element={
-                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin"]} permissionKey="staff:view">
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "accountant"]} permissionKey="staff:view">
                       <Staff />
                     </RouteGuard>
                   }
@@ -215,7 +220,7 @@ const AppRoutes = () => {
                 <Route
                   path="/membership-plans"
                   element={
-                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin"]} permissionKey="plans:view">
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]} permissionKey="plans:view">
                       <Plans />
                     </RouteGuard>
                   }
@@ -231,7 +236,7 @@ const AppRoutes = () => {
                 <Route
                   path="/expenses"
                   element={
-                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "accountant"]}>
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "accountant"]} permissionKey="expenses:view">
                       <Expenses />
                     </RouteGuard>
                   }
@@ -275,6 +280,14 @@ const AppRoutes = () => {
                   element={
                     <RouteGuard requiredRoles={["system-admin"]}>
                       <AccessRequests />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/module-management"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin"]}>
+                      <ModuleManagement />
                     </RouteGuard>
                   }
                 />

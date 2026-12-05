@@ -5,6 +5,7 @@ import api from "../../api/axios";
 import { Pencil, Trash2, Ban, MessageSquareText, Copy } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
+import { usePermissions } from "../../context/PermissionContext";
 import "../Members/Members.css"; // Reuse members design
 import "./Leads.css";
 import CreateLead from "./CreateLead";
@@ -212,6 +213,10 @@ const Leads = () => {
   };
 
   const userRole = user?.role?.name || "";
+  const { hasPermission } = usePermissions();
+  const canCreateLead = hasPermission("leads:add");
+  const canEditLead = hasPermission("leads:edit");
+  const canDeleteLead = hasPermission("leads:delete");
 
   return (
     <div className="members-page">
@@ -223,12 +228,14 @@ const Leads = () => {
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
           <WorkflowHelpButton
             moduleKey="leads"
-            ctaText="Add Lead"
-            onCtaClick={() => setIsCreateModalOpen(true)}
+            ctaText={canCreateLead ? "Add Lead" : undefined}
+            onCtaClick={canCreateLead ? () => setIsCreateModalOpen(true) : undefined}
           />
-          <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-            <i className="fa-solid fa-plus"></i> Add lead
-          </button>
+          {canCreateLead && (
+            <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
+              <i className="fa-solid fa-plus"></i> Add lead
+            </button>
+          )}
         </div>
       </div>
 
@@ -399,39 +406,51 @@ const Leads = () => {
                             >
                               Notes & Timeline
                             </ActionMenuItem>
-                            <ActionMenuDivider />
-                            <ActionMenuItem
-                              icon={Copy}
-                              onClick={() => {
-                                setDuplicateData(lead);
-                                setIsCreateModalOpen(true);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Duplicate
-                            </ActionMenuItem>
-                            <ActionMenuDivider />
-                            <ActionMenuItem
-                              icon={Pencil}
-                              onClick={() => {
-                                setSelectedLead(lead);
-                                setIsEditModalOpen(true);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Edit
-                            </ActionMenuItem>
-                            <ActionMenuDivider />
-                            <ActionMenuItem
-                              icon={Trash2}
-                              danger
-                              onClick={() => {
-                                handleDeleteClick(lead.id);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Delete
-                            </ActionMenuItem>
+                            {canCreateLead && (
+                              <>
+                                <ActionMenuDivider />
+                                <ActionMenuItem
+                                  icon={Copy}
+                                  onClick={() => {
+                                    setDuplicateData(lead);
+                                    setIsCreateModalOpen(true);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Duplicate
+                                </ActionMenuItem>
+                              </>
+                            )}
+                            {canEditLead && (
+                              <>
+                                <ActionMenuDivider />
+                                <ActionMenuItem
+                                  icon={Pencil}
+                                  onClick={() => {
+                                    setSelectedLead(lead);
+                                    setIsEditModalOpen(true);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Edit
+                                </ActionMenuItem>
+                              </>
+                            )}
+                            {canDeleteLead && (
+                              <>
+                                <ActionMenuDivider />
+                                <ActionMenuItem
+                                  icon={Trash2}
+                                  danger
+                                  onClick={() => {
+                                    handleDeleteClick(lead.id);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Delete
+                                </ActionMenuItem>
+                              </>
+                            )}
                           </ActionMenu>
                         </td>
                       </tr>

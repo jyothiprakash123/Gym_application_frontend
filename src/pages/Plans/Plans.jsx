@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
+import { usePermissions } from "../../context/PermissionContext";
 import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter, Copy } from "lucide-react";
 import "../Members/Members.css";
 
@@ -22,6 +23,11 @@ const Plans = () => {
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
   const { selectedGym, selectedBranch } = useContext(AppContext);
+  const { hasPermission } = usePermissions();
+  const canCreatePlan = hasPermission("plans:create");
+  const canEditPlan = hasPermission("plans:edit");
+  const canDeletePlan = hasPermission("plans:delete");
+  const hasAnyPlanAction = canCreatePlan || canEditPlan || canDeletePlan;
 
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -253,10 +259,10 @@ const Plans = () => {
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
           <WorkflowHelpButton
             moduleKey="plans"
-            ctaText={userRole !== "front-desk" ? "Create Plan" : undefined}
-            onCtaClick={userRole !== "front-desk" ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+            ctaText={canCreatePlan ? "Create Plan" : undefined}
+            onCtaClick={canCreatePlan ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
           />
-          {userRole !== "front-desk" && (
+          {canCreatePlan && (
             <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
               <i className="fa-solid fa-plus"></i> Create plan
             </button>
@@ -321,8 +327,8 @@ const Plans = () => {
             icon="fa-folder-open" 
             title="No data found"
             message="Create your first membership plan to get started."
-            buttonText={userRole !== "front-desk" ? "Create Plan" : undefined}
-            onButtonClick={userRole !== "front-desk" ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+            buttonText={canCreatePlan ? "Create Plan" : undefined}
+            onButtonClick={canCreatePlan ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
             searchQuery={search}
             moduleKey="plans"
             hasActiveFilters={Boolean(createdDateFilter)}
@@ -345,7 +351,7 @@ const Plans = () => {
                     <SortableHeader label="Status" sortKey="is_active" />
                     <SortableHeader label="Created At" sortKey="created_at" />
                     <th>Created By</th>
-                    {userRole !== "front-desk" && <th>Actions</th>}
+                    {hasAnyPlanAction && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -359,7 +365,7 @@ const Plans = () => {
                             <div className="av av-amber">
                               <CreditCard size={15} />
                             </div>
-                            {userRole !== "front-desk" ? (
+                            {canEditPlan ? (
                               <button
                                 className="m-name"
                                 onClick={() => setEditPlanId(plan.id)}
@@ -400,7 +406,7 @@ const Plans = () => {
                         <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
                           {plan.created_by_name || "—"}
                         </td>
-                        {userRole !== "front-desk" && (
+                        {hasAnyPlanAction && (
                           <td>
                             <ActionMenu
                               isOpen={activeDropdownId === plan.id}
@@ -412,20 +418,22 @@ const Plans = () => {
                               onClose={() => setActiveDropdownId(null)}
                               rowIndex={index}
                               rowCount={plans.length}
-                              onEdit={() => setEditPlanId(plan.id)}
+                              onEdit={canEditPlan ? () => setEditPlanId(plan.id) : undefined}
                             >
-                              <ActionMenuItem
-                                icon={Copy}
-                                onClick={() => {
-                                  setDuplicateData(plan);
-                                  setIsCreateOpen(true);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                Duplicate
-                              </ActionMenuItem>
+                              {canCreatePlan && (
+                                <ActionMenuItem
+                                  icon={Copy}
+                                  onClick={() => {
+                                    setDuplicateData(plan);
+                                    setIsCreateOpen(true);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Duplicate
+                                </ActionMenuItem>
+                              )}
 
-                              {plan.is_active && (
+                              {canDeletePlan && plan.is_active && (
                                 <ActionMenuItem
                                   icon={Ban}
                                   onClick={() => {
@@ -437,18 +445,21 @@ const Plans = () => {
                                 </ActionMenuItem>
                               )}
 
-                              <ActionMenuDivider />
-
-                              <ActionMenuItem
-                                icon={Trash2}
-                                danger
-                                onClick={() => {
-                                  handleHardDelete(plan.id);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                Delete
-                              </ActionMenuItem>
+                              {canDeletePlan && (
+                                <>
+                                  <ActionMenuDivider />
+                                  <ActionMenuItem
+                                    icon={Trash2}
+                                    danger
+                                    onClick={() => {
+                                      handleHardDelete(plan.id);
+                                      setActiveDropdownId(null);
+                                    }}
+                                  >
+                                    Delete
+                                  </ActionMenuItem>
+                                </>
+                              )}
                             </ActionMenu>
                           </td>
                         )}

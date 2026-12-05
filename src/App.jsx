@@ -6,6 +6,7 @@ function App() {
     <>
       <Toaster
         position="top-right"
+        containerStyle={{ zIndex: 100000 }}
         toastOptions={{
           className: "fitzone-toast",
           style: {

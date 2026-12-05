@@ -10,6 +10,7 @@ import { AppContext } from "../context/AppContext";
 import { usePermissions } from "../context/PermissionContext";
 import defaultSidebarConfig from "../config/sidebar.json";
 import placeholderItems from "../config/placeholderItems.json";
+import { PATH_TO_PLAN_MODULE } from "../config/modulesConfig";
 import useEscapeKey from "../hooks/useEscapeKey";
 import "./Layout.css";
 
@@ -18,7 +19,7 @@ const Layout = () => {
   const location = useLocation();
 
   const { user, logout, setUser } = useContext(AuthContext);
-  const { isModuleEnabled, hasPermission } = usePermissions();
+  const { isModuleEnabled, hasPermission, planPermissions, planSidebarVisibility, planFeatureControls } = usePermissions();
   const {
     selectedGym,
     setSelectedGym,
@@ -282,6 +283,19 @@ const Layout = () => {
   const userRoleName = String(rawRole).toLowerCase().trim().replace(/[\s_]+/g, "-");
   const isSystemAdmin = userRoleName === "system-admin";
 
+  const isQuickNavEnabled =
+    masterConfigs?.quick_navigation !== false &&
+    (isSystemAdmin || planFeatureControls?.quick_navigation !== false);
+  const isColorThemeEnabled =
+    masterConfigs?.dark_theme !== false &&
+    (isSystemAdmin || planFeatureControls?.color_theme !== false);
+
+  useEffect(() => {
+    if (!isColorThemeEnabled && theme !== "light") {
+      setTheme("light");
+    }
+  }, [isColorThemeEnabled, theme, setTheme]);
+
   const filteredSidebar = sidebarConfig.reduce((acc, rawItem) => {
     let item = { ...rawItem };
 
@@ -324,11 +338,24 @@ const Layout = () => {
 
       const itemLevel = planLevels[item.plan] || 1;
       const isPlanFilterActive = masterConfigs?.plan_sidebar_visibility !== false;
+      const planModKey = item.path ? PATH_TO_PLAN_MODULE[item.path] : null;
+      const hasExplicitPlanPerm =
+        planPermissions && planModKey && planPermissions[planModKey] !== undefined;
 
       // 1. Plan-Based Sidebar Visibility:
-      // When enabled: only modules with itemLevel <= subscription_type (or system-admin) are shown.
-      // When disabled: plan restrictions are bypassed and all modules are shown!
-      if (!isPlanFilterActive || isSystemAdmin || itemLevel <= subscription_type) {
+      // Prefer saved billing_plans.features.permissions; fall back to planLevels tier.
+      const allowedByPlan = !isPlanFilterActive || isSystemAdmin
+        ? true
+        : hasExplicitPlanPerm
+          ? Boolean(planPermissions[planModKey])
+          : itemLevel <= subscription_type;
+
+      const visibleInSidebar =
+        isSystemAdmin || !planSidebarVisibility || !planModKey || planSidebarVisibility[planModKey] === undefined
+          ? true
+          : Boolean(planSidebarVisibility[planModKey]);
+
+      if (allowedByPlan && visibleInSidebar) {
         acc.push(item);
       }
     }
@@ -380,15 +407,33 @@ const Layout = () => {
       )}
 
       {/* SIDEBAR */}
+      {(() => {
+        const activeGym =
+          gyms.find((g) => g.id === selectedGym) ||
+          (user?.role_name !== "system-admin" && gyms.length === 1 ? gyms[0] : null);
+        const brandName = activeGym?.name || user?.gym_name || "Flezora";
+        const brandLogoUrl =
+          activeGym?.logo_url || user?.gym_logo_url || "/flezora-mark.svg?v=2";
+
+        return (
+          <>
       <div className={`sidebar-wrapper ${sidebarOpen ? "open" : "collapsed"}`}>
         <aside className={`sidebar ${sidebarOpen ? "open" : "collapsed"}`}>
           <div className="logo-header">
             <div className="logo" onClick={() => !sidebarOpen && toggleSidebar()}>
               <div className="logo-icon" style={{ background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <img src="/flezora-mark.svg?v=2" alt="Flezora" style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'contain', boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }} />
+                <img
+                  src={brandLogoUrl}
+                  alt={brandName}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/flezora-mark.svg?v=2";
+                  }}
+                  style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'contain', boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }}
+                />
               </div>
               <div className="logo-info">
-                <div className="logo-text" style={{ fontWeight: 700, fontSize: '15px', letterSpacing: '0.4px' }}>Flezora</div>
+                <div className="logo-text" style={{ fontWeight: 700, fontSize: '15px', letterSpacing: '0.4px' }}>{brandName}</div>
                 <div className="logo-badge">{planNames[subscription_type]}</div>
               </div>
             </div>
@@ -501,7 +546,7 @@ const Layout = () => {
             </button>
 
             <div className="breadcrumb">
-              <span className="breadcrumb-prefix">Flezora &nbsp;›&nbsp; </span>
+              <span className="breadcrumb-prefix">{brandName} &nbsp;›&nbsp; </span>
               <span className="breadcrumb-current">{location.pathname === "/dashboard" ? "Dashboard" : location.pathname.split('/')[1].charAt(0).toUpperCase() + location.pathname.split('/')[1].slice(1).replace('-', ' ')}</span>
             </div>
           </div>
@@ -731,7 +776,7 @@ const Layout = () => {
           </div>
 
           <div className="topbar-right">
-            {masterConfigs?.quick_navigation !== false && (
+            {isQuickNavEnabled && (
               <button className="icon-btn" title="Quick Navigation" onClick={() => setIsQuickAddModalOpen(true)}>
                 <i className="fa-solid fa-plus"></i>
               </button>
@@ -851,7 +896,8 @@ const Layout = () => {
                     <span>Edit Profile</span>
                   </button>
 
-                  {/* Jira-style Theme Option with flyout */}
+                  {/* Jira-style Theme Option with flyout (hidden if disabled for plan) */}
+                  {isColorThemeEnabled && (
                   <div
                     className="profile-theme-wrapper"
                     onMouseEnter={() => setIsThemeFlyoutOpen(true)}
@@ -951,6 +997,7 @@ const Layout = () => {
                       </div>
                     )}
                   </div>
+                  )}
 
                   <div className="dropdown-divider"></div>
 
@@ -1176,6 +1223,9 @@ const Layout = () => {
           </div>
         </div>
       )}
+          </>
+        );
+      })()}
     </div>
   );
 };

@@ -29,9 +29,21 @@ import {
   Moon,
   ShieldAlert,
   Layers,
-  Sparkles
+  Sparkles,
+  Eye
 } from 'lucide-react';
 import './Settings.css';
+import ModuleManagement from '../ModuleManagement/ModuleManagement';
+import ConfirmationPopup from '../../components/ConfirmationPopup';
+import {
+  PLAN_ORDER,
+  PLAN_MODULE_GROUPS,
+  PLAN_MODULES,
+  PLAN_OPERATIONAL_CONTROLS,
+  PLAN_UI_PREFERENCES,
+  PLAN_FEATURE_CONTROLS,
+  DEFAULT_PLAN_META,
+} from '../../config/modulesConfig';
 
 // Matrix Permissions Schema exactly as Screenshot 2
 const PERMISSION_SECTIONS = [
@@ -141,7 +153,57 @@ const PERMISSION_SECTIONS = [
   }
 ];
 
-// Helper to construct initial matrix state for a role
+// Helper to parse plan details from billing_plans row + central defaults
+const parsePlanDetails = (plan) => {
+  const meta = DEFAULT_PLAN_META[plan.name] || DEFAULT_PLAN_META.Starter;
+  let rawFeatures = plan.features;
+  if (typeof rawFeatures === "string") {
+    try {
+      rawFeatures = JSON.parse(rawFeatures);
+    } catch {
+      rawFeatures = null;
+    }
+  }
+
+  let featureList = meta.features;
+  if (Array.isArray(rawFeatures) && rawFeatures.length > 0) {
+    featureList = rawFeatures;
+  } else if (rawFeatures && Array.isArray(rawFeatures.items) && rawFeatures.items.length > 0) {
+    featureList = rawFeatures.items;
+  }
+
+  const description =
+    (rawFeatures && typeof rawFeatures === "object" && !Array.isArray(rawFeatures) && rawFeatures.description) ||
+    plan.description ||
+    meta.description;
+
+  const savedPerms =
+    rawFeatures && typeof rawFeatures === "object" && !Array.isArray(rawFeatures) && rawFeatures.permissions
+      ? rawFeatures.permissions
+      : null;
+
+  const permissions = {};
+  PLAN_MODULES.forEach((m) => {
+    permissions[m.key] = savedPerms
+      ? Boolean(savedPerms[m.key])
+      : meta.defaultModules.includes(m.key);
+  });
+
+  const savedControls =
+    rawFeatures && typeof rawFeatures === "object" && !Array.isArray(rawFeatures) && rawFeatures.featureControls
+      ? rawFeatures.featureControls
+      : null;
+
+  const featureControls = {};
+  PLAN_FEATURE_CONTROLS.forEach((c) => {
+    featureControls[c.key] = savedControls && savedControls[c.key] !== undefined
+      ? Boolean(savedControls[c.key])
+      : Boolean(meta.defaultControls?.[c.key]);
+  });
+
+  return { description, featureList, permissions, featureControls, rawFeatures };
+};
+
 const buildRolePermissions = (roleName) => {
   const isAllAccess = ['admin', 'Admin', 'super-admin', 'system-admin'].includes(roleName);
   const matrix = {};
@@ -194,19 +256,19 @@ const Settings = () => {
   const searchInputRef = useRef(null);
 
   const { user } = useContext(AuthContext);
-  const { 
-    selectedGym, 
-    masterConfigs, 
-    updateMasterConfigs, 
+  const {
+    selectedGym,
+    masterConfigs,
+    updateMasterConfigs,
     refreshMasterConfigs,
     theme,
     setTheme
   } = useContext(AppContext) || {};
 
   // Check if current user is System Admin
-  const isSystemAdmin = 
-    user?.role?.name === 'system-admin' || 
-    user?.role_name === 'system-admin' || 
+  const isSystemAdmin =
+    user?.role?.name === 'system-admin' ||
+    user?.role_name === 'system-admin' ||
     user?.role === 'system-admin';
 
   // Sidebar navigation state
@@ -234,6 +296,15 @@ const Settings = () => {
 
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Plan Access Controls State (System Admin)
+  const [billingPlans, setBillingPlans] = useState([]);
+  const [isLoadingPlans, setIsLoadingPlans] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [planPermissions, setPlanPermissions] = useState({});
+  const [planFeatureControls, setPlanFeatureControls] = useState({});
+  const [globalActiveModules, setGlobalActiveModules] = useState({});
+  const [isSavingPlanPerms, setIsSavingPlanPerms] = useState(false);
 
   // Masters System Configurations State (Controlled strictly by System Admin)
   const [localMastersForm, setLocalMastersForm] = useState({
@@ -292,6 +363,8 @@ const Settings = () => {
   // Users Management State (when 'users' tab is clicked)
   const [usersList, setUsersList] = useState([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [usersPage, setUsersPage] = useState(1);
+  const [usersLimit, setUsersLimit] = useState(10);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
   const [userModalForm, setUserModalForm] = useState({
     full_name: '',
@@ -309,9 +382,73 @@ const Settings = () => {
     email_notifications: true
   });
 
+  // GST / Tax Configuration State
+  const [gstConfig, setGstConfig] = useState({
+    gstin: '',
+    defaultTaxRate: 18,
+    taxInclusive: true,
+    defaultGstType: 'intra',
+  });
+  const [savingGst, setSavingGst] = useState(false);
+
+  useEffect(() => {
+    const loadGstConfig = async () => {
+      try {
+        const targetGymId = selectedGym || user?.gym_id || '';
+        const res = await api.get('/settings', {
+          params: targetGymId ? { gymId: targetGymId } : {},
+        });
+        const rows = res.data?.data?.settings || [];
+        const gstRow = rows.find((r) => r.key === 'gst_config');
+        if (gstRow?.value) {
+          const parsed = typeof gstRow.value === 'string' ? JSON.parse(gstRow.value) : gstRow.value;
+          setGstConfig({
+            gstin: parsed.gstin || '',
+            defaultTaxRate: parsed.defaultTaxRate !== undefined ? Number(parsed.defaultTaxRate) : 18,
+            taxInclusive: parsed.taxInclusive !== undefined ? Boolean(parsed.taxInclusive) : true,
+            defaultGstType: parsed.defaultGstType === 'inter' ? 'inter' : 'intra',
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load GST settings:', err);
+      }
+    };
+    loadGstConfig();
+  }, [selectedGym, user?.gym_id]);
+
+  const handleSaveGstConfig = async () => {
+    const cleanGstin = (gstConfig.gstin || '').trim().toUpperCase();
+    const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+    if (cleanGstin && !gstinRegex.test(cleanGstin)) {
+      showToast('error', 'Invalid GSTIN format (expected 15 characters, e.g. 33AABCF1234F1Z9).');
+      return;
+    }
+    try {
+      setSavingGst(true);
+      const payload = {
+        ...gstConfig,
+        gstin: cleanGstin,
+        defaultTaxRate: Number(gstConfig.defaultTaxRate),
+      };
+      await api.post('/settings', {
+        gymId: selectedGym || user?.gym_id || null,
+        key: 'gst_config',
+        value: payload,
+      });
+      setGstConfig(payload);
+      showToast('success', 'Tax configuration saved.');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to save tax configuration.');
+    } finally {
+      setSavingGst(false);
+    }
+  };
+
   // Keyboard shortcut listener for '/'
   useEffect(() => {
     const handleKeyDown = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === '/' && document.activeElement !== searchInputRef.current) {
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -336,8 +473,18 @@ const Settings = () => {
       if (isSystemAdmin) {
         setActiveSection('masters');
         setViewMode('masters-config');
+        setSelectedPlan(null);
       } else {
         showToast('error', 'Access restricted: Only System Admin can view Masters configurations.');
+        setActiveSection('roles');
+        setViewMode('roles-list');
+      }
+    } else if (tab === 'module-management') {
+      if (isSystemAdmin) {
+        setActiveSection('module-management');
+        setViewMode('module-management');
+      } else {
+        showToast('error', 'Access restricted: Only System Admin can manage modules.');
         setActiveSection('roles');
         setViewMode('roles-list');
       }
@@ -354,6 +501,98 @@ const Settings = () => {
   }, [searchParams, isSystemAdmin]);
 
   // Handle Save Master Configurations (System Admin)
+  const loadBillingPlans = async () => {
+    try {
+      setIsLoadingPlans(true);
+      const [plansRes, modsRes] = await Promise.all([
+        api.get('/billing-plans', { params: { limit: 20 } }),
+        api.get('/settings/modules'),
+      ]);
+      const fetched = plansRes.data?.data?.billingPlans || [];
+      const ordered = PLAN_ORDER.map((planName) => {
+        const match = fetched.find(
+          (p) => String(p.name || '').toLowerCase() === planName.toLowerCase()
+        );
+        return match || { id: null, name: planName, is_active: true, features: null };
+      });
+      setBillingPlans(ordered);
+
+      const globalMods = modsRes.data?.data?.modules || [];
+      const activeMap = {};
+      globalMods.forEach((m) => {
+        activeMap[m.id] = m.global_enabled !== undefined ? Boolean(m.global_enabled) : m.is_enabled !== false;
+      });
+      setGlobalActiveModules(activeMap);
+    } catch (err) {
+      console.warn('Could not fetch billing plans', err);
+      setBillingPlans(
+        PLAN_ORDER.map((planName) => ({ id: null, name: planName, is_active: true, features: null }))
+      );
+    } finally {
+      setIsLoadingPlans(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeSection === 'masters' && isSystemAdmin) {
+      loadBillingPlans();
+    }
+  }, [activeSection, isSystemAdmin]);
+
+  const handleOpenPlanDetails = (plan) => {
+    const parsed = parsePlanDetails(plan);
+    setSelectedPlan({ ...plan, ...parsed });
+    setPlanPermissions(parsed.permissions);
+    setPlanFeatureControls(parsed.featureControls);
+  };
+
+  const hasPlanChanges = useMemo(() => {
+    if (!selectedPlan) return false;
+    const basePerms = selectedPlan.permissions || {};
+    const baseControls = selectedPlan.featureControls || {};
+    const permsChanged = PLAN_MODULES.some(
+      (m) => Boolean(planPermissions[m.key]) !== Boolean(basePerms[m.key])
+    );
+    const controlsChanged = PLAN_FEATURE_CONTROLS.some(
+      (c) => Boolean(planFeatureControls[c.key]) !== Boolean(baseControls[c.key])
+    );
+    return permsChanged || controlsChanged;
+  }, [selectedPlan, planPermissions, planFeatureControls]);
+
+  const handleSavePlanPermissions = async () => {
+    if (!isSystemAdmin || !selectedPlan) return;
+    if (!selectedPlan.id) {
+      showToast('error', 'This plan is not yet stored in the database.');
+      return;
+    }
+    try {
+      setIsSavingPlanPerms(true);
+      await api.put(`/billing-plans/${selectedPlan.id}`, {
+        features: {
+          description: selectedPlan.description,
+          items: selectedPlan.featureList,
+          permissions: planPermissions,
+          featureControls: planFeatureControls,
+        },
+      });
+      showToast('success', `Access permissions updated for ${selectedPlan.name} plan.`);
+      setSelectedPlan((prev) =>
+        prev
+          ? {
+              ...prev,
+              permissions: { ...planPermissions },
+              featureControls: { ...planFeatureControls },
+            }
+          : prev
+      );
+      await loadBillingPlans();
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to save plan permissions.');
+    } finally {
+      setIsSavingPlanPerms(false);
+    }
+  };
+
   const handleSaveMasterConfigs = async () => {
     if (!isSystemAdmin) {
       showToast('error', 'Access restricted: Only System Admin can manage Masters configurations.');
@@ -416,6 +655,34 @@ const Settings = () => {
       loadUsers();
     }
   }, [activeSection]);
+
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return usersList;
+    return usersList.filter(
+      (u) =>
+        (u.full_name || u.name || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.role_name || u.role?.name || '').toLowerCase().includes(q)
+    );
+  }, [usersList, searchQuery]);
+
+  const usersTotalPages = Math.max(1, Math.ceil(filteredUsers.length / usersLimit));
+
+  useEffect(() => {
+    setUsersPage(1);
+  }, [searchQuery, usersLimit]);
+
+  useEffect(() => {
+    if (usersPage > usersTotalPages) {
+      setUsersPage(usersTotalPages);
+    }
+  }, [usersPage, usersTotalPages]);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (usersPage - 1) * usersLimit;
+    return filteredUsers.slice(start, start + usersLimit);
+  }, [filteredUsers, usersPage, usersLimit]);
 
   // Handle open Role Edit (Screenshot 2)
   const handleOpenRoleEdit = (role) => {
@@ -563,26 +830,33 @@ const Settings = () => {
     setViewMode('roles-list');
   };
 
+  const [roleToDelete, setRoleToDelete] = useState(null);
+  const [deletingRole, setDeletingRole] = useState(false);
+
   // Delete Role
-  const handleDeleteRole = async (role, e) => {
+  const handleDeleteRole = (role, e) => {
     e.stopPropagation();
     if (role.is_default) {
       showToast('error', 'This is a default system role and cannot be deleted.');
       return;
     }
+    setRoleToDelete(role);
+  };
 
-    if (!window.confirm(`Are you sure you want to delete role "${role.name}"?`)) {
-      return;
-    }
-
+  const confirmDeleteRole = async () => {
+    if (!roleToDelete) return;
+    setDeletingRole(true);
     try {
-      if (role.id) {
-        await api.delete(`/settings/roles/${role.id}`);
+      if (roleToDelete.id) {
+        await api.delete(`/settings/roles/${roleToDelete.id}`);
       }
       await loadRoles();
-      showToast('success', `Role "${role.name}" deleted.`);
+      showToast('success', `Role "${roleToDelete.name}" deleted.`);
+      setRoleToDelete(null);
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Failed to delete role.');
+    } finally {
+      setDeletingRole(false);
     }
   };
 
@@ -734,9 +1008,8 @@ const Settings = () => {
       {/* Toast Banner Feedback */}
       {toastMessage.text && (
         <div
-          className={`zoho-toast-banner ${
-            toastMessage.type === 'success' ? 'toast-success' : 'toast-error'
-          }`}
+          className={`zoho-toast-banner ${toastMessage.type === 'success' ? 'toast-success' : 'toast-error'
+            }`}
         >
           {toastMessage.type === 'success' ? (
             <CheckCircle2 size={16} />
@@ -760,14 +1033,14 @@ const Settings = () => {
               ====================================================== */}
           {isSystemAdmin && (
             <div className="zoho-sidebar-group">
-              <h4 
-                className="zoho-sidebar-header" 
-                style={{ 
-                  color: '#2563eb', 
-                  display: 'flex', 
-                  alignItems: 'center', 
+              <h4
+                className="zoho-sidebar-header"
+                style={{
+                  color: '#2563eb',
+                  display: 'flex',
+                  alignItems: 'center',
                   gap: 6,
-                  fontWeight: 700 
+                  fontWeight: 700
                 }}
               >
                 <Shield size={12} />
@@ -775,9 +1048,8 @@ const Settings = () => {
               </h4>
 
               <div
-                className={`zoho-sidebar-category ${
-                  activeSection === 'masters' ? 'active-category' : ''
-                }`}
+                className={`zoho-sidebar-category ${activeSection === 'masters' ? 'active-category' : ''
+                  }`}
                 onClick={() => toggleGroup('masters')}
               >
                 <div className="category-left">
@@ -793,9 +1065,8 @@ const Settings = () => {
                   {/* Master System Configurations */}
                   <button
                     type="button"
-                    className={`zoho-sidebar-subitem ${
-                      activeSection === 'masters' ? 'active-pill' : ''
-                    }`}
+                    className={`zoho-sidebar-subitem ${activeSection === 'masters' ? 'active-pill' : ''
+                      }`}
                     style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                     onClick={() => {
                       setActiveSection('masters');
@@ -805,6 +1076,22 @@ const Settings = () => {
                   >
                     <Sliders size={13} />
                     <span>Master Settings</span>
+                  </button>
+
+                  {/* Global Module & Master Availability */}
+                  <button
+                    type="button"
+                    className={`zoho-sidebar-subitem ${activeSection === 'module-management' ? 'active-pill' : ''
+                      }`}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                    onClick={() => {
+                      setActiveSection('module-management');
+                      setViewMode('module-management');
+                      setSearchParams({ tab: 'module-management' });
+                    }}
+                  >
+                    <Layers size={13} />
+                    <span>Module Management</span>
                   </button>
                 </div>
               )}
@@ -817,9 +1104,8 @@ const Settings = () => {
 
             {/* > Organization */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'organization' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'organization' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('organization');
                 setActiveSection('organization');
@@ -852,9 +1138,8 @@ const Settings = () => {
                 {/* Users */}
                 <button
                   type="button"
-                  className={`zoho-sidebar-subitem ${
-                    activeSection === 'users' ? 'active-pill' : ''
-                  }`}
+                  className={`zoho-sidebar-subitem ${activeSection === 'users' ? 'active-pill' : ''
+                    }`}
                   onClick={() => {
                     setActiveSection('users');
                     setViewMode('users-list');
@@ -867,9 +1152,8 @@ const Settings = () => {
                 {/* Roles (Signature active pill in Screenshot 1 & 2) */}
                 <button
                   type="button"
-                  className={`zoho-sidebar-subitem ${
-                    activeSection === 'roles' ? 'active-pill' : ''
-                  }`}
+                  className={`zoho-sidebar-subitem ${activeSection === 'roles' ? 'active-pill' : ''
+                    }`}
                   onClick={() => {
                     setActiveSection('roles');
                     setViewMode('roles-list');
@@ -882,9 +1166,8 @@ const Settings = () => {
                 {/* User Preferences */}
                 <button
                   type="button"
-                  className={`zoho-sidebar-subitem ${
-                    activeSection === 'preferences' ? 'active-pill' : ''
-                  }`}
+                  className={`zoho-sidebar-subitem ${activeSection === 'preferences' ? 'active-pill' : ''
+                    }`}
                   onClick={() => {
                     setActiveSection('preferences');
                     setViewMode('preferences');
@@ -898,9 +1181,8 @@ const Settings = () => {
 
             {/* > Taxes & Compliance */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'taxes' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'taxes' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('taxes');
                 setActiveSection('taxes');
@@ -916,9 +1198,8 @@ const Settings = () => {
 
             {/* > Setup & Configurations */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'setup' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'setup' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('setup');
                 setActiveSection('setup');
@@ -934,9 +1215,8 @@ const Settings = () => {
 
             {/* > Customization */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'customization' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'customization' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('customization');
                 setActiveSection('customization');
@@ -952,9 +1232,8 @@ const Settings = () => {
 
             {/* > Automation */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'automation' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'automation' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('automation');
                 setActiveSection('automation');
@@ -975,9 +1254,8 @@ const Settings = () => {
 
             {/* > General */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'general' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'general' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('general');
                 setActiveSection('general');
@@ -993,9 +1271,8 @@ const Settings = () => {
 
             {/* > Online Payments */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'online_payments' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'online_payments' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('online_payments');
                 setActiveSection('online_payments');
@@ -1011,9 +1288,8 @@ const Settings = () => {
 
             {/* > Sales */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'sales' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'sales' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('sales');
                 setActiveSection('sales');
@@ -1029,9 +1305,8 @@ const Settings = () => {
 
             {/* > Purchases */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'purchases' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'purchases' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('purchases');
                 setActiveSection('purchases');
@@ -1047,9 +1322,8 @@ const Settings = () => {
 
             {/* > Custom Modules */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'custom_modules' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'custom_modules' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('custom_modules');
                 setActiveSection('custom_modules');
@@ -1065,9 +1339,8 @@ const Settings = () => {
 
             {/* > Integrations & Marketplace */}
             <div
-              className={`zoho-sidebar-category ${
-                activeSection === 'integrations' ? 'active-category' : ''
-              }`}
+              className={`zoho-sidebar-category ${activeSection === 'integrations' ? 'active-category' : ''
+                }`}
               onClick={() => {
                 toggleGroup('integrations');
                 setActiveSection('integrations');
@@ -1111,257 +1384,267 @@ const Settings = () => {
                     Return to Roles
                   </button>
                 </div>
+              ) : !selectedPlan ? (
+                <div className="flezora-plans-shell">
+                  <div className="flezora-plans-header">
+                    <h1 className="flezora-plans-title">Plans &amp; Access</h1>
+                    <span className="flezora-plans-count">4 Plans</span>
+                  </div>
+
+                  <div className="flezora-plans-card">
+                    <table className="flezora-plans-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 80 }}>S.No</th>
+                          <th>Plan</th>
+                          <th style={{ width: 140 }}>Status</th>
+                          <th style={{ textAlign: 'right', width: 110 }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {isLoadingPlans ? (
+                          <tr>
+                            <td colSpan={4} className="flezora-plans-empty">
+                              Loading plans...
+                            </td>
+                          </tr>
+                        ) : (
+                          billingPlans.map((plan, idx) => (
+                            <tr
+                              key={plan.id || plan.name}
+                              className="flezora-plans-row"
+                              onClick={() => handleOpenPlanDetails(plan)}
+                            >
+                              <td className="flezora-plans-sno">{idx + 1}</td>
+                              <td>
+                                <div className="flezora-plan-name-cell">
+                                  <span className={`flezora-plan-tier-dot tier-${String(plan.name).toLowerCase()}`} />
+                                  <span className="flezora-plan-name">{plan.name}</span>
+                                </div>
+                              </td>
+                              <td>
+                                <span className={`flezora-plan-status ${plan.is_active === false ? 'inactive' : 'active'}`}>
+                                  <span className="flezora-status-dot" />
+                                  {plan.is_active === false ? 'Inactive' : 'Active'}
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <button
+                                  type="button"
+                                  className="flezora-eye-btn"
+                                  title={`View ${plan.name} details & permissions`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenPlanDetails(plan);
+                                  }}
+                                >
+                                  <Eye size={15} />
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               ) : (
-                <div className="masters-config-panel">
-                  {/* Masters Header */}
-                  <div className="masters-config-header">
-                    <div>
-                      <h1 className="masters-title">
-                        <Shield size={22} style={{ color: '#2563eb' }} />
-                        Masters System Configurations
-                      </h1>
-                      <p className="masters-subtitle">
-                        Maintain global configurations controlled strictly by the System Admin. Configurations take immediate effect across all tenants and users.
-                      </p>
-                    </div>
-                    <div className="masters-security-badge">
-                      <Lock size={13} />
-                      <span>System Admin Restricted</span>
-                    </div>
-                  </div>
-
-                  {/* 3 Configurations Cards Grid */}
-                  <div className="masters-cards-grid">
-                    {/* 1. Plan-Based Sidebar Visibility */}
-                    <div className="masters-config-card">
-                      <div className="masters-card-left">
-                        <div className="masters-card-icon-box">
-                          <Sliders size={20} />
-                        </div>
-                        <div className="masters-card-text">
-                          <div className="masters-card-title">
-                            1. Plan-Based Sidebar Visibility
-                            <span
-                              className={`masters-status-label ${
-                                localMastersForm.plan_sidebar_visibility
-                                  ? 'status-active-badge'
-                                  : 'status-inactive-badge'
-                              }`}
-                            >
-                              {localMastersForm.plan_sidebar_visibility ? 'Enforced' : 'Disabled (All Visible)'}
+                <div className="flezora-plans-shell">
+                  <div className="flezora-plan-detail-card">
+                    <div className="flezora-plan-detail-head">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                        <button
+                          type="button"
+                          className="flezora-back-pill-btn"
+                          onClick={() => setSelectedPlan(null)}
+                          title="Back to Plans"
+                        >
+                          <ArrowLeft size={14} />
+                          <span>Back</span>
+                        </button>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span className={`flezora-plan-tier-dot tier-${String(selectedPlan.name).toLowerCase()}`} />
+                            <h1 className="flezora-plans-title" style={{ margin: 0 }}>{selectedPlan.name} Plan</h1>
+                            <span className={`flezora-plan-status ${selectedPlan.is_active === false ? 'inactive' : 'active'}`}>
+                              <span className="flezora-status-dot" />
+                              {selectedPlan.is_active === false ? 'Inactive' : 'Active'}
+                            </span>
+                            <span className="flezora-plan-inline-meta">
+                              Subscription ·{' '}
+                              {selectedPlan.max_branches === -1 || selectedPlan.max_branches === undefined
+                                ? 'Unlimited Branches'
+                                : `${selectedPlan.max_branches} ${Number(selectedPlan.max_branches) === 1 ? 'Branch' : 'Branches'}`}{' '}
+                              ·{' '}
+                              {selectedPlan.max_members === -1 || selectedPlan.max_members === undefined
+                                ? 'Unlimited Members'
+                                : `Up to ${Number(selectedPlan.max_members).toLocaleString('en-IN')} Members`}
                             </span>
                           </div>
-                          <p className="masters-card-desc">
-                            Enable or disable sidebar modules based on the gym's active subscription plan (Starter, Growth, Pro, Enterprise). When disabled, plan restrictions are bypassed and all sidebar modules are visible regardless of subscription level.
-                          </p>
-                          <div className="masters-card-pills">
-                            <span className="masters-pill">Scope: Global Navigation</span>
-                            <span className="masters-pill">Rules: Starter / Growth / Pro / Enterprise</span>
-                          </div>
+                          <p className="flezora-plan-desc">{selectedPlan.description}</p>
                         </div>
-                      </div>
-                      <div className="masters-card-right">
-                        <label className="masters-toggle-switch" title="Toggle Plan-Based Sidebar Visibility">
-                          <input
-                            type="checkbox"
-                            checked={localMastersForm.plan_sidebar_visibility}
-                            onChange={(e) =>
-                              setLocalMastersForm((prev) => ({
-                                ...prev,
-                                plan_sidebar_visibility: e.target.checked
-                              }))
-                            }
-                          />
-                          <span className="masters-slider" />
-                        </label>
                       </div>
                     </div>
 
-                    {/* 2. Quick Navigation */}
-                    <div className="masters-config-card">
-                      <div className="masters-card-left">
-                        <div className="masters-card-icon-box">
-                          <Plus size={20} />
-                        </div>
-                        <div className="masters-card-text">
-                          <div className="masters-card-title">
-                            2. Quick Navigation (Quick Add Menu)
-                            <span
-                              className={`masters-status-label ${
-                                localMastersForm.quick_navigation
-                                  ? 'status-active-badge'
-                                  : 'status-inactive-badge'
-                              }`}
-                            >
-                              {localMastersForm.quick_navigation ? 'Enabled' : 'Disabled (Hidden)'}
+                    <div className="flezora-plan-detail-body">
+                      {/* 1. Compact Inline Plan Entitlements Strip */}
+                      <div className="flezora-entitlements-strip">
+                        <span className="flezora-entitlements-label">Entitlements:</span>
+                        <div className="flezora-entitlements-chips">
+                          {selectedPlan.featureList.map((feat, i) => (
+                            <span key={i} className="flezora-entitlement-chip">
+                              <Check size={11} className="flezora-plan-feature-check" />
+                              <span>{feat}</span>
                             </span>
-                          </div>
-                          <p className="masters-card-desc">
-                            Enable or disable the Quick Navigation shortcut feature. When enabled, users can click the '+' button in the top navigation bar to quickly open shortcut actions (new member, plan, payment, expense). When disabled, the quick add button is hidden globally.
-                          </p>
-                          <div className="masters-card-pills">
-                            <span className="masters-pill">Scope: Global Topbar</span>
-                            <span className="masters-pill">Action: '+' Quick Add Launcher</span>
-                          </div>
+                          ))}
                         </div>
                       </div>
-                      <div className="masters-card-right">
-                        <label className="masters-toggle-switch" title="Toggle Quick Navigation">
-                          <input
-                            type="checkbox"
-                            checked={localMastersForm.quick_navigation}
-                            onChange={(e) =>
-                              setLocalMastersForm((prev) => ({
-                                ...prev,
-                                quick_navigation: e.target.checked
-                              }))
-                            }
-                          />
-                          <span className="masters-slider" />
-                        </label>
-                      </div>
-                    </div>
 
-                    {/* 3. Dark Theme */}
-                    <div className="masters-config-card">
-                      <div className="masters-card-left">
-                        <div className="masters-card-icon-box">
-                          <Moon size={20} />
-                        </div>
-                        <div className="masters-card-text">
-                          <div className="masters-card-title">
-                            3. Dark Theme Option
-                            <span
-                              className={`masters-status-label ${
-                                localMastersForm.dark_theme
-                                  ? 'status-active-badge'
-                                  : 'status-inactive-badge'
-                              }`}
+                      {/* 2. Unified Compact Data Table for Module Access, Capabilities & UI Preferences */}
+                      <div className="flezora-plan-section">
+                        <div className="flezora-plan-section-head is-sticky-bar">
+                          <div>
+                            <h3 className="flezora-plan-section-title" style={{ marginBottom: 2 }}>
+                              Access &amp; Capabilities
+                            </h3>
+                            <p className="flezora-plan-section-sub">
+                              Control modules, operational capabilities, and UI preferences for this subscription. Role permissions still apply within enabled modules.
+                            </p>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                            {hasPlanChanges && (
+                              <span className="flezora-unsaved-badge">
+                                <span className="flezora-unsaved-dot" />
+                                Unsaved changes
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              className="flezora-save-perms-btn"
+                              onClick={handleSavePlanPermissions}
+                              disabled={isSavingPlanPerms || !hasPlanChanges}
                             >
-                              {localMastersForm.dark_theme ? 'Enabled' : 'Disabled (Locked to Light)'}
-                            </span>
-                          </div>
-                          <p className="masters-card-desc">
-                            Enable or disable the Dark Theme option throughout the application. When disabled, the dark theme toggle is locked to light mode across all users, and any active dark theme is instantly removed.
-                          </p>
-                          <div className="masters-card-pills">
-                            <span className="masters-pill">Scope: Global UI Engine</span>
-                            <span className="masters-pill">Enforcement: Light Theme Only</span>
+                              <Check size={14} />
+                              <span>{isSavingPlanPerms ? 'Saving...' : 'Save Changes'}</span>
+                            </button>
                           </div>
                         </div>
-                      </div>
-                      <div className="masters-card-right">
-                        <label className="masters-toggle-switch" title="Toggle Dark Theme">
-                          <input
-                            type="checkbox"
-                            checked={localMastersForm.dark_theme}
-                            onChange={(e) =>
-                              setLocalMastersForm((prev) => ({
-                                ...prev,
-                                dark_theme: e.target.checked
-                              }))
-                            }
-                          />
-                          <span className="masters-slider" />
-                        </label>
+
+                        <div className="flezora-plans-card">
+                          <table className="flezora-plans-table flezora-compact-table">
+                            <thead>
+                              <tr>
+                                <th style={{ width: 64 }}>S.No</th>
+                                <th>Feature / Module</th>
+                                <th>Type</th>
+                                <th style={{ textAlign: 'center', width: 110 }}>Sidebar</th>
+                                <th style={{ textAlign: 'right', width: 110 }}>Access</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {[
+                                ...PLAN_MODULE_GROUPS.flatMap((g) =>
+                                  g.modules
+                                    .filter((m) => globalActiveModules[m.key] !== false)
+                                    .map((m) => ({
+                                      key: m.key,
+                                      label: m.label,
+                                      type: g.title,
+                                      badgeTone: 'module',
+                                      kind: 'module',
+                                    }))
+                                ),
+                                ...PLAN_OPERATIONAL_CONTROLS.map((c) => ({
+                                  key: c.key,
+                                  label: c.label,
+                                  type: 'Operational Capability',
+                                  badgeTone: 'operational',
+                                  kind: 'control',
+                                })),
+                                ...PLAN_UI_PREFERENCES.filter((c) => {
+                                  if (c.key === 'quick_navigation' && masterConfigs?.quick_navigation === false) return false;
+                                  if (c.key === 'color_theme' && masterConfigs?.dark_theme === false) return false;
+                                  return true;
+                                }).map((c) => ({
+                                  key: c.key,
+                                  label: c.label,
+                                  type: 'UI Preference',
+                                  badgeTone: 'ui',
+                                  kind: 'control',
+                                })),
+                              ].map((row, idx) => {
+                                const isChecked =
+                                  row.kind === 'module'
+                                    ? Boolean(planPermissions[row.key])
+                                    : Boolean(planFeatureControls[row.key]);
+                                return (
+                                  <tr key={row.key} className="flezora-plans-row">
+                                    <td className="flezora-plans-sno">{idx + 1}</td>
+                                    <td style={{ fontWeight: 600 }}>{row.label}</td>
+                                    <td>
+                                      <span className={`flezora-type-pill tone-${row.badgeTone}`}>
+                                        {row.type}
+                                      </span>
+                                    </td>
+                                    <td style={{ textAlign: 'center', color: '#475569', fontSize: 12.5, fontWeight: 500 }}>
+                                      {row.kind === 'module' ? 'Sidebar' : '—'}
+                                    </td>
+                                    <td style={{ textAlign: 'right' }}>
+                                      <label className="masters-toggle-switch" style={{ verticalAlign: 'middle' }}>
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={(e) => {
+                                            const val = e.target.checked;
+                                            if (row.kind === 'module') {
+                                              setPlanPermissions((prev) => ({
+                                                ...prev,
+                                                [row.key]: val,
+                                              }));
+                                            } else {
+                                              setPlanFeatureControls((prev) => ({
+                                                ...prev,
+                                                [row.key]: val,
+                                              }));
+                                            }
+                                          }}
+                                        />
+                                        <span className="masters-slider" />
+                                      </label>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     </div>
-
-                    {/* 4. Show Beta Features (Experimental Modules) */}
-                    <div className="masters-config-card" id="card-beta-features-toggle">
-                      <div className="masters-card-left">
-                        <div className="masters-card-icon-box" style={{ background: 'rgba(245, 158, 11, 0.1)', color: '#f59e0b' }}>
-                          <Sparkles size={20} />
-                        </div>
-                        <div className="masters-card-text">
-                          <div className="masters-card-title">
-                            4. Show Beta Features (Experimental Modules)
-                            <span
-                              className={`masters-status-label ${
-                                showBetaFeatures
-                                  ? 'status-active-badge'
-                                  : 'status-inactive-badge'
-                              }`}
-                            >
-                              {showBetaFeatures ? 'Revealed' : 'Hidden (Default)'}
-                            </span>
-                          </div>
-                          <p className="masters-card-desc">
-                            Reveal 14 experimental modules (e.g. AI Support Chatbot, Churn Prediction, Attendance Insights, Equipment Tracking) in the navigation. Restricted strictly to System Administrators; off by default in production.
-                          </p>
-                          <div className="masters-card-pills">
-                            <span className="masters-pill">Scope: System Admin Only</span>
-                            <span className="masters-pill">Items: 14 Beta Modules</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="masters-card-right">
-                        <label className="masters-toggle-switch" title="Toggle Beta Features">
-                          <input
-                            type="checkbox"
-                            id="toggle-show-beta-features"
-                            checked={showBetaFeatures}
-                            onChange={(e) => handleToggleBetaFeatures(e.target.checked)}
-                          />
-                          <span className="masters-slider" />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="masters-save-actions">
-                    <button
-                      type="button"
-                      className="btn-cancel"
-                      onClick={() => {
-                        if (masterConfigs) {
-                          setLocalMastersForm({
-                            plan_sidebar_visibility: masterConfigs.plan_sidebar_visibility !== false,
-                            quick_navigation: masterConfigs.quick_navigation !== false,
-                            dark_theme: masterConfigs.dark_theme !== false
-                          });
-                        }
-                      }}
-                      disabled={isSavingMasters}
-                    >
-                      Reset Changes
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-proceed"
-                      onClick={handleSaveMasterConfigs}
-                      disabled={isSavingMasters}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                    >
-                      {isSavingMasters ? (
-                        <>
-                          <div className="spinner" style={{ width: 14, height: 14 }} />
-                          <span>Saving Changes...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check size={14} />
-                          <span>Save Master Configurations</span>
-                        </>
-                      )}
-                    </button>
                   </div>
                 </div>
               )}
             </>
           )}
 
+          {activeSection === 'module-management' && isSystemAdmin && (
+            <ModuleManagement />
+          )}
+
           {/* ======================================================
               VIEW 1: ROLES LIST (SCREENSHOT 1 EXACT)
               ====================================================== */}
           {activeSection === 'roles' && viewMode === 'roles-list' && (
-            <div className="roles-list-view">
-              <div className="roles-header-row">
-                <h1 className="roles-title">Roles</h1>
+            <div className="flezora-plans-shell">
+              <div className="flezora-plans-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <h1 className="flezora-plans-title">Roles</h1>
+                  <span className="flezora-plans-count">
+                    {filteredRoles.length} {filteredRoles.length === 1 ? 'Role' : 'Roles'}
+                  </span>
+                </div>
                 <button
                   type="button"
-                  className="btn-new-role"
+                  className="flezora-save-perms-btn"
                   onClick={handleOpenNewRole}
                 >
                   <Plus size={14} />
@@ -1369,35 +1652,33 @@ const Settings = () => {
                 </button>
               </div>
 
-              <div className="zoho-table-wrapper">
-                <table className="zoho-roles-table">
+              <div className="flezora-plans-card">
+                <table className="flezora-plans-table">
                   <thead>
                     <tr>
-                      <th className="sortable-th" style={{ width: '35%' }}>
-                        ROLE NAME ⇅
-                      </th>
-                      <th style={{ width: '55%' }}>DESCRIPTION</th>
-                      <th style={{ width: '10%', textAlign: 'right' }}>ACTIONS</th>
+                      <th style={{ width: 70 }}>S.No</th>
+                      <th style={{ width: '32%' }}>Role Name</th>
+                      <th>Description</th>
+                      <th style={{ width: 110, textAlign: 'right' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {isLoadingRoles ? (
                       <tr>
-                        <td colSpan={3} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
+                        <td colSpan={4} className="flezora-plans-empty">
                           Loading roles from database...
                         </td>
                       </tr>
                     ) : filteredRoles.length > 0 ? (
-                      filteredRoles.map((role) => (
+                      filteredRoles.map((role, idx) => (
                         <tr
                           key={role.id || role.name}
-                          className="zoho-role-row"
+                          className="flezora-plans-row"
                           onClick={() => handleOpenRoleEdit(role)}
                         >
+                          <td className="flezora-plans-sno">{idx + 1}</td>
                           <td>
-                            <span className="role-name-link">
-                              {role.name}
-                            </span>
+                            <span className="role-name-link">{role.name}</span>
                             {role.is_default && (
                               <span className="role-badge-tag" style={{ marginLeft: 8 }}>
                                 Default
@@ -1405,34 +1686,39 @@ const Settings = () => {
                             )}
                           </td>
                           <td className="role-desc-cell">
-                            {role.description}
+                            {role.description || '—'}
                           </td>
-                          <td className="role-actions-cell" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              className="role-action-icon-btn"
-                              title="Edit Role"
-                              onClick={() => handleOpenRoleEdit(role)}
-                            >
-                              <Edit2 size={14} />
-                            </button>
-                            {!role.is_default && (
+                          <td
+                            style={{ textAlign: 'right' }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                               <button
                                 type="button"
-                                className="role-action-icon-btn delete-btn"
-                                title="Delete Role"
-                                onClick={(e) => handleDeleteRole(role, e)}
+                                className="flezora-eye-btn"
+                                title="Edit Role"
+                                onClick={() => handleOpenRoleEdit(role)}
                               >
-                                <Trash2 size={14} />
+                                <Edit2 size={14} />
                               </button>
-                            )}
+                              {!role.is_default && (
+                                <button
+                                  type="button"
+                                  className="flezora-eye-btn"
+                                  title="Delete Role"
+                                  onClick={(e) => handleDeleteRole(role, e)}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={3} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
-                          No roles found matching "{searchQuery}"
+                        <td colSpan={4} className="flezora-plans-empty">
+                          No roles found matching &ldquo;{searchQuery}&rdquo;
                         </td>
                       </tr>
                     )}
@@ -1713,17 +1999,22 @@ const Settings = () => {
               VIEW 3: USERS LIST (UNDER USERS & ROLES)
               ====================================================== */}
           {activeSection === 'users' && (
-            <div className="users-view-panel">
-              <div className="users-header-row">
+            <div className="flezora-plans-shell">
+              <div className="flezora-plans-header">
                 <div>
-                  <h1 className="users-title">Users</h1>
-                  <p style={{ color: '#64748b', fontSize: 13, margin: '4px 0 0 0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <h1 className="flezora-plans-title">Users</h1>
+                    <span className="flezora-plans-count">
+                      {usersList.length} {usersList.length === 1 ? 'User' : 'Users'}
+                    </span>
+                  </div>
+                  <p className="flezora-plan-desc" style={{ marginTop: 3 }}>
                     Invite and manage users, assign roles and configure portal access.
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="btn-invite-user"
+                  className="flezora-save-perms-btn"
                   onClick={() => setIsUserModalOpen(true)}
                 >
                   <UserPlus size={14} />
@@ -1731,37 +2022,40 @@ const Settings = () => {
                 </button>
               </div>
 
-              <div className="zoho-table-wrapper">
-                <table className="zoho-roles-table">
+              <div className="flezora-plans-card">
+                <table className="flezora-plans-table">
                   <thead>
                     <tr>
-                      <th style={{ width: '30%' }}>USER</th>
-                      <th style={{ width: '30%' }}>EMAIL</th>
-                      <th style={{ width: '20%' }}>ROLE</th>
-                      <th style={{ width: '20%', textAlign: 'right' }}>STATUS</th>
+                      <th style={{ width: 70 }}>S.No</th>
+                      <th style={{ width: '28%' }}>User</th>
+                      <th style={{ width: '30%' }}>Email</th>
+                      <th style={{ width: '18%' }}>Role</th>
+                      <th style={{ textAlign: 'right', width: 120 }}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {isLoadingUsers ? (
                       <tr>
-                        <td colSpan={4} style={{ textAlign: 'center', padding: '30px' }}>
+                        <td colSpan={5} className="flezora-plans-empty">
                           Loading users...
                         </td>
                       </tr>
-                    ) : usersList.length > 0 ? (
-                      usersList.map((u) => (
-                        <tr key={u.id} className="zoho-role-row">
-                          <td style={{ fontWeight: 500, color: '#0f172a' }}>
+                    ) : paginatedUsers.length > 0 ? (
+                      paginatedUsers.map((u, idx) => (
+                        <tr key={u.id} className="flezora-plans-row">
+                          <td className="flezora-plans-sno">{(usersPage - 1) * usersLimit + idx + 1}</td>
+                          <td style={{ fontWeight: 600, color: '#0f172a' }}>
                             {u.full_name || u.name || 'User'}
                           </td>
                           <td style={{ color: '#64748b' }}>{u.email}</td>
                           <td>
-                            <span className="role-badge-tag">
+                            <span className="flezora-type-pill tone-ui">
                               {u.role_name || u.role?.name || 'Staff'}
                             </span>
                           </td>
                           <td style={{ textAlign: 'right' }}>
-                            <span className="user-status-pill status-active">
+                            <span className="flezora-plan-status active">
+                              <span className="flezora-status-dot" />
                               Active
                             </span>
                           </td>
@@ -1769,13 +2063,64 @@ const Settings = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={4} style={{ textAlign: 'center', padding: '36px', color: '#64748b' }}>
-                          No users found. Click "Invite User" to add one.
+                        <td colSpan={5} className="flezora-plans-empty">
+                          {searchQuery.trim()
+                            ? `No users found matching "${searchQuery}"`
+                            : 'No users found. Click "Invite User" to add one.'}
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
+
+                {!isLoadingUsers && filteredUsers.length > 0 && (
+                  <div className="flezora-table-pagination">
+                    <div className="flezora-pagination-info">
+                      <span>
+                        Showing {(usersPage - 1) * usersLimit + 1}–{Math.min(usersPage * usersLimit, filteredUsers.length)} of {filteredUsers.length}
+                      </span>
+                      <select
+                        className="flezora-pagination-limit"
+                        value={usersLimit}
+                        onChange={(e) => setUsersLimit(Number(e.target.value))}
+                        aria-label="Rows per page"
+                      >
+                        <option value={10}>10 / page</option>
+                        <option value={25}>25 / page</option>
+                        <option value={50}>50 / page</option>
+                      </select>
+                    </div>
+
+                    <div className="flezora-pagination-controls">
+                      <button
+                        type="button"
+                        className="flezora-page-btn"
+                        disabled={usersPage <= 1}
+                        onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                      >
+                        Prev
+                      </button>
+                      {Array.from({ length: usersTotalPages }, (_, i) => i + 1).map((pageNum) => (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          className={`flezora-page-btn ${usersPage === pageNum ? 'active' : ''}`}
+                          onClick={() => setUsersPage(pageNum)}
+                        >
+                          {pageNum}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="flezora-page-btn"
+                        disabled={usersPage >= usersTotalPages}
+                        onClick={() => setUsersPage((p) => Math.min(usersTotalPages, p + 1))}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1939,7 +2284,7 @@ const Settings = () => {
             <div className="settings-section-card">
               <h2 className="settings-card-title">Taxes &amp; Compliance</h2>
               <p className="settings-card-desc">
-                GST configuration, HSN/SAC codes, and tax rates applied on membership fees.
+                GSTIN configuration, CGST/SGST (intra-state) vs IGST (inter-state), and tax rates applied on membership fees.
               </p>
               <div className="settings-fields-grid">
                 <div className="form-field-row">
@@ -1947,24 +2292,55 @@ const Settings = () => {
                   <input
                     type="text"
                     className="form-text-input"
-                    defaultValue="33AABCF1234F1Z9"
+                    maxLength={15}
+                    placeholder="e.g. 33AABCF1234F1Z9"
+                    value={gstConfig.gstin}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, gstin: e.target.value.toUpperCase() }))}
                   />
                 </div>
                 <div className="form-field-row">
                   <label className="form-field-label">Default Tax Slab</label>
-                  <select className="form-select-input" defaultValue="18">
+                  <select
+                    className="form-select-input"
+                    value={String(gstConfig.defaultTaxRate)}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, defaultTaxRate: Number(e.target.value) }))}
+                  >
                     <option value="18">GST 18% (Standard Fitness Services)</option>
                     <option value="12">GST 12% (Nutritional supplements)</option>
                     <option value="5">GST 5% (Basic Training)</option>
+                    <option value="28">GST 28% (Luxury / Premium)</option>
                     <option value="0">Exempt (0%)</option>
+                  </select>
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Default Supply Type</label>
+                  <select
+                    className="form-select-input"
+                    value={gstConfig.defaultGstType}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, defaultGstType: e.target.value }))}
+                  >
+                    <option value="intra">Intra-State (CGST + SGST)</option>
+                    <option value="inter">Inter-State (IGST)</option>
+                  </select>
+                </div>
+                <div className="form-field-row">
+                  <label className="form-field-label">Pricing Mode</label>
+                  <select
+                    className="form-select-input"
+                    value={gstConfig.taxInclusive ? 'inclusive' : 'exclusive'}
+                    onChange={(e) => setGstConfig((prev) => ({ ...prev, taxInclusive: e.target.value === 'inclusive' }))}
+                  >
+                    <option value="inclusive">Tax Inclusive (GST included in plan price)</option>
+                    <option value="exclusive">Tax Exclusive (GST added on top of amount)</option>
                   </select>
                 </div>
                 <button
                   type="button"
                   className="btn-proceed"
-                  onClick={() => showToast('success', 'Tax configuration updated.')}
+                  disabled={savingGst}
+                  onClick={handleSaveGstConfig}
                 >
-                  Save Tax Settings
+                  {savingGst ? 'Saving...' : 'Save Tax Settings'}
                 </button>
               </div>
             </div>
@@ -1973,25 +2349,25 @@ const Settings = () => {
           {['setup', 'customization', 'automation', 'general', 'online_payments', 'sales', 'purchases', 'custom_modules', 'integrations'].includes(
             activeSection
           ) && (
-            <div className="settings-section-card">
-              <h2 className="settings-card-title" style={{ textTransform: 'capitalize' }}>
-                {activeSection.replace('_', ' ')} Settings
-              </h2>
-              <p className="settings-card-desc">
-                Configure rules, automated workflows, and options for {activeSection.replace('_', ' ')}.
-              </p>
-              <p style={{ color: '#64748b', fontSize: 13 }}>
-                All policies and configurations are actively synchronized across the platform.
-              </p>
-              <button
-                type="button"
-                className="btn-proceed"
-                onClick={() => showToast('success', 'Settings updated successfully.')}
-              >
-                Save
-              </button>
-            </div>
-          )}
+              <div className="settings-section-card">
+                <h2 className="settings-card-title" style={{ textTransform: 'capitalize' }}>
+                  {activeSection.replace('_', ' ')} Settings
+                </h2>
+                <p className="settings-card-desc">
+                  Configure rules, automated workflows, and options for {activeSection.replace('_', ' ')}.
+                </p>
+                <p style={{ color: '#64748b', fontSize: 13 }}>
+                  All policies and configurations are actively synchronized across the platform.
+                </p>
+                <button
+                  type="button"
+                  className="btn-proceed"
+                  onClick={() => showToast('success', 'Settings updated successfully.')}
+                >
+                  Save
+                </button>
+              </div>
+            )}
         </main>
       </div>
 
@@ -2096,6 +2472,17 @@ const Settings = () => {
           </div>
         </div>
       )}
+
+      <ConfirmationPopup
+        isOpen={Boolean(roleToDelete)}
+        title="Delete Role"
+        message={`Are you sure you want to delete role "${roleToDelete?.name}"? This action cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+        isLoading={deletingRole}
+        onConfirm={confirmDeleteRole}
+        onClose={() => !deletingRole && setRoleToDelete(null)}
+      />
     </div>
   );
 };

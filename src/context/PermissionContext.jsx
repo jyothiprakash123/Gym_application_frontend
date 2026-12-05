@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContext";
 import { AppContext } from "./AppContext";
@@ -24,7 +24,7 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "staff:view": true,
     "staff:add": true,
     "staff:edit": true,
-    "staff:delete": true,
+    "staff:delete": false,
     "staff:assign": true,
     "attendance:view": true,
     "attendance:checkin": true,
@@ -34,7 +34,7 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "payments:collect": true,
     "payments:discount": true,
     "payments:refund": true,
-    "payments:delete": true,
+    "payments:delete": false,
     "plans:view": true,
     "plans:create": true,
     "plans:edit": true,
@@ -52,9 +52,9 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "ai:generate_workout": true,
     "ai:generate_diet": true,
     "ai:edit": true,
-    "settings:general": true,
-    "settings:modules": true,
-    "settings:permissions": true,
+    "settings:general": false,
+    "settings:modules": false,
+    "settings:permissions": false,
     "messages:view": true,
     "messages:add": true,
     "messages:edit": true,
@@ -73,7 +73,7 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "messages:add": true,
     "messages:edit": true,
     "messages:delete": false,
-    "staff:view": true,
+    "staff:view": false,
     "staff:add": false,
     "staff:edit": false,
     "staff:delete": false,
@@ -175,7 +175,7 @@ const DEFAULT_GRANULAR_PERMISSIONS = {
     "payments:collect": true,
     "payments:discount": true,
     "payments:refund": true,
-    "payments:delete": true,
+    "payments:delete": false,
     "plans:view": true,
     "plans:create": false,
     "plans:edit": false,
@@ -205,10 +205,16 @@ export const PermissionProvider = ({ children }) => {
 
   const [permissions, setPermissions] = useState(DEFAULT_GRANULAR_PERMISSIONS);
   const [modules, setModules] = useState([]);
+  const [planPermissions, setPlanPermissions] = useState(null);
+  const [planFeatureControls, setPlanFeatureControls] = useState(null);
+  const [planSidebarVisibility, setPlanSidebarVisibility] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const lastFetchedAtRef = useRef(0);
 
   const fetchPermissionsAndModules = useCallback(async () => {
+    if (!user?.id) return;
     try {
+      lastFetchedAtRef.current = Date.now();
       setIsLoading(true);
       const params = selectedGym ? { gymId: selectedGym } : {};
       
@@ -222,17 +228,35 @@ export const PermissionProvider = ({ children }) => {
       }
       if (modRes.status === "fulfilled" && modRes.value.data?.data?.modules) {
         setModules(modRes.value.data.data.modules);
+        setPlanPermissions(modRes.value.data.data.planPermissions || null);
+        setPlanFeatureControls(modRes.value.data.data.planFeatureControls || null);
+        setPlanSidebarVisibility(modRes.value.data.data.planSidebarVisibility || null);
       }
     } catch (err) {
       console.error("Failed to load permissions/modules config", err);
     } finally {
       setIsLoading(false);
     }
-  }, [selectedGym]);
+  }, [selectedGym, user?.id]);
 
   useEffect(() => {
     fetchPermissionsAndModules();
   }, [fetchPermissionsAndModules]);
+
+  // Silently re-sync permissions when returning to the tab after 5+ minutes
+  useEffect(() => {
+    if (!user?.id) return;
+    const COOLDOWN_MS = 5 * 60 * 1000;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        if (Date.now() - lastFetchedAtRef.current >= COOLDOWN_MS) {
+          fetchPermissionsAndModules();
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [fetchPermissionsAndModules, user?.id]);
 
   /**
    * Check if the current user has permission for a specific action
@@ -276,6 +300,9 @@ export const PermissionProvider = ({ children }) => {
         setPermissions,
         modules,
         setModules,
+        planPermissions,
+        planFeatureControls,
+        planSidebarVisibility,
         hasPermission,
         isModuleEnabled,
         refreshPermissions: fetchPermissionsAndModules,

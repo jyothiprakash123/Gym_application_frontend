@@ -2,6 +2,8 @@ import { useEffect, useState, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import { usePermissions, normalizeRoleName } from "../../context/PermissionContext";
 import { Ban, Trash2, Printer, Copy } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
@@ -19,6 +21,13 @@ import { exportToExcel } from "../../utils/excelExport";
 
 const Payments = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
+  const { user } = useContext(AuthContext);
+  const { hasPermission } = usePermissions();
+  const normalizedRole = normalizeRoleName(user?.role?.name || user?.role_name || user?.role || "");
+  const isOwnerRole = normalizedRole === "system-admin" || normalizedRole === "super-admin";
+  const canCreatePayment = hasPermission("payments:collect");
+  const canEditPayment = isOwnerRole;
+  const canDeletePayment = hasPermission("payments:delete");
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -236,12 +245,14 @@ const Payments = () => {
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
           <WorkflowHelpButton
             moduleKey="payments"
-            ctaText="Record Payment"
-            onCtaClick={() => setIsCreateOpen(true)}
+            ctaText={canCreatePayment ? "Record Payment" : undefined}
+            onCtaClick={canCreatePayment ? () => setIsCreateOpen(true) : undefined}
           />
-          <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-            <i className="fa-solid fa-plus"></i> New
-          </button>
+          {canCreatePayment && (
+            <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+              <i className="fa-solid fa-plus"></i> New
+            </button>
+          )}
         </div>
       </div>
 
@@ -320,12 +331,18 @@ const Payments = () => {
                             <div className="av av-green">
                               {payment.member_name ? payment.member_name.charAt(0).toUpperCase() : '?'}
                             </div>
-                            <button
-                              className="m-name"
-                              onClick={() => setEditPaymentId(payment.id)}
-                            >
-                              {payment.member_name}
-                            </button>
+                            {canEditPayment ? (
+                              <button
+                                className="m-name"
+                                onClick={() => setEditPaymentId(payment.id)}
+                              >
+                                {payment.member_name}
+                              </button>
+                            ) : (
+                              <span className="m-name" style={{ cursor: "default", color: "var(--text-primary)" }}>
+                                {payment.member_name}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td>
@@ -333,7 +350,16 @@ const Payments = () => {
                             {payment.gym_name || "-"} {payment.branch_name ? `· ${payment.branch_name}` : ""}
                           </span>
                         </td>
-                        <td><div style={{fontWeight: 600}}>{formatCurrencyINR(payment.amount)}</div></td>
+                        <td>
+                          <div style={{fontWeight: 600}}>{formatCurrencyINR(payment.amount)}</div>
+                          {Number(payment.total_tax) > 0 && (
+                            <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+                              {payment.gst_type === "inter"
+                                ? `IGST ${Number(payment.gst_rate || 0)}%: ${formatCurrencyINR(payment.igst_amount)}`
+                                : `CGST+SGST ${Number(payment.gst_rate || 0)}%: ${formatCurrencyINR(payment.total_tax)}`}
+                            </div>
+                          )}
+                        </td>
                         <td><span className="badge b-plan">{payment.payment_mode || "-"}</span></td>
                         <td>{payment.payment_ref || "-"}</td>
                         <td>
@@ -380,18 +406,20 @@ const Payments = () => {
                             onClose={() => setActiveDropdownId(null)}
                             rowIndex={index}
                             rowCount={payments.length}
-                            onEdit={() => setEditPaymentId(payment.id)}
+                            onEdit={canEditPayment ? () => setEditPaymentId(payment.id) : undefined}
                           >
-                            <ActionMenuItem
-                              icon={Copy}
-                              onClick={() => {
-                                setDuplicateData(payment);
-                                setIsCreateOpen(true);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Duplicate
-                            </ActionMenuItem>
+                            {canCreatePayment && (
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  setDuplicateData(payment);
+                                  setIsCreateOpen(true);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+                            )}
                             <ActionMenuItem
                               icon={Printer}
                               onClick={() => {
@@ -401,7 +429,7 @@ const Payments = () => {
                             >
                               Print Receipt / Invoice
                             </ActionMenuItem>
-                            {payment.status === 'completed' && (
+                            {canDeletePayment && payment.status === 'completed' && (
                               <ActionMenuItem
                                 icon={Ban}
                                 onClick={() => {
@@ -412,17 +440,21 @@ const Payments = () => {
                                 Cancel
                               </ActionMenuItem>
                             )}
-                            <ActionMenuDivider />
-                            <ActionMenuItem
-                              icon={Trash2}
-                              danger
-                              onClick={() => {
-                                handleHardDelete(payment.id);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Delete
-                            </ActionMenuItem>
+                            {canDeletePayment && (
+                              <>
+                                <ActionMenuDivider />
+                                <ActionMenuItem
+                                  icon={Trash2}
+                                  danger
+                                  onClick={() => {
+                                    handleHardDelete(payment.id);
+                                    setActiveDropdownId(null);
+                                  }}
+                                >
+                                  Delete
+                                </ActionMenuItem>
+                              </>
+                            )}
                           </ActionMenu>
                         </td>
                       </tr>

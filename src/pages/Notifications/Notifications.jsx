@@ -1,4 +1,5 @@
 import { useEffect, useState, useContext } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import EmptyState from "../../components/EmptyState";
@@ -13,6 +14,7 @@ const Notifications = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [markingId, setMarkingId] = useState(null);
   const [error, setError] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -76,13 +78,18 @@ const Notifications = () => {
   }, [currentPage, limit, selectedGym, selectedBranch, dateFilter]);
 
   const markAsRead = async (id) => {
+    if (markingId === id) return;
     try {
+      setMarkingId(id);
       await api.put(`/notifications/${id}/read`);
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, status: "read", is_read: 1 } : n))
       );
     } catch (err) {
       console.error("Failed to mark as read", err);
+      toast.error(err.response?.data?.message || "Failed to mark notification as read");
+    } finally {
+      setMarkingId(null);
     }
   };
 
@@ -209,10 +216,11 @@ const Notifications = () => {
                           <button
                             type="button"
                             className="notif-mark-read-btn"
+                            disabled={markingId === notif.id}
                             onClick={() => markAsRead(notif.id)}
                           >
                             <Check size={13} />
-                            <span>Mark as read</span>
+                            <span>{markingId === notif.id ? "Marking..." : "Mark as read"}</span>
                           </button>
                         )}
                       </td>
