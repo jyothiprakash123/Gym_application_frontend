@@ -15,6 +15,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
+import useRowSelection from "../../hooks/useRowSelection";
 import "../Members/Members.css"; // Reuse existing UI styles
 
 const Expenses = () => {
@@ -28,6 +29,13 @@ const Expenses = () => {
   const canViewExpenses = hasPermission("expenses:view");
 
   const [expenses, setExpenses] = useState([]);
+  const {
+    selectedIds,
+    isSelected,
+    isAllSelected,
+    toggleRow,
+    toggleAll,
+  } = useRowSelection(expenses);
   const [metrics, setMetrics] = useState({ totalAmount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -149,7 +157,11 @@ const Expenses = () => {
         params.branchId = selectedBranch;
       }
       const response = await api.get("/expenses", { params });
-      const exportExpenses = response.data.data?.expenses || expenses;
+      let exportExpenses = response.data.data?.expenses || expenses;
+
+      if (selectedIds.length > 0) {
+        exportExpenses = exportExpenses.filter((e) => selectedIds.includes(e.id));
+      }
 
       if (!exportExpenses || exportExpenses.length === 0) {
         toast.error("No expenses found to export");
@@ -841,7 +853,7 @@ const Expenses = () => {
               <thead>
                 <tr>
                   <th style={{ width: 40 }}>
-                    <input type="checkbox" className="cb" />
+                    <input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} />
                   </th>
                   <th onClick={() => handleSort("description")} className="sortable">
                     Description <span className="sort-icon">{sortConfig.key === "description" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
@@ -866,7 +878,7 @@ const Expenses = () => {
                   {expenses.map((expense, i) => (
                       <tr key={expense.id}>
                         <td>
-                          <input type="checkbox" className="cb" />
+                          <input type="checkbox" className="cb" aria-label={`Select ${expense.description || expense.category}`} checked={isSelected(expense.id)} onChange={() => toggleRow(expense.id)} />
                         </td>
                         <td>
                           <div className="member-cell">

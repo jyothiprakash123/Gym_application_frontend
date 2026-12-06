@@ -1,6 +1,8 @@
-import React, { useRef, useEffect, useState, useLayoutEffect, useCallback } from "react";
+import React, { useRef, useEffect, useState, useLayoutEffect, useCallback, useContext, createContext } from "react";
 import { createPortal } from "react-dom";
 import "./ActionMenu.css";
+
+const ActionMenuContext = createContext(null);
 
 export const ActionMenuItem = ({
   icon: Icon,
@@ -11,6 +13,8 @@ export const ActionMenuItem = ({
   disabled = false,
   ...props
 }) => {
+  const closeMenu = useContext(ActionMenuContext);
+
   const renderIcon = () => {
     if (!Icon) return null;
     if (React.isValidElement(Icon)) return Icon;
@@ -23,7 +27,10 @@ export const ActionMenuItem = ({
     <button
       type="button"
       className={`dropdown-item ${danger ? "delete" : ""} ${className}`}
-      onClick={onClick}
+      onClick={(e) => {
+        onClick?.(e);
+        closeMenu?.();
+      }}
       disabled={disabled}
       {...props}
     >
@@ -187,6 +194,7 @@ export const ActionMenu = ({
           title={editTitle}
           onClick={(e) => {
             e.stopPropagation();
+            onClose?.();
             onEdit(e);
           }}
         >
@@ -221,15 +229,17 @@ export const ActionMenu = ({
 
       {isOpen &&
         createPortal(
-          <div
-            ref={menuRef}
-            className={`action-dropdown-menu action-dropdown-portal ${
-              openUp ? "dropdown-up-portal" : ""
-            }`}
-            style={menuStyle || { position: "fixed", visibility: "hidden", zIndex: 9999 }}
-          >
-            {children}
-          </div>,
+          <ActionMenuContext.Provider value={onClose}>
+            <div
+              ref={menuRef}
+              className={`action-dropdown-menu action-dropdown-portal ${
+                openUp ? "dropdown-up-portal" : ""
+              }`}
+              style={menuStyle || { position: "fixed", visibility: "hidden", zIndex: 9999 }}
+            >
+              {children}
+            </div>
+          </ActionMenuContext.Provider>,
           document.body
         )}
     </div>

@@ -336,7 +336,11 @@ const Users = () => {
 
   // Excel Export
   const handleExportCSV = () => {
-    const exportData = filteredUsers.length > 0 ? filteredUsers : users;
+    const baseData = filteredUsers.length > 0 ? filteredUsers : users;
+    const exportData =
+      selectedUserIds.length > 0
+        ? users.filter((u) => selectedUserIds.includes(u.id))
+        : baseData;
     if (exportData.length === 0) {
       toast.error("No users available to export");
       return;

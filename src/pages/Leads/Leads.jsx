@@ -19,6 +19,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
+import useRowSelection from "../../hooks/useRowSelection";
 
 const formatDate = (dateStr) => {
   if (!dateStr) return "—";
@@ -72,6 +73,13 @@ const Leads = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
   const [leads, setLeads] = useState([]);
+  const {
+    selectedIds,
+    isSelected,
+    isAllSelected,
+    toggleRow,
+    toggleAll,
+  } = useRowSelection(leads);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -176,7 +184,11 @@ const Leads = () => {
       if (sortConfig.key) url += `&sort_by=${sortConfig.key}&sort_dir=${sortConfig.direction}`;
 
       const response = await api.get(url);
-      const exportLeads = response.data.data?.leads || leads;
+      let exportLeads = response.data.data?.leads || leads;
+
+      if (selectedIds.length > 0) {
+        exportLeads = exportLeads.filter((l) => selectedIds.includes(l.id));
+      }
 
       if (!exportLeads || exportLeads.length === 0) {
         toast.error("No leads found to export");
@@ -308,7 +320,7 @@ const Leads = () => {
               <thead>
                 <tr>
                   <th style={{ width: 40 }}>
-                    <input type="checkbox" className="cb" />
+                    <input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} />
                   </th>
                   <th onClick={() => handleSort("full_name")} className="sortable">
                     Name <span className="sort-icon">{sortConfig.key === "full_name" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
@@ -341,7 +353,7 @@ const Leads = () => {
                     return (
                       <tr key={lead.id}>
                         <td>
-                          <input type="checkbox" className="cb" />
+                          <input type="checkbox" className="cb" aria-label={`Select ${lead.full_name}`} checked={isSelected(lead.id)} onChange={() => toggleRow(lead.id)} />
                         </td>
                         <td>
                           <div className="member-cell">

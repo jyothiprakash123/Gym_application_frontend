@@ -20,6 +20,7 @@ import ImportMembersModal from "./ImportMembersModal";
 import HoldFeesModal from "./HoldFeesModal";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import { exportCsvTextToExcel } from "../../utils/excelExport";
+import useRowSelection from "../../hooks/useRowSelection";
 
 const Members = () => {
   const navigate = useNavigate();
@@ -37,6 +38,13 @@ const Members = () => {
   const canHoldFees = hasPermission("members:hold_fees");
 
   const [members, setMembers] = useState([]);
+  const {
+    selectedIds,
+    isSelected,
+    isAllSelected,
+    toggleRow,
+    toggleAll,
+  } = useRowSelection(members);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -44,6 +52,9 @@ const Members = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [activeMembersCount, setActiveMembersCount] = useState(0);
+  const [membersOnPlanCount, setMembersOnPlanCount] = useState(0);
+  const [expiringIn7DaysCount, setExpiringIn7DaysCount] = useState(0);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -127,15 +138,35 @@ const Members = () => {
 
       const response = await api.get("/members", { params });
 
-      const { members: membersData, pagination } = response.data.data;
+      const { members: membersData = [], pagination, stats } = response.data.data;
 
-      setMembers(membersData || []);
+      setMembers(membersData);
 
       if (pagination) {
         setTotalPages(pagination.totalPages);
         setTotalItems(pagination.totalItems);
         setCurrentPage(pagination.currentPage);
       }
+
+      setActiveMembersCount(
+        stats?.activeMembers !== undefined
+          ? stats.activeMembers
+          : membersData.filter((m) => m.is_active).length
+      );
+      setMembersOnPlanCount(
+        stats?.membersOnPlan !== undefined
+          ? stats.membersOnPlan
+          : membersData.filter((m) => m.plan_name).length
+      );
+      setExpiringIn7DaysCount(
+        stats?.expiringIn7Days !== undefined
+          ? stats.expiringIn7Days
+          : membersData.filter((m) => {
+              if (!m.expiry_date || m.membership_status === "on_hold") return false;
+              const rem = getDaysRemaining(m.expiry_date);
+              return rem !== null && rem >= 0 && rem <= 7;
+            }).length
+      );
     } catch (err) {
       setError(err.response?.data?.message || "Failed to fetch members");
     } finally {
@@ -211,6 +242,7 @@ const Members = () => {
 
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
+      if (selectedIds.length > 0) params.ids = selectedIds.join(",");
 
       const response = await api.get("/members/export", {
         params,
@@ -272,24 +304,7 @@ const Members = () => {
     return pages;
   };
 
-  // Calculate Stats based on current page
   const totalMembersCount = totalItems;
-  const activeMembersCount = members.filter(m => m.is_active).length;
-  const membersOnPlanCount = members.filter(m => m.plan_name).length;
-  
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
-  const expiringThisMonthCount = members.filter(m => {
-    if (!m.expiry_date) return false;
-    const expiry = new Date(m.expiry_date);
-    return expiry.getMonth() === currentMonth && expiry.getFullYear() === currentYear;
-  }).length;
-  const expiringIn7DaysCount = members.filter(m => {
-    if (!m.expiry_date || m.membership_status === "on_hold") return false;
-    const rem = getDaysRemaining(m.expiry_date);
-    return rem !== null && rem >= 0 && rem <= 7;
-  }).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -397,7 +412,7 @@ const Members = () => {
             <table className="table-members">
               <thead>
                 <tr>
-                  <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                  <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} /></th>
                   <th style={{width: "60px"}}>S.No</th>
                   <SortableHeader label="Name" sortKey="full_name" />
                   <th>Contact</th>
@@ -415,7 +430,7 @@ const Members = () => {
                   const isNearBottom = index >= Math.max(1, members.length - 3);
                   return (
                     <tr key={member.id}>
-                    <td><input type="checkbox" className="cb" aria-label={`Select ${member.full_name}`} /></td>
+                    <td><input type="checkbox" className="cb" aria-label={`Select ${member.full_name}`} checked={isSelected(member.id)} onChange={() => toggleRow(member.id)} /></td>
                     <td>{(currentPage - 1) * limit + index + 1}</td>
                     <td>
                       <div className="member-cell">
