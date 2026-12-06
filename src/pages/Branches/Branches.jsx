@@ -16,6 +16,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
+import useRowSelection from "../../hooks/useRowSelection";
 
 const Branches = () => {
   const { user } = useContext(AuthContext);
@@ -23,12 +24,21 @@ const Branches = () => {
   const { selectedGym } = useContext(AppContext);
 
   const [branches, setBranches] = useState([]);
+  const {
+    selectedIds,
+    isSelected,
+    isAllSelected,
+    toggleRow,
+    toggleAll,
+  } = useRowSelection(branches);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [activeBranchesCount, setActiveBranchesCount] = useState(0);
+  const [inactiveBranchesCount, setInactiveBranchesCount] = useState(0);
   const [limit, setLimit] = useState(10);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -102,6 +112,7 @@ const Branches = () => {
 
       let branchesData = response.data.data.branches || [];
       const pagination = response.data.data.pagination;
+      const stats = response.data.data?.stats;
 
       if (currentFilters.status === "active") {
         branchesData = branchesData.filter(b => b.is_active);
@@ -116,6 +127,17 @@ const Branches = () => {
         setTotalItems(pagination.totalItems);
         setCurrentPage(pagination.currentPage);
       }
+
+      setActiveBranchesCount(
+        stats?.activeBranches !== undefined
+          ? stats.activeBranches
+          : branchesData.filter((b) => b.is_active).length
+      );
+      setInactiveBranchesCount(
+        stats?.inactiveBranches !== undefined
+          ? stats.inactiveBranches
+          : branchesData.filter((b) => !b.is_active).length
+      );
     } catch (err) {
       setError(err.response?.data?.message || "Failed to fetch branches");
     } finally {
@@ -205,6 +227,10 @@ const Branches = () => {
         exportBranches = exportBranches.filter((b) => !b.is_active);
       }
 
+      if (selectedIds.length > 0) {
+        exportBranches = exportBranches.filter((b) => selectedIds.includes(b.id));
+      }
+
       if (!exportBranches || exportBranches.length === 0) {
         toast.error("No branches found to export");
         return;
@@ -264,9 +290,6 @@ const Branches = () => {
     }
     return pages;
   };
-
-  const activeBranchesCount = branches.filter(b => b.is_active).length;
-  const inactiveBranchesCount = branches.filter(b => !b.is_active).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -351,7 +374,7 @@ const Branches = () => {
               <table className="table-branches">
                 <thead>
                   <tr>
-                    <th style={{ width: "40px" }}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                    <th style={{ width: "40px" }}><input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} /></th>
                     <SortableHeader label="Name" sortKey="name" />
                     <SortableHeader label="Contact" sortKey="phone" />
                     <SortableHeader label="City" sortKey="city" />
@@ -366,7 +389,7 @@ const Branches = () => {
                     const isNearBottom = index >= Math.max(1, branches.length - 3);
                     return (
                       <tr key={branch.id}>
-                        <td><input type="checkbox" className="cb" aria-label={`Select ${branch.name}`} /></td>
+                        <td><input type="checkbox" className="cb" aria-label={`Select ${branch.name}`} checked={isSelected(branch.id)} onChange={() => toggleRow(branch.id)} /></td>
                         <td>
                           <div className="member-cell">
                             <div className={`av ${getAvatarColorClass(index)}`}>

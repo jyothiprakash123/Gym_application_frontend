@@ -12,6 +12,7 @@ import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
 import { exportToExcel } from "../../utils/excelExport";
+import useRowSelection from "../../hooks/useRowSelection";
 
 import { AppContext } from "../../context/AppContext";
 
@@ -20,6 +21,13 @@ const Gyms = () => {
   const { selectedGym } = useContext(AppContext);
 
   const [gyms, setGyms] = useState([]);
+  const {
+    selectedIds,
+    isSelected,
+    isAllSelected,
+    toggleRow,
+    toggleAll,
+  } = useRowSelection(gyms);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -27,6 +35,8 @@ const Gyms = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [activeGymsCount, setActiveGymsCount] = useState(0);
+  const [inactiveGymsCount, setInactiveGymsCount] = useState(0);
   const [limit, setLimit] = useState(10);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -122,6 +132,7 @@ const Gyms = () => {
 
       const gymsData = response.data.data?.gyms || [];
       const pagination = response.data.data?.pagination;
+      const stats = response.data.data?.stats;
 
       setGyms(gymsData);
 
@@ -131,6 +142,17 @@ const Gyms = () => {
         const resolvedPage = pagination.currentPage ?? pagination.page ?? page;
         setCurrentPage(resolvedPage);
       }
+
+      setActiveGymsCount(
+        stats?.activeGyms !== undefined
+          ? stats.activeGyms
+          : gymsData.filter((g) => g.is_active).length
+      );
+      setInactiveGymsCount(
+        stats?.inactiveGyms !== undefined
+          ? stats.inactiveGyms
+          : gymsData.filter((g) => !g.is_active).length
+      );
     } catch (error) {
       setError(error.response?.data?.message || "Failed to load gyms");
     } finally {
@@ -203,7 +225,11 @@ const Gyms = () => {
     try {
       const params = buildGymQueryParams(1, 1000, debouncedSearch || "", sortConfig, filters);
       const response = await api.get("/gyms", { params });
-      const exportGyms = response.data.data?.gyms || gyms;
+      let exportGyms = response.data.data?.gyms || gyms;
+
+      if (selectedIds.length > 0) {
+        exportGyms = exportGyms.filter((g) => selectedIds.includes(g.id));
+      }
 
       if (!exportGyms || exportGyms.length === 0) {
         toast.error("No gyms found to export");
@@ -265,9 +291,6 @@ const Gyms = () => {
     }
     return pages;
   };
-
-  const activeGymsCount = gyms.filter(g => g.is_active).length;
-  const inactiveGymsCount = gyms.filter(g => !g.is_active).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -341,7 +364,7 @@ const Gyms = () => {
               <table className="table-gyms">
                 <thead>
                   <tr>
-                    <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                    <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} /></th>
                     <SortableHeader label="Name" sortKey="name" />
                     <SortableHeader label="Contact" sortKey="phone" />
                     <SortableHeader label="Location" sortKey="city" />
@@ -357,7 +380,7 @@ const Gyms = () => {
                     const isNearBottom = index >= Math.max(1, gyms.length - 3);
                     return (
                       <tr key={gym.id}>
-                        <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} /></td>
+                        <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} checked={isSelected(gym.id)} onChange={() => toggleRow(gym.id)} /></td>
                         <td>
                           <div className="member-cell">
                             <div className={`av ${getAvatarColorClass(index)}`}>

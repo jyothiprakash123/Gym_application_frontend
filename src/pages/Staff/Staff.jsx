@@ -18,6 +18,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
+import useRowSelection from "../../hooks/useRowSelection";
 
 const Staff = () => {
   const navigate = useNavigate();
@@ -30,12 +31,22 @@ const Staff = () => {
   const canDeleteStaff = hasPermission("staff:delete");
 
   const [staffList, setStaffList] = useState([]);
+  const {
+    selectedIds,
+    isSelected,
+    isAllSelected,
+    toggleRow,
+    toggleAll,
+  } = useRowSelection(staffList);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [activeStaffCount, setActiveStaffCount] = useState(0);
+  const [inactiveStaffCount, setInactiveStaffCount] = useState(0);
+  const [trainersCount, setTrainersCount] = useState(0);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -109,7 +120,7 @@ const Staff = () => {
       const response = await api.get("/staff", { params });
 
       let staffData = response.data.data.staff || [];
-      const { pagination } = response.data.data;
+      const { pagination, stats } = response.data.data;
       
       if (currentFilters.status === "active") {
         staffData = staffData.filter(s => s.is_active);
@@ -124,6 +135,24 @@ const Staff = () => {
         setTotalItems(pagination.totalItems);
         setCurrentPage(pagination.currentPage);
       }
+
+      setActiveStaffCount(
+        stats?.activeStaff !== undefined
+          ? stats.activeStaff
+          : staffData.filter((s) => s.is_active).length
+      );
+      setInactiveStaffCount(
+        stats?.inactiveStaff !== undefined
+          ? stats.inactiveStaff
+          : staffData.filter((s) => !s.is_active).length
+      );
+      setTrainersCount(
+        stats?.trainers !== undefined
+          ? stats.trainers
+          : staffData.filter(
+              (s) => s.role_name === "trainer" || s.designation?.toLowerCase().includes("trainer")
+            ).length
+      );
     } catch (err) {
       setError(err.response?.data?.message || "Failed to fetch staff");
     } finally {
@@ -219,6 +248,10 @@ const Staff = () => {
         exportStaff = exportStaff.filter((s) => !s.is_active);
       }
 
+      if (selectedIds.length > 0) {
+        exportStaff = exportStaff.filter((s) => selectedIds.includes(s.id));
+      }
+
       if (!exportStaff || exportStaff.length === 0) {
         toast.error("No staff found to export");
         return;
@@ -277,10 +310,6 @@ const Staff = () => {
     }
     return pages;
   };
-
-  const activeStaffCount = staffList.filter(s => s.is_active).length;
-  const inactiveStaffCount = staffList.filter(s => !s.is_active).length;
-  const trainersCount = staffList.filter(s => s.role_name === "trainer" || s.designation?.toLowerCase().includes("trainer")).length;
 
   const getAvatarColorClass = (index) => {
     const colors = ['av-blue', 'av-amber', 'av-green'];
@@ -372,7 +401,7 @@ const Staff = () => {
               <table className="table-staff">
                 <thead>
                   <tr>
-                    <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" /></th>
+                    <th style={{width: "40px"}}><input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} /></th>
                     <SortableHeader label="Name" sortKey="full_name" />
                     <th>Contact</th>
                     <SortableHeader label="Gym / Branch" sortKey="branch_name" />
@@ -387,7 +416,7 @@ const Staff = () => {
                     const isNearBottom = index >= Math.max(1, staffList.length - 3);
                     return (
                       <tr key={staff.id}>
-                        <td><input type="checkbox" className="cb" aria-label={`Select ${staff.full_name}`} /></td>
+                        <td><input type="checkbox" className="cb" aria-label={`Select ${staff.full_name}`} checked={isSelected(staff.id)} onChange={() => toggleRow(staff.id)} /></td>
                         <td>
                           <div className="member-cell">
                             <div className={`av ${getAvatarColorClass(index)}`}>
