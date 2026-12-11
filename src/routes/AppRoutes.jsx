@@ -27,6 +27,7 @@ import BillingPlans from "../pages/BillingPlans/BillingPlans";
 import Messages from "../pages/Messages/Messages";
 import AccessRequests from "../pages/AccessRequests/AccessRequests";
 import ModuleManagement from "../pages/ModuleManagement/ModuleManagement";
+import Workflow from "../pages/Workflow/Workflow";
 import NoPermission from "../pages/NoPermission/NoPermission";
 import MemberPortalLogin from "../pages/MemberPortal/MemberPortalLogin";
 import MemberPortal from "../pages/MemberPortal/MemberPortal";
@@ -288,6 +289,14 @@ const AppRoutes = () => {
                   element={
                     <RouteGuard requiredRoles={["system-admin"]}>
                       <ModuleManagement />
+                    </RouteGuard>
+                  }
+                />
+                <Route
+                  path="/workflow"
+                  element={
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]}>
+                      <Workflow />
                     </RouteGuard>
                   }
                 />

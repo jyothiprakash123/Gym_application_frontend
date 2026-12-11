@@ -155,7 +155,7 @@ const ModuleManagement = () => {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <h1 className="flezora-modmgmt-title">Module Management</h1>
             <span className="flezora-modmgmt-badge">
-              {activeModulesCount} / {modules.length || 27} Active
+              {activeModulesCount} / {modules.length || 28} Active
             </span>
           </div>
           <p className="flezora-modmgmt-sub">
