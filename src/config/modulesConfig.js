@@ -40,6 +40,7 @@ export const PLAN_MODULE_GROUPS = [
     modules: [
       { key: "notifications", label: "Notifications", path: "/notifications" },
       { key: "settings", label: "Settings", path: "/settings" },
+      { key: "workflow", label: "Workflow", path: "/workflow" },
     ],
   },
 ];

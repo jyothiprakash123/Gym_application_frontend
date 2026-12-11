@@ -119,21 +119,56 @@ const Layout = () => {
     };
   }, []);
   const [notifications, setNotifications] = useState([]);
+  const [notifPage, setNotifPage] = useState(1);
+  const [notifTotalPages, setNotifTotalPages] = useState(1);
+  const [notifTotalItems, setNotifTotalItems] = useState(0);
+  const [notifLoading, setNotifLoading] = useState(false);
   const [isRefreshingNotifs, setIsRefreshingNotifs] = useState(false);
+  const notifListRef = useRef(null);
+  const NOTIF_LIMIT = 25;
+
+  const applyNotifResponse = (data, fallbackPage = 1) => {
+    const list = data?.notifications || [];
+    const pagination = data?.pagination;
+    setNotifications(list);
+    if (pagination) {
+      setNotifPage(pagination.currentPage || fallbackPage);
+      setNotifTotalPages(pagination.totalPages || 1);
+      setNotifTotalItems(pagination.totalItems ?? list.length);
+    } else {
+      setNotifTotalItems(list.length);
+      setNotifTotalPages(1);
+    }
+  };
+
+  const fetchNotifications = async (page = 1) => {
+    try {
+      setNotifLoading(true);
+      const res = await api.get(
+        `/notifications?page=${page}&limit=${NOTIF_LIMIT}${selectedGym ? `&gymId=${selectedGym}` : ''}`
+      );
+      applyNotifResponse(res.data.data, page);
+      notifListRef.current?.scrollTo({ top: 0 });
+    } catch (err) {
+      console.error("Failed to fetch notifications", err);
+    } finally {
+      setNotifLoading(false);
+    }
+  };
 
   const handleRefreshNotifications = async () => {
     try {
       setIsRefreshingNotifs(true);
-      const res = await api.post('/notifications/refresh', { gymId: selectedGym || null, limit: 100 });
-      setNotifications(res.data.data.notifications || []);
+      const res = await api.post('/notifications/refresh', {
+        gymId: selectedGym || null,
+        page: 1,
+        limit: NOTIF_LIMIT,
+      });
+      applyNotifResponse(res.data.data, 1);
+      notifListRef.current?.scrollTo({ top: 0 });
     } catch (err) {
       console.error("Failed to refresh notifications", err);
-      try {
-        const fallbackRes = await api.get(`/notifications?limit=100${selectedGym ? `&gymId=${selectedGym}` : ''}`);
-        setNotifications(fallbackRes.data.data.notifications || []);
-      } catch (fallbackErr) {
-        console.error("Fallback notification fetch failed", fallbackErr);
-      }
+      await fetchNotifications(1);
     } finally {
       setIsRefreshingNotifs(false);
     }
@@ -178,10 +213,8 @@ const Layout = () => {
       })
       .catch(err => console.error("Failed to fetch sidebar, using sidebar.json", err));
 
-    // Fetch notifications
-    api.get('/notifications?limit=100')
-      .then(res => setNotifications(res.data.data.notifications || []))
-      .catch(err => console.error("Failed to fetch notifications", err));
+    // Fetch notifications (initial 25)
+    fetchNotifications(1);
   }, []);
 
   const handleMarkAsRead = async (id) => {
@@ -263,7 +296,8 @@ const Layout = () => {
     "/settings": ["system-admin", "super-admin"],
     "/notifications": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
     "/users": ["system-admin"],
-    "/billing-plans": ["system-admin"]
+    "/billing-plans": ["system-admin"],
+    "/workflow": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]
   };
 
   // Route to permission matrix key mapping
@@ -793,9 +827,7 @@ const Layout = () => {
                   setProfileMenuOpen(false);
                   setIsThemeFlyoutOpen(false);
                   if (willOpen) {
-                    api.get(`/notifications?limit=100${selectedGym ? `&gymId=${selectedGym}` : ''}`)
-                      .then(res => setNotifications(res.data.data.notifications || []))
-                      .catch(err => console.error("Failed to fetch notifications", err));
+                    fetchNotifications(1);
                   }
                 }}
               >
@@ -809,8 +841,8 @@ const Layout = () => {
                   <div className="notification-header">
                     <div className="notification-title-wrap">
                       <h4>Notifications</h4>
-                      {notifications.length > 0 && (
-                        <span className="notif-count-badge">{notifications.length}</span>
+                      {notifTotalItems > 0 && (
+                        <span className="notif-count-badge">{notifTotalItems}</span>
                       )}
                     </div>
                     <button
@@ -827,8 +859,10 @@ const Layout = () => {
                       <RotateCw size={13} className={isRefreshingNotifs ? "spin" : ""} />
                     </button>
                   </div>
-                  <div className="notification-list">
-                    {notifications.length === 0 ? (
+                  <div className="notification-list" ref={notifListRef}>
+                    {notifLoading && notifications.length === 0 ? (
+                      <div className="notification-empty">Loading...</div>
+                    ) : notifications.length === 0 ? (
                       <div className="notification-empty">No notifications</div>
                     ) : (
                       notifications.map(n => (
@@ -850,6 +884,55 @@ const Layout = () => {
                       ))
                     )}
                   </div>
+                  {notifTotalPages > 1 && (
+                    <div className="notif-pagination" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="notif-page-btn"
+                        disabled={notifPage <= 1 || notifLoading}
+                        onClick={() => fetchNotifications(notifPage - 1)}
+                        aria-label="Previous page"
+                      >
+                        &lsaquo;
+                      </button>
+                      {(() => {
+                        const pages = [];
+                        if (notifTotalPages <= 5) {
+                          for (let i = 1; i <= notifTotalPages; i++) pages.push(i);
+                        } else if (notifPage <= 3) {
+                          pages.push(1, 2, 3, '...', notifTotalPages);
+                        } else if (notifPage >= notifTotalPages - 2) {
+                          pages.push(1, '...', notifTotalPages - 2, notifTotalPages - 1, notifTotalPages);
+                        } else {
+                          pages.push(1, '...', notifPage - 1, notifPage, notifPage + 1, '...', notifTotalPages);
+                        }
+                        return pages.map((p, idx) =>
+                          p === '...' ? (
+                            <span key={`dots-${idx}`} className="notif-page-dots">...</span>
+                          ) : (
+                            <button
+                              key={p}
+                              type="button"
+                              className={`notif-page-btn ${notifPage === p ? 'active' : ''}`}
+                              disabled={notifLoading}
+                              onClick={() => fetchNotifications(p)}
+                            >
+                              {p}
+                            </button>
+                          )
+                        );
+                      })()}
+                      <button
+                        type="button"
+                        className="notif-page-btn"
+                        disabled={notifPage >= notifTotalPages || notifLoading}
+                        onClick={() => fetchNotifications(notifPage + 1)}
+                        aria-label="Next page"
+                      >
+                        &rsaquo;
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

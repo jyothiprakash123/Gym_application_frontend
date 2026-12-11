@@ -613,36 +613,56 @@ const Dashboard = () => {
 
                   {/* Net Profit / Loss Card */}
                   <div style={{
-                    background: financeSummary?.isProfit ? "rgba(22, 163, 74, 0.08)" : "rgba(220, 38, 38, 0.08)",
-                    border: financeSummary?.isProfit ? "1px solid rgba(22, 163, 74, 0.35)" : "1px solid rgba(220, 38, 38, 0.35)",
+                    background: financeLoading
+                      ? "var(--bg-subtle)"
+                      : financeSummary?.isProfit
+                      ? "rgba(22, 163, 74, 0.08)"
+                      : "rgba(220, 38, 38, 0.08)",
+                    border: financeLoading
+                      ? "1px solid var(--border-subtle)"
+                      : financeSummary?.isProfit
+                      ? "1px solid rgba(22, 163, 74, 0.35)"
+                      : "1px solid rgba(220, 38, 38, 0.35)",
                     borderRadius: "8px",
                     padding: "14px 16px",
                   }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                       <span style={{
                         fontSize: "12.5px",
-                        fontWeight: "600",
-                        color: financeSummary?.isProfit ? "#16a34a" : "#dc2626"
+                        fontWeight: financeLoading ? "500" : "600",
+                        color: financeLoading
+                          ? "var(--text-secondary)"
+                          : financeSummary?.isProfit
+                          ? "#16a34a"
+                          : "#dc2626"
                       }}>
-                        {financeSummary?.isProfit ? "Net Profit" : "Net Loss"}
+                        {financeLoading ? "Net Profit / Loss" : financeSummary?.isProfit ? "Net Profit" : "Net Loss"}
                       </span>
-                      <span style={{
-                        fontSize: "11px",
-                        fontWeight: "700",
-                        letterSpacing: "0.5px",
-                        padding: "2px 7px",
-                        borderRadius: "10px",
-                        textTransform: "uppercase",
-                        background: financeSummary?.isProfit ? "rgba(22, 163, 74, 0.18)" : "rgba(220, 38, 38, 0.18)",
-                        color: financeSummary?.isProfit ? "#16a34a" : "#dc2626",
-                      }}>
-                        {financeSummary?.status === "break-even" ? "Break-Even" : financeSummary?.isProfit ? "Profit" : "Loss"}
-                      </span>
+                      {financeLoading ? (
+                        <Skeleton style={{ height: "18px", width: "54px", borderRadius: "10px" }} />
+                      ) : (
+                        <span style={{
+                          fontSize: "11px",
+                          fontWeight: "700",
+                          letterSpacing: "0.5px",
+                          padding: "2px 7px",
+                          borderRadius: "10px",
+                          textTransform: "uppercase",
+                          background: financeSummary?.isProfit ? "rgba(22, 163, 74, 0.18)" : "rgba(220, 38, 38, 0.18)",
+                          color: financeSummary?.isProfit ? "#16a34a" : "#dc2626",
+                        }}>
+                          {financeSummary?.status === "break-even" ? "Break-Even" : financeSummary?.isProfit ? "Profit" : "Loss"}
+                        </span>
+                      )}
                     </div>
                     <div style={{
                       fontSize: "20px",
                       fontWeight: "700",
-                      color: financeSummary?.isProfit ? "#16a34a" : "#dc2626"
+                      color: financeLoading
+                        ? "var(--text-secondary)"
+                        : financeSummary?.isProfit
+                        ? "#16a34a"
+                        : "#dc2626"
                     }}>
                       {financeLoading ? (
                         <Skeleton style={{ height: "24px", width: "120px" }} />
@@ -653,12 +673,22 @@ const Dashboard = () => {
                     <div style={{
                       fontSize: "11.5px",
                       fontWeight: "500",
-                      color: financeSummary?.isProfit ? "#15803d" : "#b91c1c",
+                      color: financeLoading
+                        ? "var(--text-secondary)"
+                        : financeSummary?.isProfit
+                        ? "#15803d"
+                        : "#b91c1c",
                       marginTop: "4px"
                     }}>
-                      {financeSummary?.revenue > 0 
-                        ? `${financeSummary?.profitMargin}% profit margin`
-                        : (financeSummary?.expenses > 0 ? "100% loss margin (no revenue)" : "No activity recorded")}
+                      {financeLoading ? (
+                        <Skeleton style={{ height: "14px", width: "130px" }} />
+                      ) : financeSummary?.revenue > 0 ? (
+                        `${financeSummary?.profitMargin}% profit margin`
+                      ) : financeSummary?.expenses > 0 ? (
+                        "100% loss margin (no revenue)"
+                      ) : (
+                        "No activity recorded"
+                      )}
                     </div>
                   </div>
                 </div>
