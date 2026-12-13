@@ -1,13 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 
-// 1. Core Flezora Flexing-F Vector Mark
+// 1. Core FlexAura Flexing-F Vector Mark
 // Carefully crafted to match the reference brand sheet:
 // - Dynamic forward-swept top bar
 // - Dynamic forward-swept middle bar
 // - Aerodynamic sweeping left blade
 // - Perfectly integrated flexing bodybuilder silhouette in classic bicep pose
-function getFlezoraEmblemSvg(silhouetteColor = 'url(#flezora-silhouette)') {
+function getFlexAuraEmblemSvg(silhouetteColor = 'url(#flexaura-silhouette)') {
   return `
     <!-- Top Horizontal Sweeping Wing of the F -->
     <path d="
@@ -20,7 +20,7 @@ function getFlezoraEmblemSvg(silhouetteColor = 'url(#flezora-silhouette)') {
       L 272 170
       C 258 170, 246 164, 238 152
       C 228 140, 214 126, 194 114 Z
-    " fill="url(#flezora-cyan-blue)" />
+    " fill="url(#flexaura-cyan-blue)" />
 
     <!-- Middle Horizontal Wing of the F -->
     <path d="
@@ -31,7 +31,7 @@ function getFlezoraEmblemSvg(silhouetteColor = 'url(#flezora-silhouette)') {
       C 338 274, 331 278, 322 278
       L 230 278
       C 238 262, 242 240, 244 218 Z
-    " fill="url(#flezora-cyan-blue)" />
+    " fill="url(#flexaura-cyan-blue)" />
 
     <!-- Left Aerodynamic Swoop & Lower Blade of the F -->
     <path d="
@@ -50,7 +50,7 @@ function getFlezoraEmblemSvg(silhouetteColor = 'url(#flezora-silhouette)') {
       C 196 292, 190 274, 188 252
       C 184 215, 198 175, 218 150
       C 210 138, 202 126, 194 114 Z
-    " fill="url(#flezora-cyan-blue)" />
+    " fill="url(#flexaura-cyan-blue)" />
 
     <!-- Integrated Flexing Athlete: Head, Neck, Flexed Bicep, Torso -->
     <g fill="${silhouetteColor}">
@@ -94,21 +94,21 @@ function generateAppIconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <!-- Deep Luxury Midnight Radial Gradient -->
-    <radialGradient id="flezora-bg" cx="50%" cy="28%" r="85%">
+    <radialGradient id="flexaura-bg" cx="50%" cy="28%" r="85%">
       <stop offset="0%" stop-color="#0f1b38" />
       <stop offset="55%" stop-color="#070c1d" />
       <stop offset="100%" stop-color="#03060e" />
     </radialGradient>
 
     <!-- Ambient Bottom Neon Blue Glow for 3D depth -->
-    <radialGradient id="flezora-bottom-glow" cx="50%" cy="92%" r="65%">
+    <radialGradient id="flexaura-bottom-glow" cx="50%" cy="92%" r="65%">
       <stop offset="0%" stop-color="#0066ff" stop-opacity="0.38" />
       <stop offset="50%" stop-color="#0044cc" stop-opacity="0.14" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <!-- Electric Neon Cyan to Vivid Azure Gradient -->
-    <linearGradient id="flezora-cyan-blue" x1="10%" y1="10%" x2="90%" y2="90%">
+    <linearGradient id="flexaura-cyan-blue" x1="10%" y1="10%" x2="90%" y2="90%">
       <stop offset="0%" stop-color="#00F5FF" />
       <stop offset="28%" stop-color="#00D2FF" />
       <stop offset="68%" stop-color="#0072FF" />
@@ -116,30 +116,30 @@ function generateAppIconSvg() {
     </linearGradient>
 
     <!-- Silhouette Dark Color (Seamless blend with background) -->
-    <linearGradient id="flezora-silhouette" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="flexaura-silhouette" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0b142b" />
       <stop offset="100%" stop-color="#060b18" />
     </linearGradient>
 
     <!-- Subtle Premium Glow -->
-    <filter id="flezora-glow" x="-15%" y="-15%" width="130%" height="130%">
+    <filter id="flexaura-glow" x="-15%" y="-15%" width="130%" height="130%">
       <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#0080ff" flood-opacity="0.28" />
     </filter>
   </defs>
 
   <!-- 1. Luxury Dark Squircle Base -->
-  <rect width="512" height="512" rx="114" fill="url(#flezora-bg)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-bg)" />
   
   <!-- Ambient bottom neon lighting -->
-  <rect width="512" height="512" rx="114" fill="url(#flezora-bottom-glow)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-bottom-glow)" />
 
   <!-- Subtle Rim stroke -->
   <rect x="2" y="2" width="508" height="508" rx="112" fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
   <rect x="4" y="4" width="504" height="504" rx="110" fill="none" stroke="rgba(0, 240, 255, 0.12)" stroke-width="1" />
 
-  <!-- 2. The Flezora Flexing-F Emblem -->
-  <g filter="url(#flezora-glow)">
-    ${getFlezoraEmblemSvg()}
+  <!-- 2. The FlexAura Flexing-F Emblem -->
+  <g filter="url(#flexaura-glow)">
+    ${getFlexAuraEmblemSvg()}
   </g>
 </svg>
 `;
@@ -150,7 +150,7 @@ function generateStandaloneMarkSvg(isLight = false) {
   const silColor = isLight ? '#0B132B' : '#070C1D';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <linearGradient id="flezora-cyan-blue" x1="10%" y1="10%" x2="90%" y2="90%">
+    <linearGradient id="flexaura-cyan-blue" x1="10%" y1="10%" x2="90%" y2="90%">
       <stop offset="0%" stop-color="#00F5FF" />
       <stop offset="28%" stop-color="#00D2FF" />
       <stop offset="68%" stop-color="#0072FF" />
@@ -161,7 +161,7 @@ function generateStandaloneMarkSvg(isLight = false) {
     </filter>
   </defs>
   <g filter="url(#mark-glow)">
-    ${getFlezoraEmblemSvg(silColor)}
+    ${getFlexAuraEmblemSvg(silColor)}
   </g>
 </svg>
 `;
@@ -170,7 +170,7 @@ function generateStandaloneMarkSvg(isLight = false) {
 // Write the files
 const frontendPublic = path.join(__dirname, '..', 'public');
 fs.writeFileSync(path.join(frontendPublic, 'favicon.svg'), generateAppIconSvg());
-fs.writeFileSync(path.join(frontendPublic, 'flezora-mark.svg'), generateAppIconSvg());
-fs.writeFileSync(path.join(frontendPublic, 'flezora-icon-standalone.svg'), generateStandaloneMarkSvg(false));
+fs.writeFileSync(path.join(frontendPublic, 'flexaura-mark.svg'), generateAppIconSvg());
+fs.writeFileSync(path.join(frontendPublic, 'flexaura-icon-standalone.svg'), generateStandaloneMarkSvg(false));
 
-console.log('Successfully generated Flezora SVG icons in public folder!');
+console.log('Successfully generated FlexAura SVG icons in public folder!');

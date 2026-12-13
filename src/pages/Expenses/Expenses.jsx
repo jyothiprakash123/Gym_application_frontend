@@ -170,7 +170,7 @@ const Expenses = () => {
 
       exportToExcel({
         data: exportExpenses,
-        fileName: "Flezora_Expenses_Export",
+        fileName: "FlexAura_Expenses_Export",
         sheetName: "Expenses",
         columns: [
           { header: "Title", key: "title" },

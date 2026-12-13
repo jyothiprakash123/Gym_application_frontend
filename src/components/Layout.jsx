@@ -295,7 +295,7 @@ const Layout = () => {
     "/expenses": ["system-admin", "super-admin", "admin", "accountant"],
     "/settings": ["system-admin", "super-admin"],
     "/notifications": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"],
-    "/users": ["system-admin"],
+    "/users": ["system-admin", "super-admin", "admin"],
     "/billing-plans": ["system-admin"],
     "/workflow": ["system-admin", "super-admin", "admin", "front-desk", "trainer", "accountant"]
   };
@@ -445,9 +445,9 @@ const Layout = () => {
         const activeGym =
           gyms.find((g) => g.id === selectedGym) ||
           (user?.role_name !== "system-admin" && gyms.length === 1 ? gyms[0] : null);
-        const brandName = activeGym?.name || user?.gym_name || "Flezora";
+        const brandName = activeGym?.name || user?.gym_name || "FlexAura";
         const brandLogoUrl =
-          activeGym?.logo_url || user?.gym_logo_url || "/flezora-mark.svg?v=2";
+          activeGym?.logo_url || user?.gym_logo_url || "/flexaura-mark.svg?v=3";
 
         return (
           <>
@@ -461,7 +461,7 @@ const Layout = () => {
                   alt={brandName}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = "/flezora-mark.svg?v=2";
+                    e.currentTarget.src = "/flexaura-mark.svg?v=3";
                   }}
                   style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'contain', boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }}
                 />
@@ -1169,9 +1169,11 @@ const Layout = () => {
                       {user.role.name || user.role_name || "Current Role"}
                     </option>
                   )}
-                  {roles.map(r => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
-                  ))}
+                  {roles
+                    .filter((r) => r.name?.toLowerCase() !== "system-admin")
+                    .map(r => (
+                      <option key={r.id} value={r.id}>{r.name}</option>
+                    ))}
                 </select>
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>

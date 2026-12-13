@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 // =========================================================================
-// FLEZORA PREMIUM BRAND VECTOR DEFINITIONS
+// FLEXAURA PREMIUM BRAND VECTOR DEFINITIONS
 // Crafted to match the reference brand sheet (dark luxury squircle + neon flexing F + wordmark)
 // =========================================================================
 
@@ -12,7 +12,7 @@ const path = require('path');
 // 2. Middle dynamic wing
 // 3. Lower athletic blade
 // 4. Muscular athlete silhouette in bicep flex pose
-function getFlezoraMarkGroup(silhouetteColor = 'url(#flezora-sil-grad)') {
+function getFlexAuraMarkGroup(silhouetteColor = 'url(#flexaura-sil-grad)') {
   return `
     <!-- Top Sweeping Wing of the F -->
     <path d="
@@ -25,7 +25,7 @@ function getFlezoraMarkGroup(silhouetteColor = 'url(#flezora-sil-grad)') {
       L 272 174
       C 256 174, 244 166, 236 154
       C 224 140, 210 128, 190 120 Z
-    " fill="url(#flezora-neon-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
     <!-- Middle Dynamic Wing of the F -->
     <path d="
@@ -36,7 +36,7 @@ function getFlezoraMarkGroup(silhouetteColor = 'url(#flezora-sil-grad)') {
       C 344 280, 336 284, 326 284
       L 230 284
       C 238 266, 243 244, 246 222 Z
-    " fill="url(#flezora-neon-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
     <!-- Left Aerodynamic Sweeping Blade & Lower Stem of the F -->
     <path d="
@@ -55,7 +55,7 @@ function getFlezoraMarkGroup(silhouetteColor = 'url(#flezora-sil-grad)') {
       C 190 300, 184 280, 182 256
       C 180 216, 196 172, 216 146
       C 208 136, 198 126, 190 120 Z
-    " fill="url(#flezora-neon-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
     <!-- Muscular Athlete in Bicep Flex Pose (Silhouette) -->
     <g fill="${silhouetteColor}">
@@ -107,21 +107,21 @@ function generateAppIconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <!-- Deep Luxury Midnight Radial Gradient -->
-    <radialGradient id="flezora-dark-bg" cx="50%" cy="26%" r="85%">
+    <radialGradient id="flexaura-dark-bg" cx="50%" cy="26%" r="85%">
       <stop offset="0%" stop-color="#0f1b3a" />
       <stop offset="55%" stop-color="#070c1e" />
       <stop offset="100%" stop-color="#03050d" />
     </radialGradient>
 
     <!-- Ambient 3D Bottom Neon Glow -->
-    <radialGradient id="flezora-glow-bg" cx="50%" cy="92%" r="65%">
+    <radialGradient id="flexaura-glow-bg" cx="50%" cy="92%" r="65%">
       <stop offset="0%" stop-color="#0066ff" stop-opacity="0.42" />
       <stop offset="50%" stop-color="#0038b8" stop-opacity="0.16" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
     <!-- Electric Neon Cyan to Vivid Azure Blue Gradient -->
-    <linearGradient id="flezora-neon-grad" x1="12%" y1="10%" x2="88%" y2="90%">
+    <linearGradient id="flexaura-neon-grad" x1="12%" y1="10%" x2="88%" y2="90%">
       <stop offset="0%" stop-color="#00F5FF" />
       <stop offset="26%" stop-color="#00D2FF" />
       <stop offset="65%" stop-color="#0072FF" />
@@ -129,28 +129,28 @@ function generateAppIconSvg() {
     </linearGradient>
 
     <!-- Dark Silhouette Color Gradient -->
-    <linearGradient id="flezora-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="flexaura-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0b142b" />
       <stop offset="100%" stop-color="#050914" />
     </linearGradient>
 
     <!-- Drop Shadow / Glow for standard luxury finish -->
-    <filter id="flezora-emblem-glow" x="-20%" y="-20%" width="140%" height="140%">
+    <filter id="flexaura-emblem-glow" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="6" stdDeviation="16" flood-color="#0072ff" flood-opacity="0.32" />
     </filter>
   </defs>
 
   <!-- 1. Luxury Dark Squircle Base (Apple smooth curvature) -->
-  <rect width="512" height="512" rx="114" fill="url(#flezora-dark-bg)" />
-  <rect width="512" height="512" rx="114" fill="url(#flezora-glow-bg)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-dark-bg)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-glow-bg)" />
 
   <!-- Premium Subtle Rims -->
   <rect x="2" y="2" width="508" height="508" rx="112" fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
   <rect x="4" y="4" width="504" height="504" rx="110" fill="none" stroke="rgba(0, 240, 255, 0.15)" stroke-width="1" />
 
-  <!-- 2. The Flezora Flexing-F Emblem -->
-  <g filter="url(#flezora-emblem-glow)">
-    ${getFlezoraMarkGroup('url(#flezora-sil-grad)')}
+  <!-- 2. The FlexAura Flexing-F Emblem -->
+  <g filter="url(#flexaura-emblem-glow)">
+    ${getFlexAuraMarkGroup('url(#flexaura-sil-grad)')}
   </g>
 </svg>
 `;
@@ -160,28 +160,28 @@ function generateAppIconSvg() {
 function generateCircularIconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <radialGradient id="flezora-dark-bg-circ" cx="50%" cy="30%" r="80%">
+    <radialGradient id="flexaura-dark-bg-circ" cx="50%" cy="30%" r="80%">
       <stop offset="0%" stop-color="#0f1b3a" />
       <stop offset="60%" stop-color="#070c1e" />
       <stop offset="100%" stop-color="#03050d" />
     </radialGradient>
-    <linearGradient id="flezora-neon-grad" x1="12%" y1="10%" x2="88%" y2="90%">
+    <linearGradient id="flexaura-neon-grad" x1="12%" y1="10%" x2="88%" y2="90%">
       <stop offset="0%" stop-color="#00F5FF" />
       <stop offset="26%" stop-color="#00D2FF" />
       <stop offset="65%" stop-color="#0072FF" />
       <stop offset="100%" stop-color="#003ce0" />
     </linearGradient>
-    <linearGradient id="flezora-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="flexaura-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0b142b" />
       <stop offset="100%" stop-color="#050914" />
     </linearGradient>
   </defs>
 
-  <circle cx="256" cy="256" r="250" fill="url(#flezora-dark-bg-circ)" stroke="url(#flezora-neon-grad)" stroke-width="8" />
+  <circle cx="256" cy="256" r="250" fill="url(#flexaura-dark-bg-circ)" stroke="url(#flexaura-neon-grad)" stroke-width="8" />
   <circle cx="256" cy="256" r="242" fill="none" stroke="rgba(0, 240, 255, 0.2)" stroke-width="2" />
   
   <g transform="scale(0.9) translate(28, 28)">
-    ${getFlezoraMarkGroup('url(#flezora-sil-grad)')}
+    ${getFlexAuraMarkGroup('url(#flexaura-sil-grad)')}
   </g>
 </svg>
 `;
@@ -191,13 +191,13 @@ function generateCircularIconSvg() {
 function generateLightBrandLogoSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 180" fill="none">
   <defs>
-    <linearGradient id="flezora-neon-grad" x1="10%" y1="10%" x2="90%" y2="90%">
+    <linearGradient id="flexaura-neon-grad" x1="10%" y1="10%" x2="90%" y2="90%">
       <stop offset="0%" stop-color="#00F5FF" />
       <stop offset="28%" stop-color="#00D2FF" />
       <stop offset="68%" stop-color="#0072FF" />
       <stop offset="100%" stop-color="#003ce0" />
     </linearGradient>
-    <linearGradient id="flezora-triangle-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+    <linearGradient id="flexaura-triangle-grad" x1="0%" y1="100%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#0066FF" />
       <stop offset="100%" stop-color="#00E5FF" />
     </linearGradient>
@@ -208,25 +208,25 @@ function generateLightBrandLogoSvg() {
 
   <!-- Left Emblem (Scales 512 down to fit ~140 height) -->
   <g transform="translate(10, 10) scale(0.31)" filter="url(#light-logo-glow)">
-    ${getFlezoraMarkGroup('#091024')}
+    ${getFlexAuraMarkGroup('#091024')}
   </g>
 
   <!-- Divider line -->
   <line x1="175" y1="35" x2="175" y2="145" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round" />
 
-  <!-- Wordmark FLEZORA in bold modern geometric typography -->
+  <!-- Wordmark FLEXAURA in bold modern geometric typography -->
   <g transform="translate(198, 42)">
-    <!-- FLEZOR -->
+    <!-- FLEXAUR -->
     <text x="0" y="62" font-family="'Inter', 'Montserrat', 'Segoe UI', -apple-system, sans-serif" font-size="64" font-weight="900" letter-spacing="4" fill="#091024">
-      FLEZOR
+      FLEXAUR
     </text>
 
     <!-- Custom 'A' with sharp electric blue triangle inside -->
     <!-- The outer legs of A -->
-    <g transform="translate(336, 6)">
+    <g transform="translate(396, 6)">
       <path d="M 32 0 L 0 68 L 18 68 L 32 38 L 46 68 L 64 68 L 32 0 Z" fill="#091024" />
       <!-- The signature cyan-blue triangular delta in counter of 'A' -->
-      <polygon points="32,22 22,46 42,46" fill="url(#flezora-triangle-grad)" />
+      <polygon points="32,22 22,46 42,46" fill="url(#flexaura-triangle-grad)" />
     </g>
 
     <!-- Subtitle: GYM MANAGEMENT PLATFORM -->
@@ -240,15 +240,15 @@ function generateLightBrandLogoSvg() {
 
 // Generates the Horizontal Brand Lockup for Dark Background
 function generateDarkBrandLogoSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 180" fill="none">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 180" fill="none">
   <defs>
-    <linearGradient id="flezora-neon-grad" x1="10%" y1="10%" x2="90%" y2="90%">
+    <linearGradient id="flexaura-neon-grad" x1="10%" y1="10%" x2="90%" y2="90%">
       <stop offset="0%" stop-color="#00F5FF" />
       <stop offset="28%" stop-color="#00D2FF" />
       <stop offset="68%" stop-color="#0072FF" />
       <stop offset="100%" stop-color="#003ce0" />
     </linearGradient>
-    <linearGradient id="flezora-triangle-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+    <linearGradient id="flexaura-triangle-grad" x1="0%" y1="100%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#0066FF" />
       <stop offset="100%" stop-color="#00E5FF" />
     </linearGradient>
@@ -259,19 +259,19 @@ function generateDarkBrandLogoSvg() {
 
   <!-- Left Emblem (Scales 512 down to fit ~140 height) -->
   <g transform="translate(10, 10) scale(0.31)" filter="url(#dark-logo-glow)">
-    ${getFlezoraMarkGroup('#050A17')}
+    ${getFlexAuraMarkGroup('#050A17')}
   </g>
 
-  <!-- Wordmark FLEZORA in White -->
+  <!-- Wordmark FLEXAURA in White -->
   <g transform="translate(180, 42)">
     <text x="0" y="62" font-family="'Inter', 'Montserrat', 'Segoe UI', -apple-system, sans-serif" font-size="64" font-weight="900" letter-spacing="4" fill="#FFFFFF">
-      FLEZOR
+      FLEXAUR
     </text>
 
     <!-- Custom 'A' with sharp electric blue triangle -->
-    <g transform="translate(336, 6)">
+    <g transform="translate(396, 6)">
       <path d="M 32 0 L 0 68 L 18 68 L 32 38 L 46 68 L 64 68 L 32 0 Z" fill="#FFFFFF" />
-      <polygon points="32,22 22,46 42,46" fill="url(#flezora-triangle-grad)" />
+      <polygon points="32,22 22,46 42,46" fill="url(#flexaura-triangle-grad)" />
     </g>
 
     <!-- Subtitle: GYM MANAGEMENT PLATFORM -->
@@ -286,9 +286,9 @@ function generateDarkBrandLogoSvg() {
 // Write the files to public/
 const frontendPublic = path.join(__dirname, '..', 'public');
 fs.writeFileSync(path.join(frontendPublic, 'favicon.svg'), generateAppIconSvg());
-fs.writeFileSync(path.join(frontendPublic, 'flezora-mark.svg'), generateAppIconSvg());
-fs.writeFileSync(path.join(frontendPublic, 'flezora-circular.svg'), generateCircularIconSvg());
-fs.writeFileSync(path.join(frontendPublic, 'flezora-logo-light.svg'), generateLightBrandLogoSvg());
-fs.writeFileSync(path.join(frontendPublic, 'flezora-logo-dark.svg'), generateDarkBrandLogoSvg());
+fs.writeFileSync(path.join(frontendPublic, 'flexaura-mark.svg'), generateAppIconSvg());
+fs.writeFileSync(path.join(frontendPublic, 'flexaura-circular.svg'), generateCircularIconSvg());
+fs.writeFileSync(path.join(frontendPublic, 'flexaura-logo-light.svg'), generateLightBrandLogoSvg());
+fs.writeFileSync(path.join(frontendPublic, 'flexaura-logo-dark.svg'), generateDarkBrandLogoSvg());
 
-console.log('✅ All Flezora Brand Icons & Logos generated successfully!');
+console.log('✅ All FlexAura Brand Icons & Logos generated successfully!');

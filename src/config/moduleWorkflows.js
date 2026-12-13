@@ -1,4 +1,4 @@
-// Centralized workflow definitions for each Flezora module
+// Centralized workflow definitions for each FlexAura module
 // Used both in empty states (when no data/filters exist) and in the on-demand "How it works" drawer.
 
 export const MODULE_WORKFLOWS = {

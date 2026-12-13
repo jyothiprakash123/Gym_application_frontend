@@ -78,7 +78,7 @@ api.interceptors.response.use(
         // Never force a hard redirect during initial /auth/me session probe;
         // AuthContext & ProtectedRoute handle unauthenticated state cleanly.
         if (!requestUrl.includes("/auth/me")) {
-          window.dispatchEvent(new CustomEvent("flezora:auth-expired"));
+          window.dispatchEvent(new CustomEvent("flexaura:auth-expired"));
 
           const currentPath = window.location.pathname;
           const isPublicPath =

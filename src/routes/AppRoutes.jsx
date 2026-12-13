@@ -263,7 +263,7 @@ const AppRoutes = () => {
                 <Route
                   path="/users"
                   element={
-                    <RouteGuard requiredRoles={["system-admin"]}>
+                    <RouteGuard requiredRoles={["system-admin", "super-admin", "admin"]}>
                       <Users />
                     </RouteGuard>
                   }

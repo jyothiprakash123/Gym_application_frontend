@@ -131,7 +131,7 @@ const Payments = () => {
 
       exportToExcel({
         data: exportPayments,
-        fileName: "Flezora_Payments_Export",
+        fileName: "FlexAura_Payments_Export",
         sheetName: "Payments",
         columns: [
           { header: "Invoice #", key: "invoice_number" },

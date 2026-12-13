@@ -1,28 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <radialGradient id="flezora-dark-bg-circ" cx="50%" cy="30%" r="80%">
-      <stop offset="0%" stop-color="#0f1b3a" />
-      <stop offset="60%" stop-color="#070c1e" />
-      <stop offset="100%" stop-color="#03050d" />
+    <radialGradient id="flexaura-dark-bg-circ" cx="50%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#0b0d14" />
+      <stop offset="60%" stop-color="#030407" />
+      <stop offset="100%" stop-color="#000000" />
     </radialGradient>
-    <linearGradient id="flezora-neon-grad" x1="12%" y1="10%" x2="88%" y2="90%">
-      <stop offset="0%" stop-color="#00F5FF" />
-      <stop offset="26%" stop-color="#00D2FF" />
-      <stop offset="65%" stop-color="#0072FF" />
-      <stop offset="100%" stop-color="#003ce0" />
+    <linearGradient id="flexaura-neon-grad" x1="8%" y1="8%" x2="92%" y2="92%">
+      <stop offset="0%" stop-color="#00E1FF" />
+      <stop offset="28%" stop-color="#00A3FE" />
+      <stop offset="68%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#FC1D95" />
     </linearGradient>
-    <linearGradient id="flezora-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b142b" />
-      <stop offset="100%" stop-color="#050914" />
+    <linearGradient id="flexaura-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050508" />
+      <stop offset="100%" stop-color="#000000" />
     </linearGradient>
   </defs>
 
-  <circle cx="256" cy="256" r="250" fill="url(#flezora-dark-bg-circ)" stroke="url(#flezora-neon-grad)" stroke-width="8" />
-  <circle cx="256" cy="256" r="242" fill="none" stroke="rgba(0, 240, 255, 0.2)" stroke-width="2" />
-  
+  <circle cx="256" cy="256" r="250" fill="url(#flexaura-dark-bg-circ)" stroke="url(#flexaura-neon-grad)" stroke-width="8" />
+  <circle cx="256" cy="256" r="242" fill="none" stroke="rgba(252, 29, 149, 0.22)" stroke-width="2" />
+
   <g transform="scale(0.9) translate(28, 28)">
-    
-    <!-- Top Sweeping Wing of the F -->
     <path d="
       M 190 120
       C 220 102, 268 94, 320 94
@@ -33,9 +31,8 @@
       L 272 174
       C 256 174, 244 166, 236 154
       C 224 140, 210 128, 190 120 Z
-    " fill="url(#flezora-neon-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
-    <!-- Middle Dynamic Wing of the F -->
     <path d="
       M 246 222
       L 366 222
@@ -44,9 +41,8 @@
       C 344 280, 336 284, 326 284
       L 230 284
       C 238 266, 243 244, 246 222 Z
-    " fill="url(#flezora-neon-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
-    <!-- Left Aerodynamic Sweeping Blade & Lower Stem of the F -->
     <path d="
       M 190 120
       C 170 138, 146 176, 130 226
@@ -63,11 +59,9 @@
       C 190 300, 184 280, 182 256
       C 180 216, 196 172, 216 146
       C 208 136, 198 126, 190 120 Z
-    " fill="url(#flezora-neon-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
-    <!-- Muscular Athlete in Bicep Flex Pose (Silhouette) -->
-    <g fill="url(#flezora-sil-grad)">
-      <!-- Athletic Head Profile facing right -->
+    <g fill="url(#flexaura-sil-grad)">
       <path d="
         M 246 166
         C 252 166, 258 170, 260 176
@@ -80,7 +74,6 @@
       " />
       <circle cx="250" cy="178" r="14" />
 
-      <!-- Muscular Flexing Left Arm & Peaked Bicep -->
       <path d="
         M 204 220
         C 192 220, 178 230, 172 242
@@ -95,10 +88,8 @@
         C 230 206, 218 222, 210 236
         C 202 248, 194 252, 186 254 Z
       " />
-      <!-- Clenched Fist at Apex -->
       <circle cx="230" cy="178" r="8" />
 
-      <!-- Broad V-Taper Lats, Torso, and Pectoral Junction -->
       <path d="
         M 242 214
         C 248 224, 250 236, 250 248
@@ -107,6 +98,5 @@
         L 242 214 Z
       " />
     </g>
-  
   </g>
 </svg>

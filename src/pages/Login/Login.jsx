@@ -73,9 +73,9 @@ const Login = () => {
 
         <div className="brand">
           <div className="logo" aria-hidden="true" style={{ background: 'transparent', padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
-            <img src="/flezora-mark.svg?v=2" alt="Flezora" style={{ width: '44px', height: '44px', borderRadius: '11px', boxShadow: '0 6px 20px rgba(0, 180, 255, 0.35)' }} />
+            <img src="/flexaura-mark.svg?v=3" alt="FlexAura" style={{ width: '44px', height: '44px', borderRadius: '11px', boxShadow: '0 6px 20px rgba(0, 180, 255, 0.35)' }} />
           </div>
-          <b>Flezora</b>
+          <b>FlexAura</b>
         </div>
 
         <div className="pitch">
@@ -86,7 +86,7 @@ const Login = () => {
 
         <div>
 
-          <p className="copy">© 2026 Flezora</p>
+          <p className="copy">© 2026 FlexAura</p>
         </div>
       </section>
 

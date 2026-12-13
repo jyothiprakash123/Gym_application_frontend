@@ -133,8 +133,8 @@
     "text": "Manage Users",
     "path": "/users",
     "icon": "UserCog",
-    "plan": "Starter",
-    "required_roles": ["system-admin"]
+    "plan": "Growth",
+    "required_roles": ["system-admin", "super-admin", "admin"]
   },
   {
     "id": "nav-billing",

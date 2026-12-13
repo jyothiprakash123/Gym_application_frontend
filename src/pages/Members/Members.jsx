@@ -258,7 +258,7 @@ const Members = () => {
 
       exportCsvTextToExcel({
         csvText,
-        fileName: "Flezora_Members_Export",
+        fileName: "FlexAura_Members_Export",
         sheetName: "Members",
       });
 

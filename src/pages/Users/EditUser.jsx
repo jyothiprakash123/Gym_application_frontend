@@ -17,6 +17,7 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
     role_id: "",
     gym_id: "",
     branch_id: "",
+    can_create_gym: false,
   });
 
   const [roles, setRoles] = useState([]);
@@ -75,6 +76,7 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
         role_id: userToEdit.role_id || "",
         gym_id: userToEdit.gym_id || "",
         branch_id: userToEdit.branch_id || "",
+        can_create_gym: Boolean(userToEdit.can_create_gym),
       });
       setError("");
     }
@@ -83,8 +85,8 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
   if (!isOpen) return null;
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    let finalValue = value;
+    const { name, value, type, checked } = e.target;
+    let finalValue = type === "checkbox" ? checked : value;
     if (name === "phone") {
       finalValue = value.replace(/\D/g, "").slice(0, 15);
     }
@@ -93,6 +95,10 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
       if (name === "role_id") {
         newData.gym_id = "";
         newData.branch_id = "";
+        const selectedRole = roles.find((r) => r.id === value);
+        if (selectedRole?.name?.toLowerCase() !== "super-admin") {
+          newData.can_create_gym = false;
+        }
       }
       if (name === "gym_id") {
         newData.branch_id = "";
@@ -127,7 +133,8 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
         ...formData,
         gym_id: formData.gym_id || null,
         branch_id: formData.branch_id || null,
-        role_id: formData.role_id || null
+        role_id: formData.role_id || null,
+        ...(userRole === "system-admin" ? { can_create_gym: Boolean(formData.can_create_gym) } : {}),
       };
       await api.put(`/users/manage/${userToEdit.id}`, payload);
       onSuccess();
@@ -200,11 +207,32 @@ const EditUser = ({ isOpen, onClose, onSuccess, userToEdit }) => {
                   className="form-select"
                 >
                   <option value="">Select Role</option>
-                  {roles.map(r => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
-                  ))}
+                  {roles
+                    .filter(
+                      (r) =>
+                        r.name?.toLowerCase() !== "system-admin" ||
+                        userToEdit?.role_name?.toLowerCase() === "system-admin"
+                    )
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>{r.name}</option>
+                    ))}
                 </select>
               </div>
+
+              {userRole === "system-admin" &&
+                roles.find((r) => r.id === formData.role_id)?.name?.toLowerCase() === "super-admin" && (
+                  <div className="form-group checkbox-group full-width">
+                    <label>
+                      <input
+                        type="checkbox"
+                        name="can_create_gym"
+                        checked={Boolean(formData.can_create_gym)}
+                        onChange={handleChange}
+                      />
+                      Allow Gym Creation (Super Admin can create gyms)
+                    </label>
+                  </div>
+                )}
 
               {userRole === "system-admin" && (
                 <div className="form-group full-width">

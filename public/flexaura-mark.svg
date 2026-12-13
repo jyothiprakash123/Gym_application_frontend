@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Deep Black Radial Base -->
+    <radialGradient id="flexaura-dark-bg" cx="50%" cy="35%" r="85%">
+      <stop offset="0%" stop-color="#0b0d14" />
+      <stop offset="60%" stop-color="#030407" />
+      <stop offset="100%" stop-color="#000000" />
+    </radialGradient>
+
+    <!-- Ambient Electric Neon Blue & Neon Rose Glows -->
+    <radialGradient id="flexaura-glow-bg" cx="24%" cy="18%" r="62%">
+      <stop offset="0%" stop-color="#00A3FE" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#00A3FE" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="flexaura-rose-glow" cx="82%" cy="86%" r="62%">
+      <stop offset="0%" stop-color="#FC1D95" stop-opacity="0.38" />
+      <stop offset="55%" stop-color="#FC1D95" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Electric Neon Blue (#00A3FE) to Neon Rose (#FC1D95) Gradient -->
+    <linearGradient id="flexaura-neon-grad" x1="8%" y1="8%" x2="92%" y2="92%">
+      <stop offset="0%" stop-color="#00E1FF" />
+      <stop offset="28%" stop-color="#00A3FE" />
+      <stop offset="68%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#FC1D95" />
+    </linearGradient>
+
+    <!-- Deep Black Silhouette Color Gradient -->
+    <linearGradient id="flexaura-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050508" />
+      <stop offset="100%" stop-color="#000000" />
+    </linearGradient>
+
+    <!-- Neon Dual-Tone Drop Shadow / Glow -->
+    <filter id="flexaura-emblem-glow" x="-22%" y="-22%" width="144%" height="144%">
+      <feDropShadow dx="-2" dy="-2" stdDeviation="12" flood-color="#00A3FE" flood-opacity="0.45" />
+      <feDropShadow dx="3" dy="6" stdDeviation="14" flood-color="#FC1D95" flood-opacity="0.42" />
+    </filter>
+  </defs>
+
+  <!-- 1. Deep Black Squircle Base -->
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-dark-bg)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-glow-bg)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-rose-glow)" />
+
+  <!-- Premium Neon Rim -->
+  <rect x="2" y="2" width="508" height="508" rx="112" fill="none" stroke="url(#flexaura-neon-grad)" stroke-opacity="0.42" stroke-width="2" />
+  <rect x="5" y="5" width="502" height="502" rx="109" fill="none" stroke="rgba(255, 255, 255, 0.06)" stroke-width="1" />
+
+  <!-- 2. The FlexAura Flexing-F Emblem -->
+  <g filter="url(#flexaura-emblem-glow)">
+    <!-- Top Sweeping Wing of the F -->
+    <path d="
+      M 190 120
+      C 220 102, 268 94, 320 94
+      L 412 94
+      C 422 94, 426 102, 420 110
+      L 378 164
+      C 374 170, 366 174, 356 174
+      L 272 174
+      C 256 174, 244 166, 236 154
+      C 224 140, 210 128, 190 120 Z
+    " fill="url(#flexaura-neon-grad)" />
+
+    <!-- Middle Dynamic Wing of the F -->
+    <path d="
+      M 246 222
+      L 366 222
+      C 376 222, 380 230, 374 238
+      L 348 274
+      C 344 280, 336 284, 326 284
+      L 230 284
+      C 238 266, 243 244, 246 222 Z
+    " fill="url(#flexaura-neon-grad)" />
+
+    <!-- Left Aerodynamic Sweeping Blade & Lower Stem of the F -->
+    <path d="
+      M 190 120
+      C 170 138, 146 176, 130 226
+      C 112 282, 102 328, 110 334
+      C 118 340, 132 322, 148 300
+      C 160 284, 168 260, 174 240
+      C 170 266, 174 298, 188 326
+      C 198 346, 192 374, 178 412
+      L 156 450
+      C 152 457, 158 462, 164 454
+      C 188 424, 222 368, 234 314
+      L 230 284
+      C 222 294, 212 306, 200 314
+      C 190 300, 184 280, 182 256
+      C 180 216, 196 172, 216 146
+      C 208 136, 198 126, 190 120 Z
+    " fill="url(#flexaura-neon-grad)" />
+
+    <!-- Muscular Athlete in Bicep Flex Pose (Silhouette) -->
+    <g fill="url(#flexaura-sil-grad)">
+      <path d="
+        M 246 166
+        C 252 166, 258 170, 260 176
+        C 262 182, 258 188, 254 192
+        C 258 196, 262 204, 262 214
+        L 242 214
+        C 242 206, 244 198, 246 192
+        C 242 188, 240 182, 242 176
+        C 243 170, 244 166, 246 166 Z
+      " />
+      <circle cx="250" cy="178" r="14" />
+
+      <path d="
+        M 204 220
+        C 192 220, 178 230, 172 242
+        C 166 254, 174 260, 186 254
+        C 198 248, 208 236, 214 224 Z
+      " />
+      <path d="
+        M 186 254
+        C 188 240, 196 224, 206 202
+        C 214 186, 226 174, 234 174
+        C 240 174, 242 182, 236 192
+        C 230 206, 218 222, 210 236
+        C 202 248, 194 252, 186 254 Z
+      " />
+      <circle cx="230" cy="178" r="8" />
+
+      <path d="
+        M 242 214
+        C 248 224, 250 236, 250 248
+        C 244 262, 234 274, 224 284
+        C 230 268, 236 244, 238 226
+        L 242 214 Z
+      " />
+    </g>
+  </g>
+</svg>
