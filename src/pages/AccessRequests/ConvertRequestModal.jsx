@@ -185,7 +185,7 @@ const ConvertRequestModal = ({ isOpen, onClose, request, onSuccess }) => {
   const handleCopyCredentials = () => {
     if (!provisionResult?.credentials) return;
     const creds = provisionResult.credentials;
-    const text = `🎉 Welcome to Flezora Gym Management Platform!\n\nYour gym account has been successfully provisioned.\n\n📍 Gym Name: ${creds.gymName}\n🏢 Default Branch: ${creds.branchName}\n👤 Role: ${creds.role}\n📧 Login Email: ${creds.email}\n🔑 Temporary Password: ${creds.temporaryPassword}\n🔗 Portal URL: ${window.location.origin}/login\n\nPlease log in and update your password under Profile Settings.`;
+    const text = `🎉 Welcome to FlexAura Gym Management Platform!\n\nYour gym account has been successfully provisioned.\n\n📍 Gym Name: ${creds.gymName}\n🏢 Default Branch: ${creds.branchName}\n👤 Role: ${creds.role}\n📧 Login Email: ${creds.email}\n🔑 Temporary Password: ${creds.temporaryPassword}\n🔗 Portal URL: ${window.location.origin}/login\n\nPlease log in and update your password under Profile Settings.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);

@@ -874,7 +874,7 @@ const Settings = () => {
         email: userModalForm.email,
         phone: userModalForm.phone || '9999999999',
         role_id: userModalForm.role_id,
-        password: userModalForm.password || 'Flezora@123',
+        password: userModalForm.password || 'FlexAura@123',
         gym_id: selectedGym || user?.gym_id
       };
       await api.post('/users/manage', payload);
@@ -964,7 +964,7 @@ const Settings = () => {
           <div className="zoho-topbar-title-block">
             <span className="zoho-topbar-title">All Settings</span>
             <span className="zoho-topbar-subtitle">
-              {user?.gym_name || 'Flezora'}
+              {user?.gym_name || 'FlexAura'}
             </span>
           </div>
         </div>
@@ -1385,14 +1385,14 @@ const Settings = () => {
                   </button>
                 </div>
               ) : !selectedPlan ? (
-                <div className="flezora-plans-shell">
-                  <div className="flezora-plans-header">
-                    <h1 className="flezora-plans-title">Plans &amp; Access</h1>
-                    <span className="flezora-plans-count">4 Plans</span>
+                <div className="flexaura-plans-shell">
+                  <div className="flexaura-plans-header">
+                    <h1 className="flexaura-plans-title">Plans &amp; Access</h1>
+                    <span className="flexaura-plans-count">4 Plans</span>
                   </div>
 
-                  <div className="flezora-plans-card">
-                    <table className="flezora-plans-table">
+                  <div className="flexaura-plans-card">
+                    <table className="flexaura-plans-table">
                       <thead>
                         <tr>
                           <th style={{ width: 80 }}>S.No</th>
@@ -1404,7 +1404,7 @@ const Settings = () => {
                       <tbody>
                         {isLoadingPlans ? (
                           <tr>
-                            <td colSpan={4} className="flezora-plans-empty">
+                            <td colSpan={4} className="flexaura-plans-empty">
                               Loading plans...
                             </td>
                           </tr>
@@ -1412,26 +1412,26 @@ const Settings = () => {
                           billingPlans.map((plan, idx) => (
                             <tr
                               key={plan.id || plan.name}
-                              className="flezora-plans-row"
+                              className="flexaura-plans-row"
                               onClick={() => handleOpenPlanDetails(plan)}
                             >
-                              <td className="flezora-plans-sno">{idx + 1}</td>
+                              <td className="flexaura-plans-sno">{idx + 1}</td>
                               <td>
-                                <div className="flezora-plan-name-cell">
-                                  <span className={`flezora-plan-tier-dot tier-${String(plan.name).toLowerCase()}`} />
-                                  <span className="flezora-plan-name">{plan.name}</span>
+                                <div className="flexaura-plan-name-cell">
+                                  <span className={`flexaura-plan-tier-dot tier-${String(plan.name).toLowerCase()}`} />
+                                  <span className="flexaura-plan-name">{plan.name}</span>
                                 </div>
                               </td>
                               <td>
-                                <span className={`flezora-plan-status ${plan.is_active === false ? 'inactive' : 'active'}`}>
-                                  <span className="flezora-status-dot" />
+                                <span className={`flexaura-plan-status ${plan.is_active === false ? 'inactive' : 'active'}`}>
+                                  <span className="flexaura-status-dot" />
                                   {plan.is_active === false ? 'Inactive' : 'Active'}
                                 </span>
                               </td>
                               <td style={{ textAlign: 'right' }}>
                                 <button
                                   type="button"
-                                  className="flezora-eye-btn"
+                                  className="flexaura-eye-btn"
                                   title={`View ${plan.name} details & permissions`}
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -1449,13 +1449,13 @@ const Settings = () => {
                   </div>
                 </div>
               ) : (
-                <div className="flezora-plans-shell">
-                  <div className="flezora-plan-detail-card">
-                    <div className="flezora-plan-detail-head">
+                <div className="flexaura-plans-shell">
+                  <div className="flexaura-plan-detail-card">
+                    <div className="flexaura-plan-detail-head">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                         <button
                           type="button"
-                          className="flezora-back-pill-btn"
+                          className="flexaura-back-pill-btn"
                           onClick={() => setSelectedPlan(null)}
                           title="Back to Plans"
                         >
@@ -1464,13 +1464,13 @@ const Settings = () => {
                         </button>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <span className={`flezora-plan-tier-dot tier-${String(selectedPlan.name).toLowerCase()}`} />
-                            <h1 className="flezora-plans-title" style={{ margin: 0 }}>{selectedPlan.name} Plan</h1>
-                            <span className={`flezora-plan-status ${selectedPlan.is_active === false ? 'inactive' : 'active'}`}>
-                              <span className="flezora-status-dot" />
+                            <span className={`flexaura-plan-tier-dot tier-${String(selectedPlan.name).toLowerCase()}`} />
+                            <h1 className="flexaura-plans-title" style={{ margin: 0 }}>{selectedPlan.name} Plan</h1>
+                            <span className={`flexaura-plan-status ${selectedPlan.is_active === false ? 'inactive' : 'active'}`}>
+                              <span className="flexaura-status-dot" />
                               {selectedPlan.is_active === false ? 'Inactive' : 'Active'}
                             </span>
-                            <span className="flezora-plan-inline-meta">
+                            <span className="flexaura-plan-inline-meta">
                               Subscription ·{' '}
                               {selectedPlan.max_branches === -1 || selectedPlan.max_branches === undefined
                                 ? 'Unlimited Branches'
@@ -1481,19 +1481,19 @@ const Settings = () => {
                                 : `Up to ${Number(selectedPlan.max_members).toLocaleString('en-IN')} Members`}
                             </span>
                           </div>
-                          <p className="flezora-plan-desc">{selectedPlan.description}</p>
+                          <p className="flexaura-plan-desc">{selectedPlan.description}</p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flezora-plan-detail-body">
+                    <div className="flexaura-plan-detail-body">
                       {/* 1. Compact Inline Plan Entitlements Strip */}
-                      <div className="flezora-entitlements-strip">
-                        <span className="flezora-entitlements-label">Entitlements:</span>
-                        <div className="flezora-entitlements-chips">
+                      <div className="flexaura-entitlements-strip">
+                        <span className="flexaura-entitlements-label">Entitlements:</span>
+                        <div className="flexaura-entitlements-chips">
                           {selectedPlan.featureList.map((feat, i) => (
-                            <span key={i} className="flezora-entitlement-chip">
-                              <Check size={11} className="flezora-plan-feature-check" />
+                            <span key={i} className="flexaura-entitlement-chip">
+                              <Check size={11} className="flexaura-plan-feature-check" />
                               <span>{feat}</span>
                             </span>
                           ))}
@@ -1501,26 +1501,26 @@ const Settings = () => {
                       </div>
 
                       {/* 2. Unified Compact Data Table for Module Access, Capabilities & UI Preferences */}
-                      <div className="flezora-plan-section">
-                        <div className="flezora-plan-section-head is-sticky-bar">
+                      <div className="flexaura-plan-section">
+                        <div className="flexaura-plan-section-head is-sticky-bar">
                           <div>
-                            <h3 className="flezora-plan-section-title" style={{ marginBottom: 2 }}>
+                            <h3 className="flexaura-plan-section-title" style={{ marginBottom: 2 }}>
                               Access &amp; Capabilities
                             </h3>
-                            <p className="flezora-plan-section-sub">
+                            <p className="flexaura-plan-section-sub">
                               Control modules, operational capabilities, and UI preferences for this subscription. Role permissions still apply within enabled modules.
                             </p>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                             {hasPlanChanges && (
-                              <span className="flezora-unsaved-badge">
-                                <span className="flezora-unsaved-dot" />
+                              <span className="flexaura-unsaved-badge">
+                                <span className="flexaura-unsaved-dot" />
                                 Unsaved changes
                               </span>
                             )}
                             <button
                               type="button"
-                              className="flezora-save-perms-btn"
+                              className="flexaura-save-perms-btn"
                               onClick={handleSavePlanPermissions}
                               disabled={isSavingPlanPerms || !hasPlanChanges}
                             >
@@ -1530,8 +1530,8 @@ const Settings = () => {
                           </div>
                         </div>
 
-                        <div className="flezora-plans-card">
-                          <table className="flezora-plans-table flezora-compact-table">
+                        <div className="flexaura-plans-card">
+                          <table className="flexaura-plans-table flexaura-compact-table">
                             <thead>
                               <tr>
                                 <th style={{ width: 64 }}>S.No</th>
@@ -1578,11 +1578,11 @@ const Settings = () => {
                                     ? Boolean(planPermissions[row.key])
                                     : Boolean(planFeatureControls[row.key]);
                                 return (
-                                  <tr key={row.key} className="flezora-plans-row">
-                                    <td className="flezora-plans-sno">{idx + 1}</td>
+                                  <tr key={row.key} className="flexaura-plans-row">
+                                    <td className="flexaura-plans-sno">{idx + 1}</td>
                                     <td style={{ fontWeight: 600 }}>{row.label}</td>
                                     <td>
-                                      <span className={`flezora-type-pill tone-${row.badgeTone}`}>
+                                      <span className={`flexaura-type-pill tone-${row.badgeTone}`}>
                                         {row.type}
                                       </span>
                                     </td>
@@ -1634,17 +1634,17 @@ const Settings = () => {
               VIEW 1: ROLES LIST (SCREENSHOT 1 EXACT)
               ====================================================== */}
           {activeSection === 'roles' && viewMode === 'roles-list' && (
-            <div className="flezora-plans-shell">
-              <div className="flezora-plans-header">
+            <div className="flexaura-plans-shell">
+              <div className="flexaura-plans-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <h1 className="flezora-plans-title">Roles</h1>
-                  <span className="flezora-plans-count">
+                  <h1 className="flexaura-plans-title">Roles</h1>
+                  <span className="flexaura-plans-count">
                     {filteredRoles.length} {filteredRoles.length === 1 ? 'Role' : 'Roles'}
                   </span>
                 </div>
                 <button
                   type="button"
-                  className="flezora-save-perms-btn"
+                  className="flexaura-save-perms-btn"
                   onClick={handleOpenNewRole}
                 >
                   <Plus size={14} />
@@ -1652,8 +1652,8 @@ const Settings = () => {
                 </button>
               </div>
 
-              <div className="flezora-plans-card">
-                <table className="flezora-plans-table">
+              <div className="flexaura-plans-card">
+                <table className="flexaura-plans-table">
                   <thead>
                     <tr>
                       <th style={{ width: 70 }}>S.No</th>
@@ -1665,7 +1665,7 @@ const Settings = () => {
                   <tbody>
                     {isLoadingRoles ? (
                       <tr>
-                        <td colSpan={4} className="flezora-plans-empty">
+                        <td colSpan={4} className="flexaura-plans-empty">
                           Loading roles from database...
                         </td>
                       </tr>
@@ -1673,10 +1673,10 @@ const Settings = () => {
                       filteredRoles.map((role, idx) => (
                         <tr
                           key={role.id || role.name}
-                          className="flezora-plans-row"
+                          className="flexaura-plans-row"
                           onClick={() => handleOpenRoleEdit(role)}
                         >
-                          <td className="flezora-plans-sno">{idx + 1}</td>
+                          <td className="flexaura-plans-sno">{idx + 1}</td>
                           <td>
                             <span className="role-name-link">{role.name}</span>
                             {role.is_default && (
@@ -1695,7 +1695,7 @@ const Settings = () => {
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                               <button
                                 type="button"
-                                className="flezora-eye-btn"
+                                className="flexaura-eye-btn"
                                 title="Edit Role"
                                 onClick={() => handleOpenRoleEdit(role)}
                               >
@@ -1704,7 +1704,7 @@ const Settings = () => {
                               {!role.is_default && (
                                 <button
                                   type="button"
-                                  className="flezora-eye-btn"
+                                  className="flexaura-eye-btn"
                                   title="Delete Role"
                                   onClick={(e) => handleDeleteRole(role, e)}
                                 >
@@ -1717,7 +1717,7 @@ const Settings = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={4} className="flezora-plans-empty">
+                        <td colSpan={4} className="flexaura-plans-empty">
                           No roles found matching &ldquo;{searchQuery}&rdquo;
                         </td>
                       </tr>
@@ -1999,22 +1999,22 @@ const Settings = () => {
               VIEW 3: USERS LIST (UNDER USERS & ROLES)
               ====================================================== */}
           {activeSection === 'users' && (
-            <div className="flezora-plans-shell">
-              <div className="flezora-plans-header">
+            <div className="flexaura-plans-shell">
+              <div className="flexaura-plans-header">
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <h1 className="flezora-plans-title">Users</h1>
-                    <span className="flezora-plans-count">
+                    <h1 className="flexaura-plans-title">Users</h1>
+                    <span className="flexaura-plans-count">
                       {usersList.length} {usersList.length === 1 ? 'User' : 'Users'}
                     </span>
                   </div>
-                  <p className="flezora-plan-desc" style={{ marginTop: 3 }}>
+                  <p className="flexaura-plan-desc" style={{ marginTop: 3 }}>
                     Invite and manage users, assign roles and configure portal access.
                   </p>
                 </div>
                 <button
                   type="button"
-                  className="flezora-save-perms-btn"
+                  className="flexaura-save-perms-btn"
                   onClick={() => setIsUserModalOpen(true)}
                 >
                   <UserPlus size={14} />
@@ -2022,8 +2022,8 @@ const Settings = () => {
                 </button>
               </div>
 
-              <div className="flezora-plans-card">
-                <table className="flezora-plans-table">
+              <div className="flexaura-plans-card">
+                <table className="flexaura-plans-table">
                   <thead>
                     <tr>
                       <th style={{ width: 70 }}>S.No</th>
@@ -2036,26 +2036,26 @@ const Settings = () => {
                   <tbody>
                     {isLoadingUsers ? (
                       <tr>
-                        <td colSpan={5} className="flezora-plans-empty">
+                        <td colSpan={5} className="flexaura-plans-empty">
                           Loading users...
                         </td>
                       </tr>
                     ) : paginatedUsers.length > 0 ? (
                       paginatedUsers.map((u, idx) => (
-                        <tr key={u.id} className="flezora-plans-row">
-                          <td className="flezora-plans-sno">{(usersPage - 1) * usersLimit + idx + 1}</td>
+                        <tr key={u.id} className="flexaura-plans-row">
+                          <td className="flexaura-plans-sno">{(usersPage - 1) * usersLimit + idx + 1}</td>
                           <td style={{ fontWeight: 600, color: '#0f172a' }}>
                             {u.full_name || u.name || 'User'}
                           </td>
                           <td style={{ color: '#64748b' }}>{u.email}</td>
                           <td>
-                            <span className="flezora-type-pill tone-ui">
+                            <span className="flexaura-type-pill tone-ui">
                               {u.role_name || u.role?.name || 'Staff'}
                             </span>
                           </td>
                           <td style={{ textAlign: 'right' }}>
-                            <span className="flezora-plan-status active">
-                              <span className="flezora-status-dot" />
+                            <span className="flexaura-plan-status active">
+                              <span className="flexaura-status-dot" />
                               Active
                             </span>
                           </td>
@@ -2063,7 +2063,7 @@ const Settings = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={5} className="flezora-plans-empty">
+                        <td colSpan={5} className="flexaura-plans-empty">
                           {searchQuery.trim()
                             ? `No users found matching "${searchQuery}"`
                             : 'No users found. Click "Invite User" to add one.'}
@@ -2074,13 +2074,13 @@ const Settings = () => {
                 </table>
 
                 {!isLoadingUsers && filteredUsers.length > 0 && (
-                  <div className="flezora-table-pagination">
-                    <div className="flezora-pagination-info">
+                  <div className="flexaura-table-pagination">
+                    <div className="flexaura-pagination-info">
                       <span>
                         Showing {(usersPage - 1) * usersLimit + 1}–{Math.min(usersPage * usersLimit, filteredUsers.length)} of {filteredUsers.length}
                       </span>
                       <select
-                        className="flezora-pagination-limit"
+                        className="flexaura-pagination-limit"
                         value={usersLimit}
                         onChange={(e) => setUsersLimit(Number(e.target.value))}
                         aria-label="Rows per page"
@@ -2091,10 +2091,10 @@ const Settings = () => {
                       </select>
                     </div>
 
-                    <div className="flezora-pagination-controls">
+                    <div className="flexaura-pagination-controls">
                       <button
                         type="button"
-                        className="flezora-page-btn"
+                        className="flexaura-page-btn"
                         disabled={usersPage <= 1}
                         onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
                       >
@@ -2104,7 +2104,7 @@ const Settings = () => {
                         <button
                           key={pageNum}
                           type="button"
-                          className={`flezora-page-btn ${usersPage === pageNum ? 'active' : ''}`}
+                          className={`flexaura-page-btn ${usersPage === pageNum ? 'active' : ''}`}
                           onClick={() => setUsersPage(pageNum)}
                         >
                           {pageNum}
@@ -2112,7 +2112,7 @@ const Settings = () => {
                       ))}
                       <button
                         type="button"
-                        className="flezora-page-btn"
+                        className="flexaura-page-btn"
                         disabled={usersPage >= usersTotalPages}
                         onClick={() => setUsersPage((p) => Math.min(usersTotalPages, p + 1))}
                       >
@@ -2258,7 +2258,7 @@ const Settings = () => {
                   <input
                     type="text"
                     className="form-text-input"
-                    defaultValue="Flezora Gyms Private Limited"
+                    defaultValue="FlexAura Gyms Private Limited"
                   />
                 </div>
                 <div className="form-field-row">
@@ -2412,7 +2412,7 @@ const Settings = () => {
                   <input
                     type="email"
                     className="form-text-input"
-                    placeholder="user@flezora.com"
+                    placeholder="user@flexaura.com"
                     value={userModalForm.email}
                     onChange={(e) =>
                       setUserModalForm((prev) => ({ ...prev, email: e.target.value }))
@@ -2447,11 +2447,13 @@ const Settings = () => {
                     required
                   >
                     <option value="">Select a role</option>
-                    {rolesList.map((r) => (
-                      <option key={r.id || r.name} value={r.id || r.name}>
-                        {r.name}
-                      </option>
-                    ))}
+                    {rolesList
+                      .filter((r) => r.name?.toLowerCase() !== "system-admin")
+                      .map((r) => (
+                        <option key={r.id || r.name} value={r.id || r.name}>
+                          {r.name}
+                        </option>
+                      ))}
                   </select>
                 </div>
               </div>

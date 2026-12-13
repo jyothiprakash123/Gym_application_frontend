@@ -422,7 +422,7 @@ const ImportMembersModal = ({
             <div>
               <h2 className="import-modal-title">Import Members</h2>
               <p className="import-modal-sub">
-                Upload a CSV file to bulk import members into Flezora
+                Upload a CSV file to bulk import members into FlexAura
               </p>
             </div>
           </div>
@@ -496,7 +496,7 @@ const ImportMembersModal = ({
                 Click to browse or drag and drop your CSV file here
               </div>
               <div className="import-dropzone-subtext">
-                Supports standard Flezora Export files and custom CSVs (UTF-8, comma separated)
+                Supports standard FlexAura Export files and custom CSVs (UTF-8, comma separated)
               </div>
             </div>
           )}

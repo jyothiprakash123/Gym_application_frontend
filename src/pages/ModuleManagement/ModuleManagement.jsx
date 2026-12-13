@@ -148,31 +148,31 @@ const ModuleManagement = () => {
   };
 
   return (
-    <div className="flezora-modmgmt-page">
+    <div className="flexaura-modmgmt-page">
       {/* Sticky Top Header */}
-      <div className="flezora-modmgmt-header">
+      <div className="flexaura-modmgmt-header">
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h1 className="flezora-modmgmt-title">Module Management</h1>
-            <span className="flezora-modmgmt-badge">
+            <h1 className="flexaura-modmgmt-title">Module Management</h1>
+            <span className="flexaura-modmgmt-badge">
               {activeModulesCount} / {modules.length || 28} Active
             </span>
           </div>
-          <p className="flezora-modmgmt-sub">
+          <p className="flexaura-modmgmt-sub">
             Globally activate or deactivate modules and masters. Deactivated items are hidden from all subscription plans.
           </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {hasChanges && (
-            <span className="flezora-unsaved-badge">
-              <span className="flezora-unsaved-dot" />
+            <span className="flexaura-unsaved-badge">
+              <span className="flexaura-unsaved-dot" />
               Unsaved changes
             </span>
           )}
           <button
             type="button"
-            className="flezora-save-perms-btn"
+            className="flexaura-save-perms-btn"
             onClick={handleSaveChanges}
             disabled={saving || !hasChanges}
           >
@@ -183,11 +183,11 @@ const ModuleManagement = () => {
       </div>
 
       {/* Tabs: Modules vs Masters */}
-      <div className="flezora-modmgmt-toolbar">
-        <div className="flezora-modmgmt-tabs">
+      <div className="flexaura-modmgmt-toolbar">
+        <div className="flexaura-modmgmt-tabs">
           <button
             type="button"
-            className={`flezora-modmgmt-tab ${activeTab === "modules" ? "active" : ""}`}
+            className={`flexaura-modmgmt-tab ${activeTab === "modules" ? "active" : ""}`}
             onClick={() => setActiveTab("modules")}
           >
             <Layers size={14} />
@@ -195,7 +195,7 @@ const ModuleManagement = () => {
           </button>
           <button
             type="button"
-            className={`flezora-modmgmt-tab ${activeTab === "masters" ? "active" : ""}`}
+            className={`flexaura-modmgmt-tab ${activeTab === "masters" ? "active" : ""}`}
             onClick={() => setActiveTab("masters")}
           >
             <Shield size={14} />
@@ -204,9 +204,9 @@ const ModuleManagement = () => {
         </div>
 
         {activeTab === "modules" && (
-          <div className="flezora-modmgmt-filters">
-            <div className="flezora-modmgmt-search">
-              <Search size={14} className="flezora-modmgmt-search-icon" />
+          <div className="flexaura-modmgmt-filters">
+            <div className="flexaura-modmgmt-search">
+              <Search size={14} className="flexaura-modmgmt-search-icon" />
               <input
                 type="text"
                 placeholder="Search modules..."
@@ -216,7 +216,7 @@ const ModuleManagement = () => {
               {search && (
                 <button
                   type="button"
-                  className="flezora-modmgmt-clear"
+                  className="flexaura-modmgmt-clear"
                   onClick={() => setSearch("")}
                 >
                   <X size={13} />
@@ -225,7 +225,7 @@ const ModuleManagement = () => {
             </div>
 
             <select
-              className="flezora-modmgmt-select"
+              className="flexaura-modmgmt-select"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
             >
@@ -241,8 +241,8 @@ const ModuleManagement = () => {
 
       {/* Modules Table */}
       {activeTab === "modules" && (
-        <div className="flezora-modmgmt-card">
-          <table className="flezora-modmgmt-table">
+        <div className="flexaura-modmgmt-card">
+          <table className="flexaura-modmgmt-table">
             <thead>
               <tr>
                 <th style={{ width: 64 }}>S.No</th>
@@ -256,13 +256,13 @@ const ModuleManagement = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="flezora-modmgmt-empty">
+                  <td colSpan={6} className="flexaura-modmgmt-empty">
                     Loading modules...
                   </td>
                 </tr>
               ) : filteredModules.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="flezora-modmgmt-empty">
+                  <td colSpan={6} className="flexaura-modmgmt-empty">
                     No modules matched your search.
                   </td>
                 </tr>
@@ -270,30 +270,30 @@ const ModuleManagement = () => {
                 filteredModules.map((mod, idx) => {
                   const isActive = mod.is_enabled !== false;
                   return (
-                    <tr key={mod.id} className="flezora-modmgmt-row">
-                      <td className="flezora-modmgmt-sno">{idx + 1}</td>
+                    <tr key={mod.id} className="flexaura-modmgmt-row">
+                      <td className="flexaura-modmgmt-sno">{idx + 1}</td>
                       <td>
-                        <div className="flezora-modmgmt-name">{mod.name}</div>
-                        <div className="flezora-modmgmt-desc">{mod.description}</div>
+                        <div className="flexaura-modmgmt-name">{mod.name}</div>
+                        <div className="flexaura-modmgmt-desc">{mod.description}</div>
                       </td>
                       <td>
-                        <span className="flezora-modmgmt-cat">{mod.category}</span>
+                        <span className="flexaura-modmgmt-cat">{mod.category}</span>
                       </td>
-                      <td className="flezora-modmgmt-route">{mod.path}</td>
+                      <td className="flexaura-modmgmt-route">{mod.path}</td>
                       <td>
-                        <span className={`flezora-modmgmt-status ${isActive ? "active" : "inactive"}`}>
-                          <span className="flezora-modmgmt-dot" />
+                        <span className={`flexaura-modmgmt-status ${isActive ? "active" : "inactive"}`}>
+                          <span className="flexaura-modmgmt-dot" />
                           {isActive ? "Active" : "Inactive"}
                         </span>
                       </td>
                       <td style={{ textAlign: "right" }}>
-                        <label className="flezora-modmgmt-switch">
+                        <label className="flexaura-modmgmt-switch">
                           <input
                             type="checkbox"
                             checked={isActive}
                             onChange={(e) => handleToggleModule(mod.id, e.target.checked)}
                           />
-                          <span className="flezora-modmgmt-slider" />
+                          <span className="flexaura-modmgmt-slider" />
                         </label>
                       </td>
                     </tr>
@@ -307,8 +307,8 @@ const ModuleManagement = () => {
 
       {/* Masters Table */}
       {activeTab === "masters" && (
-        <div className="flezora-modmgmt-card">
-          <table className="flezora-modmgmt-table">
+        <div className="flexaura-modmgmt-card">
+          <table className="flexaura-modmgmt-table">
             <thead>
               <tr>
                 <th style={{ width: 64 }}>S.No</th>
@@ -322,18 +322,18 @@ const ModuleManagement = () => {
               {MASTER_ITEMS.map((item, idx) => {
                 const isActive = Boolean(mastersForm[item.key]);
                 return (
-                  <tr key={item.key} className="flezora-modmgmt-row">
-                    <td className="flezora-modmgmt-sno">{idx + 1}</td>
-                    <td className="flezora-modmgmt-name">{item.name}</td>
-                    <td className="flezora-modmgmt-desc">{item.description}</td>
+                  <tr key={item.key} className="flexaura-modmgmt-row">
+                    <td className="flexaura-modmgmt-sno">{idx + 1}</td>
+                    <td className="flexaura-modmgmt-name">{item.name}</td>
+                    <td className="flexaura-modmgmt-desc">{item.description}</td>
                     <td>
-                      <span className={`flezora-modmgmt-status ${isActive ? "active" : "inactive"}`}>
-                        <span className="flezora-modmgmt-dot" />
+                      <span className={`flexaura-modmgmt-status ${isActive ? "active" : "inactive"}`}>
+                        <span className="flexaura-modmgmt-dot" />
                         {isActive ? "Active" : "Inactive"}
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>
-                      <label className="flezora-modmgmt-switch">
+                      <label className="flexaura-modmgmt-switch">
                         <input
                           type="checkbox"
                           checked={isActive}
@@ -344,7 +344,7 @@ const ModuleManagement = () => {
                             }))
                           }
                         />
-                        <span className="flezora-modmgmt-slider" />
+                        <span className="flexaura-modmgmt-slider" />
                       </label>
                     </td>
                   </tr>

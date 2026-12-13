@@ -17,11 +17,14 @@ import CreatedAtCell from "../../components/CreatedAtCell";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 import useRowSelection from "../../hooks/useRowSelection";
+import { resolvePlanLimits } from "../../utils/planLimits";
 
 const Branches = () => {
   const { user } = useContext(AuthContext);
-  const userRole = user?.role?.name || "";
-  const { selectedGym } = useContext(AppContext);
+  const userRole = (user?.role?.name || user?.role_name || "").toLowerCase();
+  const isSystemAdmin = userRole === "system-admin";
+  const { selectedGym, gyms } = useContext(AppContext);
+  const [billingPlans, setBillingPlans] = useState([]);
 
   const [branches, setBranches] = useState([]);
   const {
@@ -68,6 +71,14 @@ const Branches = () => {
     }, 500);
     return () => clearTimeout(handler);
   }, [search]);
+
+  useEffect(() => {
+    if (userRole === "system-admin" || userRole === "super-admin") {
+      api.get("/gyms/billing-plans")
+        .then((res) => setBillingPlans(res.data?.data?.billingPlans || []))
+        .catch(() => {});
+    }
+  }, [userRole]);
 
   useEffect(() => {
     fetchBranches(currentPage, limit, debouncedSearch, sortConfig, filters);
@@ -238,7 +249,7 @@ const Branches = () => {
 
       exportToExcel({
         data: exportBranches,
-        fileName: "Flezora_Branches_Export",
+        fileName: "FlexAura_Branches_Export",
         sheetName: "Branches",
         columns: [
           { header: "Branch Name", key: "name" },
@@ -296,6 +307,33 @@ const Branches = () => {
     return colors[index % colors.length];
   };
 
+  const currentGym = gyms.find((g) => g.id === (selectedGym || user?.gym_id)) || gyms[0];
+  const currentPlan =
+    billingPlans.find((bp) => bp.id === currentGym?.billing_plan_id) ||
+    (currentGym?.billing_plan_name || user?.billing_plan_name
+      ? { name: currentGym?.billing_plan_name || user?.billing_plan_name }
+      : null);
+  const branchLimits = resolvePlanLimits(currentPlan);
+  const branchLimitReached =
+    branchLimits.maxBranches !== -1 &&
+    activeBranchesCount >= branchLimits.maxBranches;
+
+  const branchLimitMessage =
+    branchLimits.planName.toLowerCase() === "pro"
+      ? "Your Pro plan supports up to 5 active branches. Please upgrade to Enterprise to add more branches."
+      : branchLimits.planName.toLowerCase() === "enterprise"
+        ? `Your Enterprise plan limit of ${branchLimits.maxBranches} active branch(es) has been reached.`
+        : `Your ${branchLimits.planName} plan supports only ${branchLimits.maxBranches} branch. Please upgrade your plan to add more branches.`;
+
+  const handleOpenCreateBranch = (dupBranch = null) => {
+    if (branchLimitReached) {
+      toast.error(branchLimitMessage);
+      return;
+    }
+    if (dupBranch) setDuplicateData(dupBranch);
+    setIsCreateOpen(true);
+  };
+
   return (
     <div className="members-page">
       <div className="page-header">
@@ -307,13 +345,35 @@ const Branches = () => {
           <WorkflowHelpButton
             moduleKey="branches"
             ctaText="Add Branch"
-            onCtaClick={() => setIsCreateOpen(true)}
+            onCtaClick={() => handleOpenCreateBranch(null)}
           />
-          <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
+          <button
+            className="btn-primary"
+            onClick={() => handleOpenCreateBranch(null)}
+            disabled={branchLimitReached}
+            title={branchLimitReached ? branchLimitMessage : "Add branch"}
+            style={branchLimitReached ? { opacity: 0.6, cursor: "not-allowed" } : undefined}
+          >
             <i className="fa-solid fa-plus"></i> Add branch
           </button>
         </div>
       </div>
+
+      {branchLimitReached && (
+        <div
+          style={{
+            marginBottom: "14px",
+            padding: "10px 14px",
+            borderRadius: "8px",
+            background: "rgba(245, 158, 11, 0.12)",
+            border: "1px solid rgba(245, 158, 11, 0.35)",
+            color: "#b45309",
+            fontSize: "0.875rem",
+          }}
+        >
+          {branchLimitMessage}
+        </div>
+      )}
 
       <div className="stats">
         <div className="stat-card">
@@ -434,16 +494,17 @@ const Branches = () => {
                             rowCount={branches.length}
                             onEdit={() => setEditBranchId(branch.id)}
                           >
-                            <ActionMenuItem
-                              icon={Copy}
-                              onClick={() => {
-                                setDuplicateData(branch);
-                                setIsCreateOpen(true);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Duplicate
-                            </ActionMenuItem>
+                            {!branchLimitReached && (
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  handleOpenCreateBranch(branch);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+                            )}
                             {branch.is_active && (
                               <ActionMenuItem
                                 icon={Ban}

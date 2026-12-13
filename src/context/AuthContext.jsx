@@ -31,8 +31,8 @@ export const AuthProvider = ({ children }) => {
     const handleAuthExpired = () => {
       setUser(null);
     };
-    window.addEventListener("flezora:auth-expired", handleAuthExpired);
-    return () => window.removeEventListener("flezora:auth-expired", handleAuthExpired);
+    window.addEventListener("flexaura:auth-expired", handleAuthExpired);
+    return () => window.removeEventListener("flexaura:auth-expired", handleAuthExpired);
   }, []);
 
   const login = (userData) => {

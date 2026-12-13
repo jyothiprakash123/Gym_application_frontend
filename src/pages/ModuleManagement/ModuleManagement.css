@@ -1,11 +1,11 @@
-.flezora-modmgmt-page {
+.flexaura-modmgmt-page {
   padding: 0;
   max-width: 100%;
   margin: 0;
   color: var(--text-primary, #0f172a);
 }
 
-.flezora-modmgmt-header {
+.flexaura-modmgmt-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -21,7 +21,7 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-.flezora-modmgmt-title {
+.flexaura-modmgmt-title {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
@@ -29,7 +29,7 @@
   color: #0f172a;
 }
 
-.flezora-modmgmt-badge {
+.flexaura-modmgmt-badge {
   font-size: 11.5px;
   font-weight: 600;
   padding: 3px 10px;
@@ -38,13 +38,13 @@
   color: #2563eb;
 }
 
-.flezora-modmgmt-sub {
+.flexaura-modmgmt-sub {
   margin: 4px 0 0;
   font-size: 13px;
   color: #64748b;
 }
 
-.flezora-modmgmt-toolbar {
+.flexaura-modmgmt-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -53,7 +53,7 @@
   margin-bottom: 14px;
 }
 
-.flezora-modmgmt-tabs {
+.flexaura-modmgmt-tabs {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -62,7 +62,7 @@
   border-radius: 10px;
 }
 
-.flezora-modmgmt-tab {
+.flexaura-modmgmt-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -78,21 +78,21 @@
   transition: all 0.14s ease;
 }
 
-.flezora-modmgmt-tab.active {
+.flexaura-modmgmt-tab.active {
   background: #ffffff;
   color: #0f172a;
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-.flezora-modmgmt-filters {
+.flexaura-modmgmt-filters {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 
-.flezora-modmgmt-search {
+.flexaura-modmgmt-search {
   display: flex;
   align-items: center;
   width: 240px;
@@ -103,18 +103,18 @@
   border-radius: 8px;
 }
 
-.flezora-modmgmt-search:focus-within {
+.flexaura-modmgmt-search:focus-within {
   border-color: #2563eb;
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
 }
 
-.flezora-modmgmt-search-icon {
+.flexaura-modmgmt-search-icon {
   color: #94a3b8;
   margin-right: 7px;
   flex-shrink: 0;
 }
 
-.flezora-modmgmt-search input {
+.flexaura-modmgmt-search input {
   flex: 1;
   border: none;
   outline: none;
@@ -123,7 +123,7 @@
   color: #0f172a;
 }
 
-.flezora-modmgmt-clear {
+.flexaura-modmgmt-clear {
   background: transparent;
   border: none;
   color: #94a3b8;
@@ -132,7 +132,7 @@
   display: inline-flex;
 }
 
-.flezora-modmgmt-select {
+.flexaura-modmgmt-select {
   height: 34px;
   padding: 0 10px;
   border-radius: 8px;
@@ -145,7 +145,7 @@
   cursor: pointer;
 }
 
-.flezora-modmgmt-card {
+.flexaura-modmgmt-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
@@ -156,13 +156,13 @@
   max-width: 100%;
 }
 
-.flezora-modmgmt-table {
+.flexaura-modmgmt-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 }
 
-.flezora-modmgmt-table th {
+.flexaura-modmgmt-table th {
   text-align: left;
   padding: 11px 18px;
   font-size: 11px;
@@ -174,37 +174,37 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-.flezora-modmgmt-table td {
+.flexaura-modmgmt-table td {
   padding: 12px 18px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
 }
 
-.flezora-modmgmt-table tbody tr:last-child td {
+.flexaura-modmgmt-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.flezora-modmgmt-row:hover {
+.flexaura-modmgmt-row:hover {
   background: #f8fafc;
 }
 
-.flezora-modmgmt-sno {
+.flexaura-modmgmt-sno {
   color: #64748b;
   font-weight: 500;
 }
 
-.flezora-modmgmt-name {
+.flexaura-modmgmt-name {
   font-weight: 600;
   color: #0f172a;
 }
 
-.flezora-modmgmt-desc {
+.flexaura-modmgmt-desc {
   font-size: 12px;
   color: #64748b;
   margin-top: 2px;
 }
 
-.flezora-modmgmt-cat {
+.flexaura-modmgmt-cat {
   display: inline-block;
   padding: 2px 9px;
   border-radius: 999px;
@@ -214,13 +214,13 @@
   color: #2563eb;
 }
 
-.flezora-modmgmt-route {
+.flexaura-modmgmt-route {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   color: #475569;
 }
 
-.flezora-modmgmt-status {
+.flexaura-modmgmt-status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -230,43 +230,43 @@
   font-weight: 600;
 }
 
-.flezora-modmgmt-dot {
+.flexaura-modmgmt-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
 
-.flezora-modmgmt-status.active {
+.flexaura-modmgmt-status.active {
   background: #ecfdf5;
   color: #059669;
 }
 
-.flezora-modmgmt-status.inactive {
+.flexaura-modmgmt-status.inactive {
   background: #fef2f2;
   color: #dc2626;
 }
 
-.flezora-modmgmt-empty {
+.flexaura-modmgmt-empty {
   text-align: center;
   padding: 36px !important;
   color: #64748b;
 }
 
-.flezora-modmgmt-switch {
+.flexaura-modmgmt-switch {
   position: relative;
   display: inline-block;
   width: 38px;
   height: 22px;
 }
 
-.flezora-modmgmt-switch input {
+.flexaura-modmgmt-switch input {
   opacity: 0;
   width: 0;
   height: 0;
 }
 
-.flezora-modmgmt-slider {
+.flexaura-modmgmt-slider {
   position: absolute;
   inset: 0;
   cursor: pointer;
@@ -275,7 +275,7 @@
   transition: background 0.18s ease;
 }
 
-.flezora-modmgmt-slider::before {
+.flexaura-modmgmt-slider::before {
   content: "";
   position: absolute;
   width: 16px;
@@ -288,30 +288,30 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
-.flezora-modmgmt-switch input:checked + .flezora-modmgmt-slider {
+.flexaura-modmgmt-switch input:checked + .flexaura-modmgmt-slider {
   background: #2563eb;
 }
 
-.flezora-modmgmt-switch input:checked + .flezora-modmgmt-slider::before {
+.flexaura-modmgmt-switch input:checked + .flexaura-modmgmt-slider::before {
   transform: translateX(16px);
 }
 
 @media (max-width: 768px) {
-  .flezora-modmgmt-header {
+  .flexaura-modmgmt-header {
     position: static;
     padding: 8px 0 12px;
   }
 
-  .flezora-modmgmt-tabs {
+  .flexaura-modmgmt-tabs {
     flex-wrap: wrap;
     width: 100%;
   }
 
-  .flezora-modmgmt-filters {
+  .flexaura-modmgmt-filters {
     width: 100%;
   }
 
-  .flezora-modmgmt-search {
+  .flexaura-modmgmt-search {
     width: 100%;
     flex: 1;
   }

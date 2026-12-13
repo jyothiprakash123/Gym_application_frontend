@@ -186,7 +186,7 @@ const SendMessageModal = ({ isOpen, message, onClose, onSuccess }) => {
 
                 <div className="preview-card-footer">
                   <ShieldCheck size={14} color="#16a34a" />
-                  <span>Branded Flezora email template with header & footer applied automatically</span>
+                  <span>Branded FlexAura email template with header & footer applied automatically</span>
                 </div>
               </div>
 

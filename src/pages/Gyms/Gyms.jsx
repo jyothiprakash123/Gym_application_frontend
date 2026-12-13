@@ -15,10 +15,18 @@ import { exportToExcel } from "../../utils/excelExport";
 import useRowSelection from "../../hooks/useRowSelection";
 
 import { AppContext } from "../../context/AppContext";
+import { AuthContext } from "../../context/AuthContext";
+import { resolvePlanLimits } from "../../utils/planLimits";
 
 const Gyms = () => {
   const navigate = useNavigate();
   const { selectedGym } = useContext(AppContext);
+  const { user } = useContext(AuthContext);
+  const userRole = (user?.role?.name || user?.role_name || "").toLowerCase();
+  const isSystemAdmin = userRole === "system-admin";
+  const isSuperAdmin = userRole === "super-admin";
+  const canCreateGymPermission = isSystemAdmin || (isSuperAdmin && Boolean(user?.can_create_gym));
+  const [billingPlans, setBillingPlans] = useState([]);
 
   const [gyms, setGyms] = useState([]);
   const {
@@ -66,6 +74,14 @@ const Gyms = () => {
     }, 500);
     return () => clearTimeout(handler);
   }, [search]);
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      api.get("/gyms/billing-plans")
+        .then((res) => setBillingPlans(res.data?.data?.billingPlans || []))
+        .catch(() => {});
+    }
+  }, [isSuperAdmin]);
 
   useEffect(() => {
     fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters);
@@ -238,7 +254,7 @@ const Gyms = () => {
 
       exportToExcel({
         data: exportGyms,
-        fileName: "Flezora_Gyms_Export",
+        fileName: "FlexAura_Gyms_Export",
         sheetName: "Gyms",
         columns: [
           { header: "Gym Name", key: "name" },
@@ -297,6 +313,35 @@ const Gyms = () => {
     return colors[index % colors.length];
   };
 
+  const currentGymForPlan = gyms.find((g) => g.id === (selectedGym || user?.gym_id)) || gyms[0];
+  const currentPlan =
+    billingPlans.find((bp) => bp.id === currentGymForPlan?.billing_plan_id) ||
+    (currentGymForPlan?.billing_plan_name || user?.billing_plan_name
+      ? { name: currentGymForPlan?.billing_plan_name || user?.billing_plan_name }
+      : null);
+  const gymLimits = resolvePlanLimits(currentPlan);
+  const gymLimitReached =
+    !isSystemAdmin &&
+    gymLimits.maxGyms !== -1 &&
+    activeGymsCount >= gymLimits.maxGyms;
+
+  const handleOpenCreateGym = (dupGym = null) => {
+    if (!canCreateGymPermission) {
+      toast.error("Only System Admin or permitted Super Admin can create gyms.");
+      return;
+    }
+    if (gymLimitReached) {
+      toast.error(
+        gymLimits.planName.toLowerCase() === "enterprise"
+          ? `Your Enterprise plan limit of ${gymLimits.maxGyms} gym(s) has been reached.`
+          : `Your ${gymLimits.planName} plan supports only ${gymLimits.maxGyms} gym. Upgrade to Enterprise to create more gyms.`
+      );
+      return;
+    }
+    if (dupGym) setDuplicateData(dupGym);
+    setIsCreateOpen(true);
+  };
+
   return (
     <div className="members-page">
       <div className="page-header">
@@ -304,10 +349,36 @@ const Gyms = () => {
           <h1 className="page-title">Gyms</h1>
           <div className="page-sub">{totalItems} total gyms</div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Add gym
-        </button>
+        {canCreateGymPermission && (
+          <button
+            className="btn-primary"
+            onClick={() => handleOpenCreateGym(null)}
+            disabled={gymLimitReached}
+            title={gymLimitReached ? `Plan limit reached (${gymLimits.maxGyms} gym)` : "Add gym"}
+            style={gymLimitReached ? { opacity: 0.6, cursor: "not-allowed" } : undefined}
+          >
+            <i className="fa-solid fa-plus"></i> Add gym
+          </button>
+        )}
       </div>
+
+      {gymLimitReached && (
+        <div
+          style={{
+            marginBottom: "14px",
+            padding: "10px 14px",
+            borderRadius: "8px",
+            background: "rgba(245, 158, 11, 0.12)",
+            border: "1px solid rgba(245, 158, 11, 0.35)",
+            color: "#b45309",
+            fontSize: "0.875rem",
+          }}
+        >
+          {gymLimits.planName.toLowerCase() === "enterprise"
+            ? `Enterprise plan limit reached: maximum ${gymLimits.maxGyms} active gym(s).`
+            : `Your ${gymLimits.planName} plan supports only ${gymLimits.maxGyms} gym. Upgrade to Enterprise to create more gyms.`}
+        </div>
+      )}
 
       <div className="stats">
         <div className="stat-card">
@@ -443,16 +514,17 @@ const Gyms = () => {
                             rowCount={gyms.length}
                             onEdit={() => setEditGymId(gym.id)}
                           >
-                            <ActionMenuItem
-                              icon={Copy}
-                              onClick={() => {
-                                setDuplicateData(gym);
-                                setIsCreateOpen(true);
-                                setActiveDropdownId(null);
-                              }}
-                            >
-                              Duplicate
-                            </ActionMenuItem>
+                            {canCreateGymPermission && !gymLimitReached && (
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  handleOpenCreateGym(gym);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+                            )}
                             {gym.is_active && (
                               <ActionMenuItem
                                 icon={Ban}

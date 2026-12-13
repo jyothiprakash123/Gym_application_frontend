@@ -105,15 +105,15 @@ const MemberPortal = () => {
       <header className="mp-topbar">
         <div className="mp-brand">
           <img
-            src={profile.gym_logo_url || "/flezora-mark.svg?v=2"}
-            alt={profile.gym_name || "Flezora"}
+            src={profile.gym_logo_url || "/flexaura-mark.svg?v=3"}
+            alt={profile.gym_name || "FlexAura"}
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = "/flezora-mark.svg?v=2";
+              e.currentTarget.src = "/flexaura-mark.svg?v=3";
             }}
           />
           <div>
-            <div className="mp-brand-name">{profile.gym_name || "Flezora Gym"}</div>
+            <div className="mp-brand-name">{profile.gym_name || "FlexAura Gym"}</div>
             <div className="mp-brand-sub">
               {profile.branch_name || "Main Branch"} · Welcome, {profile.full_name}
             </div>

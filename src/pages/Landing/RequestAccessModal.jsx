@@ -52,7 +52,7 @@ const PLAN_PRESETS = [
   }
 ];
 
-const TRIAL_STORAGE_KEY = "flezora_trial_request_submitted";
+const TRIAL_STORAGE_KEY = "flexaura_trial_request_submitted";
 
 const RequestAccessModal = ({
   isOpen,
@@ -218,12 +218,12 @@ const RequestAccessModal = ({
         <div className="req-modal-header">
           <div className="req-header-brand">
             <div className="req-logo-badge">
-              <img src="/flezora-mark.svg" alt="Flezora" />
+              <img src="/flexaura-mark.svg" alt="FlexAura" />
             </div>
             <div>
               <h2 className="req-modal-title">Request Platform Access</h2>
               <p className="req-modal-subtitle">
-                Fill in your gym details to set up your Flezora business portal
+                Fill in your gym details to set up your FlexAura business portal
               </p>
             </div>
           </div>
@@ -246,7 +246,7 @@ const RequestAccessModal = ({
               </div>
               <h3 className="req-success-title">Access Request Received!</h3>
               <p className="req-success-desc">
-                Thank you for choosing <strong>Flezora</strong>. Our System Administrator has received
+                Thank you for choosing <strong>FlexAura</strong>. Our System Administrator has received
                 your request for the <strong>{submittedData?.planName}</strong> plan.
               </p>
 

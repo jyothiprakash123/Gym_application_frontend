@@ -60,8 +60,8 @@ const MemberPortalLogin = () => {
     <div className="mp-auth-page">
       <div className="mp-auth-card">
         <div className="mp-auth-brand">
-          <img src="/flezora-mark.svg?v=2" alt="Flezora" />
-          <span>Flezora Member Portal</span>
+          <img src="/flexaura-mark.svg?v=3" alt="FlexAura" />
+          <span>FlexAura Member Portal</span>
         </div>
 
         <h1 className="mp-auth-title">

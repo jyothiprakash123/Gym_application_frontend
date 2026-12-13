@@ -21,6 +21,7 @@ export const PLAN_MODULE_GROUPS = [
     modules: [
       { key: "members", label: "Members", path: "/members" },
       { key: "staff", label: "Staff", path: "/staff" },
+      { key: "users", label: "Manage Users", path: "/users" },
       { key: "leads_crm", label: "Leads CRM", path: "/leads-crm" },
     ],
   },
@@ -105,7 +106,7 @@ export const DEFAULT_PLAN_META = {
       "Staff Management & Leads CRM",
       "Expenses & Net Profit Analytics",
     ],
-    defaultModules: ["dashboard", "members", "attendance", "membership_plans", "payments", "gym", "branches", "staff", "leads_crm", "expenses", "notifications", "settings"],
+    defaultModules: ["dashboard", "members", "attendance", "membership_plans", "payments", "gym", "branches", "staff", "users", "leads_crm", "expenses", "notifications", "settings"],
     defaultControls: { quick_navigation: true, export_data: true, import_data: false, color_theme: true },
   },
   Pro: {
@@ -116,7 +117,7 @@ export const DEFAULT_PLAN_META = {
       "Full Role & Permission Matrix",
       "Priority Support & Exports",
     ],
-    defaultModules: ["dashboard", "members", "attendance", "membership_plans", "payments", "gym", "branches", "staff", "leads_crm", "expenses", "notifications", "settings"],
+    defaultModules: ["dashboard", "members", "attendance", "membership_plans", "payments", "gym", "branches", "staff", "users", "leads_crm", "expenses", "notifications", "settings"],
     defaultControls: { quick_navigation: true, export_data: true, import_data: true, color_theme: true },
   },
   Enterprise: {
@@ -127,7 +128,7 @@ export const DEFAULT_PLAN_META = {
       "Custom Governance & Access Controls",
       "Dedicated Account Support",
     ],
-    defaultModules: ["dashboard", "members", "attendance", "membership_plans", "payments", "gym", "branches", "staff", "leads_crm", "expenses", "notifications", "settings"],
+    defaultModules: ["dashboard", "members", "attendance", "membership_plans", "payments", "gym", "branches", "staff", "users", "leads_crm", "expenses", "notifications", "settings"],
     defaultControls: { quick_navigation: true, export_data: true, import_data: true, color_theme: true },
   },
 };

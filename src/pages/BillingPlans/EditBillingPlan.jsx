@@ -8,6 +8,7 @@ const EditBillingPlan = ({ isOpen, onClose, onSuccess, planId }) => {
     name: "",
     price_monthly: "",
     price_yearly: "",
+    max_gyms: "1",
     max_branches: "-1",
     max_members: "-1",
     is_active: true,
@@ -26,6 +27,7 @@ const EditBillingPlan = ({ isOpen, onClose, onSuccess, planId }) => {
           name: plan.name,
           price_monthly: plan.price_monthly,
           price_yearly: plan.price_yearly || "",
+          max_gyms: plan.max_gyms ?? 1,
           max_branches: plan.max_branches,
           max_members: plan.max_members,
           is_active: plan.is_active
@@ -51,6 +53,7 @@ const EditBillingPlan = ({ isOpen, onClose, onSuccess, planId }) => {
         name: formData.name.trim(),
         price_monthly: parseFloat(formData.price_monthly),
         price_yearly: formData.price_yearly ? parseFloat(formData.price_yearly) : null,
+        max_gyms: parseInt(formData.max_gyms, 10),
         max_branches: parseInt(formData.max_branches),
         max_members: parseInt(formData.max_members),
         is_active: formData.is_active
@@ -87,6 +90,10 @@ const EditBillingPlan = ({ isOpen, onClose, onSuccess, planId }) => {
               <div className="form-group full-width">
                 <label>Yearly Price (₹)</label>
                 <input type="number" name="price_yearly" value={formData.price_yearly} onChange={handleChange} />
+              </div>
+              <div className="form-group full-width">
+                <label>Max Gyms (-1 for unlimited)</label>
+                <input type="number" name="max_gyms" value={formData.max_gyms} onChange={handleChange} />
               </div>
               <div className="form-group full-width">
                 <label>Max Branches (-1 for unlimited)</label>

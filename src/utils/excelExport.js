@@ -1,7 +1,7 @@
 import XLSX from "xlsx-js-style";
 
 /**
- * Professional Header & Cell Styles for Flezora Excel Exports
+ * Professional Header & Cell Styles for FlexAura Excel Exports
  * Executive Green Theme
  */
 const GREEN_HEADER_STYLE = {

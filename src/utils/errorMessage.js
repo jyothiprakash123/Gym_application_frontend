@@ -1,6 +1,6 @@
 /**
  * errorMessage.js
- * Centralized Error Extraction & Notification Helper for Flezora Gym SaaS
+ * Centralized Error Extraction & Notification Helper for FlexAura Gym SaaS
  *
  * Guarantees that:
  * 1. Failed requests NEVER display "undefined", "[object Object]", or blank error states.

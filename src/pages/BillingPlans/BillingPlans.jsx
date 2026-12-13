@@ -157,6 +157,7 @@ const BillingPlans = () => {
                   <th style={{width: "60px"}}>S.No</th>
                   <th>Name</th>
                   <th>Monthly Price</th>
+                  <th>Max Gyms</th>
                   <th>Max Branches</th>
                   <th>Max Members</th>
                   <th>Status</th>
@@ -170,6 +171,7 @@ const BillingPlans = () => {
                     <td>{(currentPage - 1) * limit + index + 1}</td>
                     <td><div className="m-name">{plan.name}</div></td>
                     <td>₹{plan.price_monthly}</td>
+                    <td>{plan.max_gyms === -1 ? 'Unlimited' : (plan.max_gyms ?? 1)}</td>
                     <td>{plan.max_branches === -1 ? 'Unlimited' : plan.max_branches}</td>
                     <td>{plan.max_members === -1 ? 'Unlimited' : plan.max_members}</td>
                     <td>
