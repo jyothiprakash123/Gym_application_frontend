@@ -425,7 +425,7 @@ const Dashboard = () => {
           <h1>Dashboard Overview</h1>
           <div className="subtitle-wrapper">
             <p>
-              Welcome back, <strong>{user?.fullName || user?.full_name || "User"}</strong>. Here is what is happening at your gym today.
+              Welcome back guys, <strong>{user?.fullName || user?.full_name || "User"}</strong>. Here is what is happening at your gym today.
             </p>
           </div>
         </div>
