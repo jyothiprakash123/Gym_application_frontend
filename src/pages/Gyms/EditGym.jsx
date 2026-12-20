@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import SearchableSelect from "../../components/ui/SearchableSelect";
+import GymLogoField from "./GymLogoField";
 import { AuthContext } from "../../context/AuthContext";
 import "./CreateGym.css"; // Reuse the side panel styles
 
@@ -13,10 +14,14 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
 
   const [formData, setFormData] = useState({
     name: "",
+    logoUrl: "",
     email: "",
     phone: "",
+    address: "",
     city: "",
+    state: "",
     country: "India",
+    pincode: "",
     billingPlanId: "",
     isActive: true,
     isSuspended: false,
@@ -41,11 +46,14 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
         const gym = response.data.data.gym;
         setFormData({
           name: gym.name || "",
+          logoUrl: gym.logo_url || "",
           email: gym.email || "",
           phone: gym.phone || "",
+          address: gym.address || "",
           city: gym.city || "",
           state: gym.state || "",
           country: gym.country || "India",
+          pincode: gym.pincode || "",
           billingPlanId: gym.billing_plan_id || "",
           isActive: gym.is_active,
           isSuspended: Boolean(gym.is_suspended),
@@ -118,20 +126,26 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
       return;
     }
 
-    if (formData.phone && formData.phone.trim()) {
-      const cleanPhone = formData.phone.trim();
-      if (cleanPhone.length < 10 || cleanPhone.length > 15) {
-        setError("Phone number must be between 10 and 15 digits");
-        return;
-      }
+    if (!formData.phone || !formData.phone.trim()) {
+      setError("Phone number is required");
+      return;
     }
 
-    if (formData.email && formData.email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
-        setError("Please enter a valid email address");
-        return;
-      }
+    const cleanPhone = formData.phone.trim();
+    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
+      setError("Phone number must be between 10 and 15 digits");
+      return;
+    }
+
+    if (!formData.email || !formData.email.trim()) {
+      setError("Email is required");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email.trim())) {
+      setError("Please enter a valid email address");
+      return;
     }
 
     try {
@@ -139,11 +153,14 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
 
       await api.put(`/gyms/${gymId}`, {
         name: formData.name.trim(),
+        logoUrl: formData.logoUrl,
         email: formData.email.trim() || null,
         phone: formData.phone.trim() || null,
+        address: formData.address.trim(),
         city: formData.city.trim() || null,
         state: formData.state.trim() || null,
         country: formData.country.trim() || null,
+        pincode: formData.pincode.trim(),
         billingPlanId: formData.billingPlanId || null,
         isActive: formData.isActive,
         ...(isSystemAdmin
@@ -190,6 +207,14 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
               {error && <div className="form-error">{error}</div>}
 
               <div className="form-grid">
+                <GymLogoField
+                  value={formData.logoUrl}
+                  onChange={(logoUrl) =>
+                    setFormData((prev) => ({ ...prev, logoUrl }))
+                  }
+                  disabled={loading}
+                />
+
                 <div className="form-group full-width">
                   <label>Gym Name <span>*</span></label>
                   <input
@@ -202,7 +227,7 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                 </div>
 
                 <div className="form-group full-width">
-                  <label>Email</label>
+                  <label>Email <span>*</span></label>
                   <input
                     type="email"
                     name="email"
@@ -213,7 +238,7 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                 </div>
 
                 <div className="form-group full-width">
-                  <label>Phone</label>
+                  <label>Phone <span>*</span></label>
                   <input
                     type="tel"
                     name="phone"
@@ -221,17 +246,6 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                     onChange={handleChange}
                     placeholder="9876543210 (10-15 digits)"
                     maxLength="15"
-                  />
-                </div>
-
-                <div className="form-group full-width">
-                  <label>City</label>
-                  <input
-                    type="text"
-                    name="city"
-                    value={formData.city}
-                    onChange={handleChange}
-                    placeholder="Madurai"
                   />
                 </div>
 
@@ -269,6 +283,40 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                       placeholder="Enter state / province"
                     />
                   )}
+                </div>
+
+                <div className="form-group full-width">
+                  <label>City</label>
+                  <input
+                    type="text"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleChange}
+                    placeholder="Madurai"
+                  />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Address</label>
+                  <textarea
+                    name="address"
+                    rows={2}
+                    value={formData.address}
+                    onChange={handleChange}
+                    placeholder="Street, building, landmark..."
+                  />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Pincode / Postal Code</label>
+                  <input
+                    type="text"
+                    name="pincode"
+                    value={formData.pincode}
+                    onChange={handleChange}
+                    placeholder="e.g. 636001"
+                    maxLength="10"
+                  />
                 </div>
 
                 <div className="form-group full-width">

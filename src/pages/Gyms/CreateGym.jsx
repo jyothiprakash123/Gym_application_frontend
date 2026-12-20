@@ -3,17 +3,21 @@ import api from "../../api/axios";
 import { validateEmail, validatePhone } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import SearchableSelect from "../../components/ui/SearchableSelect";
+import GymLogoField from "./GymLogoField";
 import "./CreateGym.css";
 
 const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     name: "",
+    logoUrl: "",
     email: "",
     phone: "",
+    address: "",
     city: "",
     state: "",
     country: "India",
+    pincode: "",
     billingPlanId: "",
   });
 
@@ -31,21 +35,27 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       if (initialData) {
         setFormData({
           name: initialData.name ? `${initialData.name} (Copy)` : "",
+          logoUrl: initialData.logo_url || "",
           email: initialData.email || "",
           phone: initialData.phone || "",
+          address: initialData.address || "",
           city: initialData.city || "",
           state: initialData.state || "",
           country: initialData.country || "India",
+          pincode: initialData.pincode || "",
           billingPlanId: initialData.billing_plan_id || "",
         });
       } else {
         setFormData({
           name: "",
+          logoUrl: "",
           email: "",
           phone: "",
+          address: "",
           city: "",
           state: "",
           country: "India",
+          pincode: "",
           billingPlanId: "",
         });
       }
@@ -139,7 +149,9 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       newErrors.phone = "Phone number must be between 10 and 15 digits";
     }
 
-    if (formData.email && !validateEmail(formData.email)) {
+    if (!formData.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!validateEmail(formData.email)) {
       newErrors.email = "Please enter a valid email address";
     }
 
@@ -169,11 +181,14 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
       await api.post("/gyms", {
         name: formData.name.trim(),
+        logoUrl: formData.logoUrl || null,
         email: formData.email.trim() || null,
         phone: formData.phone.trim() || null,
+        address: formData.address.trim() || null,
         city: formData.city.trim() || null,
         state: formData.state.trim() || null,
         country: formData.country.trim() || null,
+        pincode: formData.pincode.trim() || null,
         billingPlanId: formData.billingPlanId,
       });
 
@@ -208,6 +223,14 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
             {serverError && <div className="form-error">{serverError}</div>}
 
             <div className="form-grid">
+              <GymLogoField
+                value={formData.logoUrl}
+                onChange={(logoUrl) =>
+                  setFormData((prev) => ({ ...prev, logoUrl }))
+                }
+                disabled={loading}
+              />
+
               <div className="form-group full-width">
                 <label>Gym Name <span>*</span></label>
                 <input
@@ -244,7 +267,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
               </div>
 
               <div className="form-group full-width">
-                <label>Email</label>
+                <label>Email <span>*</span></label>
                 <input
                   type="email"
                   name="email"
@@ -327,6 +350,29 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
               </div>
 
               <div className="form-group full-width">
+                <label>Address</label>
+                <textarea
+                  name="address"
+                  rows={2}
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="Street, building, landmark..."
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Pincode / Postal Code</label>
+                <input
+                  type="text"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="e.g. 636001"
+                  maxLength="10"
+                />
+              </div>
+
+              <div className="form-group full-width">
                 <label>Billing Plan <span>*</span></label>
                 <select
                   name="billingPlanId"
@@ -353,7 +399,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
             Close
           </button>
-          <button type="button" className="cancel-button" onClick={() => setFormData({name:"", email:"", phone:"", city:"", state:"", country:"India"})} disabled={loading}>
+          <button type="button" className="cancel-button" onClick={() => setFormData({name:"", logoUrl:"", email:"", phone:"", address:"", city:"", state:"", country:"India", pincode:"", billingPlanId:""})} disabled={loading}>
             Reset
           </button>
           <button type="submit" form="create-gym-form" className="submit-button" disabled={loading}>
