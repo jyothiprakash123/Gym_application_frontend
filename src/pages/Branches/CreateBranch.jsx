@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import useEscapeKey from "../../hooks/useEscapeKey";
+import SearchableSelect from "../../components/ui/SearchableSelect";
 import "../Gyms/CreateGym.css"; // Reuse the side panel styles
 
 const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
@@ -10,31 +11,59 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     name: "",
     email: "",
     phone: "",
-    address: "",
+    country: "India",
+    state: "",
     city: "",
+    address: "",
+    pincode: "",
     openingTime: "",
     closingTime: "",
   });
 
   const [gyms, setGyms] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch gyms for the dropdown
+  // Fetch gyms & countries for dropdowns
   useEffect(() => {
     if (isOpen) {
-      const fetchGyms = async () => {
+      const fetchInitialData = async () => {
         try {
-          // Fetch gyms without pagination to populate the dropdown
-          const res = await api.get("/gyms", { params: { limit: 1000 } });
-          setGyms(res.data.data.gyms || []);
+          const [gymsRes, countriesRes] = await Promise.all([
+            api.get("/gyms", { params: { limit: 1000 } }),
+            api.get("/locations/countries"),
+          ]);
+          setGyms(gymsRes.data.data.gyms || []);
+          setCountries(countriesRes.data.data?.countries || []);
         } catch (err) {
-          console.error("Failed to fetch gyms", err);
+          console.error("Failed to fetch initial branch form data", err);
         }
       };
-      fetchGyms();
+      fetchInitialData();
     }
   }, [isOpen]);
+
+  // Fetch states when country changes
+  useEffect(() => {
+    if (!isOpen || !formData.country) {
+      setStates([]);
+      return;
+    }
+    const fetchStates = async () => {
+      try {
+        const res = await api.get("/locations/states", {
+          params: { countryName: formData.country },
+        });
+        setStates(res.data.data?.states || []);
+      } catch (err) {
+        console.error("Failed to fetch states:", err);
+        setStates([]);
+      }
+    };
+    fetchStates();
+  }, [isOpen, formData.country]);
 
   // Reset or prefill form when panel opens
   useEffect(() => {
@@ -45,8 +74,11 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           name: initialData.name ? `${initialData.name} (Copy)` : "",
           email: initialData.email || "",
           phone: initialData.phone || "",
-          address: initialData.address || "",
+          country: initialData.country || "India",
+          state: initialData.state || "",
           city: initialData.city || "",
+          address: initialData.address || "",
+          pincode: initialData.pincode || "",
           openingTime: initialData.opening_time || "",
           closingTime: initialData.closing_time || "",
         });
@@ -56,8 +88,11 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           name: "",
           email: "",
           phone: "",
-          address: "",
+          country: "India",
+          state: "",
           city: "",
+          address: "",
+          pincode: "",
           openingTime: "",
           closingTime: "",
         });
@@ -118,8 +153,11 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         name: formData.name.trim(),
         email: formData.email.trim() || null,
         phone: formData.phone.trim() || null,
-        address: formData.address.trim() || null,
+        country: formData.country.trim() || "India",
+        state: formData.state.trim() || null,
         city: formData.city.trim() || null,
+        address: formData.address.trim() || null,
+        pincode: formData.pincode.trim() || null,
         openingTime: formData.openingTime || null,
         closingTime: formData.closingTime || null,
       });
@@ -205,14 +243,39 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
               </div>
 
               <div className="form-group full-width">
-                <label>Address</label>
-                <input
-                  type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="123 Main St"
+                <label>Country</label>
+                <SearchableSelect
+                  value={formData.country}
+                  onChange={(val) =>
+                    setFormData((prev) => ({ ...prev, country: val, state: "" }))
+                  }
+                  options={countries.map((c) => ({ value: c.name, label: c.name }))}
+                  placeholder="Select a Country"
+                  searchPlaceholder="Search country..."
                 />
+              </div>
+
+              <div className="form-group full-width">
+                <label>State</label>
+                {states.length > 0 ? (
+                  <SearchableSelect
+                    value={formData.state}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, state: val }))
+                    }
+                    options={states.map((s) => ({ value: s.name, label: s.name }))}
+                    placeholder="Select a State"
+                    searchPlaceholder="Search state..."
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    name="state"
+                    value={formData.state}
+                    onChange={handleChange}
+                    placeholder="Enter state / province"
+                  />
+                )}
               </div>
 
               <div className="form-group full-width">
@@ -223,6 +286,29 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
                   value={formData.city}
                   onChange={handleChange}
                   placeholder="Madurai"
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Address</label>
+                <textarea
+                  name="address"
+                  rows={2}
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="Street, building, landmark..."
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Pincode / Postal Code</label>
+                <input
+                  type="text"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="e.g. 636001"
+                  maxLength={10}
                 />
               </div>
               

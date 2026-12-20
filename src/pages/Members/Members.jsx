@@ -434,8 +434,28 @@ const Members = () => {
                     <td>{(currentPage - 1) * limit + index + 1}</td>
                     <td>
                       <div className="member-cell">
-                        <div className={`av ${getAvatarColorClass(index)}`}>
-                          {member.full_name ? member.full_name.charAt(0).toUpperCase() : 'M'}
+                        <div className={`av ${getAvatarColorClass(index)}`} style={{ overflow: "hidden" }}>
+                          {member.profile_photo_url ? (
+                            <img
+                              src={member.profile_photo_url}
+                              alt={member.full_name}
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                                borderRadius: "50%",
+                              }}
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                                if (e.currentTarget.nextSibling) {
+                                  e.currentTarget.nextSibling.style.display = "inline";
+                                }
+                              }}
+                            />
+                          ) : null}
+                          <span style={{ display: member.profile_photo_url ? "none" : "inline" }}>
+                            {member.full_name ? member.full_name.charAt(0).toUpperCase() : "M"}
+                          </span>
                         </div>
                         <div>
                           <button className="m-name" onClick={() => navigate(`/members-details/${member.id}`)}>

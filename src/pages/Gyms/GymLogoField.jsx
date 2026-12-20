@@ -4,7 +4,15 @@ import { processLogoFile } from "../../utils/imageUtils";
 /**
  * Reusable gym logo upload, preview, and clear control for CreateGym / EditGym.
  */
-const GymLogoField = ({ value, onChange, disabled = false }) => {
+const GymLogoField = ({
+  value,
+  onChange,
+  disabled = false,
+  label = "Gym Logo",
+  placeholderIcon = "fa-solid fa-dumbbell",
+  uploadLabel = "Upload Logo",
+  changeLabel = "Change Logo",
+}) => {
   const fileInputRef = useRef(null);
   const [logoError, setLogoError] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -46,24 +54,24 @@ const GymLogoField = ({ value, onChange, disabled = false }) => {
 
   return (
     <div className="form-group full-width">
-      <label>Gym Logo</label>
+      <label>{label}</label>
       <div className="gym-logo-field">
         {value ? (
           <button
             type="button"
             className="gym-logo-preview gym-logo-preview-clickable"
             onClick={() => setPreviewOpen(true)}
-            title="Preview logo"
-            aria-label="Preview gym logo"
+            title={`Preview ${label.toLowerCase()}`}
+            aria-label={`Preview ${label.toLowerCase()}`}
           >
-            <img src={value} alt="Gym logo preview" />
+            <img src={value} alt={`${label} preview`} />
             <span className="gym-logo-eye-badge" aria-hidden="true">
               <i className="fa-solid fa-eye"></i>
             </span>
           </button>
         ) : (
           <div className="gym-logo-preview">
-            <i className="fa-solid fa-dumbbell" aria-hidden="true"></i>
+            <i className={placeholderIcon} aria-hidden="true"></i>
           </div>
         )}
         <div className="gym-logo-actions">
@@ -82,7 +90,7 @@ const GymLogoField = ({ value, onChange, disabled = false }) => {
               onClick={() => fileInputRef.current?.click()}
               disabled={disabled || processing}
             >
-              {processing ? "Processing..." : value ? "Change Logo" : "Upload Logo"}
+              {processing ? "Processing..." : value ? changeLabel : uploadLabel}
             </button>
             {value && (
               <button

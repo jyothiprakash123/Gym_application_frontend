@@ -497,8 +497,28 @@ const Gyms = () => {
                         <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} checked={isSelected(gym.id)} onChange={() => toggleRow(gym.id)} /></td>
                         <td>
                           <div className="member-cell">
-                            <div className={`av ${getAvatarColorClass(index)}`}>
-                              {gym.name ? gym.name.charAt(0).toUpperCase() : 'G'}
+                            <div className={`av ${getAvatarColorClass(index)}`} style={{ overflow: "hidden" }}>
+                              {gym.logo_url ? (
+                                <img
+                                  src={gym.logo_url}
+                                  alt={gym.name}
+                                  style={{
+                                    width: "100%",
+                                    height: "100%",
+                                    objectFit: "cover",
+                                    borderRadius: "50%",
+                                  }}
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = "none";
+                                    if (e.currentTarget.nextSibling) {
+                                      e.currentTarget.nextSibling.style.display = "inline";
+                                    }
+                                  }}
+                                />
+                              ) : null}
+                              <span style={{ display: gym.logo_url ? "none" : "inline" }}>
+                                {gym.name ? gym.name.charAt(0).toUpperCase() : "G"}
+                              </span>
                             </div>
                             <div>
                               <div className="m-name">{gym.name}</div>

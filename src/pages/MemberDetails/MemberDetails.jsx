@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import { ArrowLeft, User, Phone, Mail, Calendar, MapPin, Activity, Star, CreditCard, RotateCw, Printer } from "lucide-react";
+import { ArrowLeft, User, Phone, Mail, Calendar, MapPin, Activity, Star, CreditCard, RotateCw, Printer, Eye } from "lucide-react";
 import SelectPaymentModal from "../Members/SelectPaymentModal";
 import ReceiptModal from "../../components/ReceiptModal";
 import { getDaysRemaining } from "../../utils/dateUtils";
@@ -16,6 +16,18 @@ const MemberDetails = () => {
 
   const [isRenewalOpen, setIsRenewalOpen] = useState(false);
   const [selectedReceiptPaymentId, setSelectedReceiptPaymentId] = useState(null);
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    if (!photoPreviewOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setPhotoPreviewOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [photoPreviewOpen]);
 
   const fetchMemberDetails = useCallback(async () => {
     try {
@@ -84,13 +96,24 @@ const MemberDetails = () => {
 
       <div className="md-profile-card">
         <div className="md-profile-header">
-          <div className="md-avatar">
-            {member.profile_photo_url ? (
+          {member.profile_photo_url ? (
+            <button
+              type="button"
+              className="md-avatar md-avatar-clickable"
+              onClick={() => setPhotoPreviewOpen(true)}
+              title="Preview photo"
+              aria-label="Preview member photo"
+            >
               <img src={member.profile_photo_url} alt={member.full_name} />
-            ) : (
+              <span className="md-avatar-eye-badge" aria-hidden="true">
+                <Eye size={18} />
+              </span>
+            </button>
+          ) : (
+            <div className="md-avatar">
               <span>{getAvatarLetter(member.full_name)}</span>
-            )}
-          </div>
+            </div>
+          )}
           <div className="md-profile-title">
             <h1>{member.full_name}</h1>
             <div className="md-badges">
@@ -135,7 +158,17 @@ const MemberDetails = () => {
                 <MapPin size={18} className="md-icon" />
                 <div>
                   <div className="md-label">Address</div>
-                  <div className="md-value">{member.address || "—"}</div>
+                  <div className="md-value">
+                    {[
+                      member.address,
+                      member.city,
+                      member.state,
+                      member.country,
+                      member.pincode,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "—"}
+                  </div>
                 </div>
               </div>
             </div>
@@ -453,6 +486,31 @@ const MemberDetails = () => {
         paymentId={selectedReceiptPaymentId}
         onClose={() => setSelectedReceiptPaymentId(null)}
       />
+
+      {photoPreviewOpen && member.profile_photo_url && (
+        <div
+          className="md-photo-lightbox-overlay"
+          onClick={() => setPhotoPreviewOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Member photo preview"
+        >
+          <div
+            className="md-photo-lightbox-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="md-photo-lightbox-close"
+              onClick={() => setPhotoPreviewOpen(false)}
+              aria-label="Close preview"
+            >
+              ✕
+            </button>
+            <img src={member.profile_photo_url} alt={member.full_name} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

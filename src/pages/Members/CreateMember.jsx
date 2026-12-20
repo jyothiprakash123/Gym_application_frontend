@@ -2,6 +2,8 @@ import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import DatePicker from "../../components/ui/DatePicker";
+import SearchableSelect from "../../components/ui/SearchableSelect";
+import GymLogoField from "../Gyms/GymLogoField";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "../Gyms/CreateGym.css";
@@ -20,7 +22,12 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     joinDate: new Date().toISOString().split('T')[0],
     dateOfBirth: "",
     gender: "",
+    country: "India",
+    state: "",
+    city: "",
     address: "",
+    pincode: "",
+    profilePhotoUrl: "",
     emergencyContactName: "",
     emergencyContactPhone: "",
     healthNotes: "",
@@ -28,6 +35,8 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
   const [branches, setBranches] = useState([]);
   const [gyms, setGyms] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
@@ -45,6 +54,8 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
             const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
             setGyms(resGyms.data.data.gyms || []);
           }
+          const resCountries = await api.get("/locations/countries");
+          setCountries(resCountries.data.data?.countries || []);
         } catch (err) {
           console.error("Failed to fetch data", err);
         }
@@ -52,6 +63,25 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       fetchData();
     }
   }, [isOpen, userRole]);
+
+  useEffect(() => {
+    if (!isOpen || !formData.country) {
+      setStates([]);
+      return;
+    }
+    const fetchStates = async () => {
+      try {
+        const res = await api.get("/locations/states", {
+          params: { countryName: formData.country },
+        });
+        setStates(res.data.data?.states || []);
+      } catch (err) {
+        console.error("Failed to fetch states:", err);
+        setStates([]);
+      }
+    };
+    fetchStates();
+  }, [isOpen, formData.country]);
 
   // Reset or prefill form when panel opens
   useEffect(() => {
@@ -78,7 +108,12 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           joinDate: formattedJoin,
           dateOfBirth: formattedDob,
           gender: initialData.gender || "",
+          country: initialData.country || "India",
+          state: initialData.state || "",
+          city: initialData.city || "",
           address: initialData.address || "",
+          pincode: initialData.pincode || "",
+          profilePhotoUrl: initialData.profilePhotoUrl || initialData.profile_photo_url || "",
           emergencyContactName: initialData.emergencyContactName || initialData.emergency_contact_name || "",
           emergencyContactPhone: initialData.emergencyContactPhone || initialData.emergency_contact_phone || "",
           healthNotes: initialData.healthNotes || initialData.health_notes || "",
@@ -93,7 +128,12 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           joinDate: new Date().toISOString().split('T')[0],
           dateOfBirth: "",
           gender: "",
+          country: "India",
+          state: "",
+          city: "",
           address: "",
+          pincode: "",
+          profilePhotoUrl: "",
           emergencyContactName: "",
           emergencyContactPhone: "",
           healthNotes: "",
@@ -252,7 +292,12 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         joinDate: formData.joinDate || null,
         dateOfBirth: formData.dateOfBirth || null,
         gender: formData.gender || null,
+        country: formData.country.trim() || "India",
+        state: formData.state.trim() || null,
+        city: formData.city.trim() || null,
         address: formData.address.trim() || null,
+        pincode: formData.pincode.trim() || null,
+        profilePhotoUrl: formData.profilePhotoUrl || null,
         emergencyContactName: formData.emergencyContactName.trim() || null,
         emergencyContactPhone: cleanEmerPhone || null,
         healthNotes: formData.healthNotes.trim() || null,
@@ -295,6 +340,18 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
             {error && <div className="form-error">{error}</div>}
 
             <div className="form-grid">
+              <GymLogoField
+                label="Profile Photo"
+                placeholderIcon="fa-solid fa-user"
+                uploadLabel="Upload Photo"
+                changeLabel="Change Photo"
+                value={formData.profilePhotoUrl}
+                onChange={(profilePhotoUrl) =>
+                  setFormData((prev) => ({ ...prev, profilePhotoUrl }))
+                }
+                disabled={loading}
+              />
+
               {userRole === "system-admin" && (
                 <div className="form-group full-width">
                   <label>Gym <span>*</span></label>
@@ -425,13 +482,72 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
               </div>
 
               <div className="form-group full-width">
-                <label>Address</label>
+                <label>Country</label>
+                <SearchableSelect
+                  value={formData.country}
+                  onChange={(val) =>
+                    setFormData((prev) => ({ ...prev, country: val, state: "" }))
+                  }
+                  options={countries.map((c) => ({ value: c.name, label: c.name }))}
+                  placeholder="Select a Country"
+                  searchPlaceholder="Search country..."
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>State</label>
+                {states.length > 0 ? (
+                  <SearchableSelect
+                    value={formData.state}
+                    onChange={(val) =>
+                      setFormData((prev) => ({ ...prev, state: val }))
+                    }
+                    options={states.map((s) => ({ value: s.name, label: s.name }))}
+                    placeholder="Select a State"
+                    searchPlaceholder="Search state..."
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    name="state"
+                    value={formData.state}
+                    onChange={handleChange}
+                    placeholder="Enter state / province"
+                  />
+                )}
+              </div>
+
+              <div className="form-group full-width">
+                <label>City</label>
                 <input
                   type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Madurai"
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Address</label>
+                <textarea
                   name="address"
+                  rows={2}
                   value={formData.address}
                   onChange={handleChange}
-                  placeholder="123 Main St"
+                  placeholder="Street, building, landmark..."
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <label>Pincode / Postal Code</label>
+                <input
+                  type="text"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="e.g. 636001"
+                  maxLength={10}
                 />
               </div>
 
