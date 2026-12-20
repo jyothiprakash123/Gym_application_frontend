@@ -2,7 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban, Copy } from "lucide-react";
+import { Pencil, Trash2, Ban, Copy, ShieldAlert, ShieldCheck } from "lucide-react";
 import "../Members/Members.css"; // Reuse members design
 import EmptyState from "../../components/EmptyState";
 
@@ -45,6 +45,7 @@ const Gyms = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [activeGymsCount, setActiveGymsCount] = useState(0);
   const [inactiveGymsCount, setInactiveGymsCount] = useState(0);
+  const [suspendedGymsCount, setSuspendedGymsCount] = useState(0);
   const [limit, setLimit] = useState(10);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -162,18 +163,53 @@ const Gyms = () => {
       setActiveGymsCount(
         stats?.activeGyms !== undefined
           ? stats.activeGyms
-          : gymsData.filter((g) => g.is_active).length
+          : gymsData.filter((g) => g.is_active && !g.is_suspended).length
       );
       setInactiveGymsCount(
         stats?.inactiveGyms !== undefined
           ? stats.inactiveGyms
           : gymsData.filter((g) => !g.is_active).length
       );
+      setSuspendedGymsCount(
+        stats?.suspendedGyms !== undefined
+          ? stats.suspendedGyms
+          : gymsData.filter((g) => g.is_suspended).length
+      );
     } catch (error) {
       setError(error.response?.data?.message || "Failed to load gyms");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleToggleSuspension = (gym) => {
+    const willSuspend = !gym.is_suspended;
+    setConfirmModal({
+      isOpen: true,
+      title: willSuspend ? "Suspend Gym Access" : "Restore Gym Access",
+      message: willSuspend
+        ? `Are you sure you want to suspend "${gym.name}"? All associated users (members, staff, admins, and super admins) will be immediately blocked from accessing the application.`
+        : `Are you sure you want to restore access for "${gym.name}"? All associated users will be able to sign in again.`,
+      confirmText: willSuspend ? "Suspend Access" : "Restore Access",
+      variant: willSuspend ? "danger" : "warning",
+      isLoading: false,
+      onConfirm: async () => {
+        try {
+          setConfirmModal((prev) => ({ ...prev, isLoading: true }));
+          await api.patch(`/gyms/${gym.id}/suspend`, { isSuspended: willSuspend });
+          setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
+          toast.success(
+            willSuspend
+              ? "Gym access suspended successfully"
+              : "Gym access restored successfully"
+          );
+          fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters);
+        } catch (error) {
+          setConfirmModal((prev) => ({ ...prev, isLoading: false }));
+          toast.error(error.response?.data?.message || "Failed to update gym suspension status");
+        }
+      },
+    });
   };
 
   const handleDelete = (id) => {
@@ -268,7 +304,8 @@ const Gyms = () => {
           {
             header: "Status",
             key: "is_active",
-            formatter: (val) => (val ? "Active" : "Inactive"),
+            formatter: (val, row) =>
+              row?.is_suspended ? "Suspended" : val ? "Active" : "Inactive",
           },
           {
             header: "Created Date",
@@ -393,6 +430,12 @@ const Gyms = () => {
           <div className="stat-label">Inactive</div>
           <div className="stat-val c-amber">{inactiveGymsCount}</div>
         </div>
+        {isSystemAdmin && (
+          <div className="stat-card">
+            <div className="stat-label">Suspended</div>
+            <div className="stat-val" style={{ color: "#dc2626" }}>{suspendedGymsCount}</div>
+          </div>
+        )}
       </div>
 
       <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
@@ -477,7 +520,19 @@ const Gyms = () => {
                           </span>
                         </td>
                         <td>
-                          {gym.is_active ? (
+                          {gym.is_suspended ? (
+                            <span
+                              className="badge b-inactive"
+                              style={{
+                                background: "rgba(239, 68, 68, 0.12)",
+                                color: "#dc2626",
+                                borderColor: "rgba(239, 68, 68, 0.25)",
+                              }}
+                              title={gym.suspended_reason || "Gym access suspended"}
+                            >
+                              <i className="fa-solid fa-ban" style={{ fontSize: "10px" }}></i> Suspended
+                            </span>
+                          ) : gym.is_active ? (
                             <span className="badge b-active"><i className="fa-solid fa-circle-check" style={{fontSize: "10px"}}></i> Active</span>
                           ) : (
                             <span className="badge b-inactive"><i className="fa-solid fa-circle-xmark" style={{fontSize: "10px"}}></i> Inactive</span>
@@ -523,6 +578,18 @@ const Gyms = () => {
                                 }}
                               >
                                 Duplicate
+                              </ActionMenuItem>
+                            )}
+                            {isSystemAdmin && (
+                              <ActionMenuItem
+                                icon={gym.is_suspended ? ShieldCheck : ShieldAlert}
+                                danger={!gym.is_suspended}
+                                onClick={() => {
+                                  handleToggleSuspension(gym);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                {gym.is_suspended ? "Restore Access" : "Suspend Access"}
                               </ActionMenuItem>
                             )}
                             {gym.is_active && (
@@ -609,6 +676,7 @@ const Gyms = () => {
                   <option value="all">All Gyms</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
+                  <option value="suspended">Suspended</option>
                 </select>
               </div>
 

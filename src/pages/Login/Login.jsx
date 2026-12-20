@@ -23,7 +23,16 @@ const Login = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    try {
+      const msg = sessionStorage.getItem("flexaura_auth_error");
+      if (msg) {
+        sessionStorage.removeItem("flexaura_auth_error");
+        return msg;
+      }
+    } catch {}
+    return "";
+  });
 
   // Prevent flicker of the login form while checking auth or if already logged in
   if (isLoading || user) {

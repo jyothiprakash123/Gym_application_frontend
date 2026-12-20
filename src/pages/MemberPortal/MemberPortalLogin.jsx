@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
@@ -15,6 +15,16 @@ const MemberPortalLogin = () => {
     phone: "",
     password: "",
   });
+
+  useEffect(() => {
+    try {
+      const msg = sessionStorage.getItem("flexaura_auth_error");
+      if (msg) {
+        sessionStorage.removeItem("flexaura_auth_error");
+        toast.error(msg);
+      }
+    } catch {}
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();

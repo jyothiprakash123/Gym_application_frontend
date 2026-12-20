@@ -1,11 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import SearchableSelect from "../../components/ui/SearchableSelect";
+import { AuthContext } from "../../context/AuthContext";
 import "./CreateGym.css"; // Reuse the side panel styles
 
 const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
   useEscapeKey(onClose, isOpen);
+  const { user } = useContext(AuthContext);
+  const isSystemAdmin =
+    (user?.role?.name || user?.role_name || "").toLowerCase() === "system-admin";
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -14,6 +19,8 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
     country: "India",
     billingPlanId: "",
     isActive: true,
+    isSuspended: false,
+    suspendedReason: "",
   });
 
   const [billingPlans, setBillingPlans] = useState([]);
@@ -41,6 +48,8 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
           country: gym.country || "India",
           billingPlanId: gym.billing_plan_id || "",
           isActive: gym.is_active,
+          isSuspended: Boolean(gym.is_suspended),
+          suspendedReason: gym.suspended_reason || "",
         });
 
         const [plansResponse, countriesResponse] = await Promise.all([
@@ -137,6 +146,14 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
         country: formData.country.trim() || null,
         billingPlanId: formData.billingPlanId || null,
         isActive: formData.isActive,
+        ...(isSystemAdmin
+          ? {
+              isSuspended: Boolean(formData.isSuspended),
+              suspendedReason: formData.isSuspended
+                ? formData.suspendedReason?.trim() || null
+                : null,
+            }
+          : {}),
       });
 
       onSuccess();
@@ -279,6 +296,35 @@ const EditGym = ({ isOpen, onClose, onSuccess, gymId }) => {
                     Is Active
                   </label>
                 </div>
+
+                {isSystemAdmin && (
+                  <>
+                    <div className="form-group checkbox-group full-width">
+                      <label style={{ color: formData.isSuspended ? "#dc2626" : undefined }}>
+                        <input
+                          type="checkbox"
+                          name="isSuspended"
+                          checked={formData.isSuspended}
+                          onChange={handleChange}
+                        />
+                        Suspend Gym Access (Blocks all users & members)
+                      </label>
+                    </div>
+
+                    {formData.isSuspended && (
+                      <div className="form-group full-width">
+                        <label>Suspension Reason (Optional)</label>
+                        <input
+                          type="text"
+                          name="suspendedReason"
+                          value={formData.suspendedReason}
+                          onChange={handleChange}
+                          placeholder="e.g., Unpaid subscription invoice"
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </form>
           )}

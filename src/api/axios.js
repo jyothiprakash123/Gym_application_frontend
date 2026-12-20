@@ -96,6 +96,39 @@ api.interceptors.response.use(
       }
     }
 
+    if (
+      error.response?.status === 403 &&
+      (error.response?.data?.code === "GYM_SUSPENDED" ||
+        error.response?.data?.code === "GYM_INACTIVE") &&
+      !isAuthEndpoint &&
+      !requestUrl.includes("/member-portal/auth/login") &&
+      !requestUrl.includes("/member-portal/auth/activate")
+    ) {
+      const msg =
+        error.response?.data?.message ||
+        "Your gym account access has been suspended.";
+      try {
+        sessionStorage.setItem("flexaura_auth_error", msg);
+      } catch {}
+
+      const currentPath = window.location.pathname;
+      if (requestUrl.includes("/member-portal") || currentPath.startsWith("/member")) {
+        if (currentPath !== "/member/login") {
+          window.location.href = "/member/login";
+        }
+      } else {
+        window.dispatchEvent(new CustomEvent("flexaura:auth-expired"));
+        const isPublicPath =
+          currentPath === "/login" ||
+          currentPath === "/index" ||
+          currentPath === "/" ||
+          currentPath.startsWith("/index");
+        if (!isPublicPath) {
+          window.location.href = "/login";
+        }
+      }
+    }
+
     error.userMessage =
       error.response?.data?.message ||
       (error.code === "ERR_NETWORK"
