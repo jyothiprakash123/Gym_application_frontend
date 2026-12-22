@@ -383,9 +383,15 @@ const Settings = () => {
     defaultGstType: 'intra',
   });
   const [savingGst, setSavingGst] = useState(false);
+  const [orgProfile, setOrgProfile] = useState({
+    name: 'FlexAura Gyms Private Limited',
+    industry: 'Fitness & Health Club',
+  });
+  const [savingOrg, setSavingOrg] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
 
   useEffect(() => {
-    const loadGstConfig = async () => {
+    const loadSettingsConfigs = async () => {
       try {
         const targetGymId = selectedGym || user?.gym_id || '';
         const res = await api.get('/settings', {
@@ -402,12 +408,67 @@ const Settings = () => {
             defaultGstType: parsed.defaultGstType === 'inter' ? 'inter' : 'intra',
           });
         }
+        const orgRow = rows.find((r) => r.key === 'organization_profile');
+        if (orgRow?.value) {
+          const parsedOrg = typeof orgRow.value === 'string' ? JSON.parse(orgRow.value) : orgRow.value;
+          setOrgProfile({
+            name: parsedOrg.name || 'FlexAura Gyms Private Limited',
+            industry: parsedOrg.industry || 'Fitness & Health Club',
+          });
+        }
+        const prefRow = rows.find((r) => r.key === 'user_preferences');
+        if (prefRow?.value) {
+          const parsedPref = typeof prefRow.value === 'string' ? JSON.parse(prefRow.value) : prefRow.value;
+          setUserPreferences((prev) => ({ ...prev, ...parsedPref }));
+        }
       } catch (err) {
-        console.error('Failed to load GST settings:', err);
+        console.error('Failed to load settings:', err);
       }
     };
-    loadGstConfig();
+    loadSettingsConfigs();
   }, [selectedGym, user?.gym_id]);
+
+  const handleSaveUserPreferences = async () => {
+    try {
+      setSavingPrefs(true);
+      localStorage.setItem('flexaura_user_preferences', JSON.stringify(userPreferences));
+      if (isSystemAdmin || isSuperAdmin) {
+        await api.post('/settings', {
+          gymId: selectedGym || user?.gym_id || null,
+          key: 'user_preferences',
+          value: userPreferences,
+        });
+      }
+      showToast('success', 'User preferences saved.');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to save user preferences.');
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  const handleSaveOrgProfile = async () => {
+    if (!orgProfile.name.trim()) {
+      showToast('error', 'Organization name is required.');
+      return;
+    }
+    try {
+      setSavingOrg(true);
+      await api.post('/settings', {
+        gymId: selectedGym || user?.gym_id || null,
+        key: 'organization_profile',
+        value: {
+          name: orgProfile.name.trim(),
+          industry: orgProfile.industry.trim(),
+        },
+      });
+      showToast('success', 'Organization profile saved.');
+    } catch (err) {
+      showToast('error', err.response?.data?.message || 'Failed to save organization profile.');
+    } finally {
+      setSavingOrg(false);
+    }
+  };
 
   const handleSaveGstConfig = async () => {
     const cleanGstin = (gstConfig.gstin || '').trim().toUpperCase();
@@ -2225,9 +2286,10 @@ const Settings = () => {
                   <button
                     type="button"
                     className="btn-proceed"
-                    onClick={() => showToast('success', 'User preferences updated successfully.')}
+                    disabled={savingPrefs}
+                    onClick={handleSaveUserPreferences}
                   >
-                    Save Preferences
+                    {savingPrefs ? 'Saving...' : 'Save Preferences'}
                   </button>
                 </div>
               </div>
@@ -2249,12 +2311,18 @@ const Settings = () => {
                   <input
                     type="text"
                     className="form-text-input"
-                    defaultValue="FlexAura Gyms Private Limited"
+                    value={orgProfile.name}
+                    onChange={(e) => setOrgProfile((prev) => ({ ...prev, name: e.target.value }))}
                   />
                 </div>
                 <div className="form-field-row">
                   <label className="form-field-label">Industry</label>
-                  <input type="text" className="form-text-input" defaultValue="Fitness &amp; Health Club" />
+                  <input
+                    type="text"
+                    className="form-text-input"
+                    value={orgProfile.industry}
+                    onChange={(e) => setOrgProfile((prev) => ({ ...prev, industry: e.target.value }))}
+                  />
                 </div>
                 <div className="form-field-row">
                   <label className="form-field-label">Currency</label>
@@ -2263,9 +2331,10 @@ const Settings = () => {
                 <button
                   type="button"
                   className="btn-proceed"
-                  onClick={() => showToast('success', 'Organization profile updated.')}
+                  disabled={savingOrg}
+                  onClick={handleSaveOrgProfile}
                 >
-                  Save Profile
+                  {savingOrg ? 'Saving...' : 'Save Profile'}
                 </button>
               </div>
             </div>
@@ -2348,15 +2417,8 @@ const Settings = () => {
                   Configure rules, automated workflows, and options for {activeSection.replace('_', ' ')}.
                 </p>
                 <p style={{ color: '#64748b', fontSize: 13 }}>
-                  All policies and configurations are actively synchronized across the platform.
+                  All policies and configurations for this section are managed automatically across the platform.
                 </p>
-                <button
-                  type="button"
-                  className="btn-proceed"
-                  onClick={() => showToast('success', 'Settings updated successfully.')}
-                >
-                  Save
-                </button>
               </div>
             )}
         </main>

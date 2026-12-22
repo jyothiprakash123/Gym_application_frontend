@@ -1,36 +1,36 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useContext } from "react";
+import { Suspense, lazy, useContext } from "react";
 import { AuthProvider, AuthContext } from "../context/AuthContext";
 import { AppProvider } from "../context/AppContext";
 import { PermissionProvider, usePermissions } from "../context/PermissionContext";
-
-import Login from "../pages/Login/Login";
-import LandingPage from "../pages/Landing/LandingPage";
-import Dashboard from "../pages/Dashboard/Dashboard";
-import Gyms from "../pages/Gyms/Gyms";
-import Branches from "../pages/Branches/Branches";
-import Members from "../pages/Members/Members";
-import MemberDetails from "../pages/MemberDetails/MemberDetails";
-import Staff from "../pages/Staff/Staff";
-import Attendance from "../pages/Attendance/Attendance";
-import Plans from "../pages/Plans/Plans";
-import Payments from "../pages/Payments/Payments";
 import Layout from "../components/Layout";
-import Notifications from "../pages/Notifications/Notifications";
-import Settings from "../pages/Settings/Settings";
-import Users from "../pages/Users/Users";
-import Achievements from "../pages/Achievements/Achievements";
-import Leads from "../pages/Leads/Leads";
-import DummyPage from "../pages/DummyPage/DummyPage";
-import Expenses from "../pages/Expenses/Expenses";
-import BillingPlans from "../pages/BillingPlans/BillingPlans";
-import Messages from "../pages/Messages/Messages";
-import AccessRequests from "../pages/AccessRequests/AccessRequests";
-import ModuleManagement from "../pages/ModuleManagement/ModuleManagement";
-import Workflow from "../pages/Workflow/Workflow";
-import NoPermission from "../pages/NoPermission/NoPermission";
-import MemberPortalLogin from "../pages/MemberPortal/MemberPortalLogin";
-import MemberPortal from "../pages/MemberPortal/MemberPortal";
+
+const Login = lazy(() => import("../pages/Login/Login"));
+const LandingPage = lazy(() => import("../pages/Landing/LandingPage"));
+const Dashboard = lazy(() => import("../pages/Dashboard/Dashboard"));
+const Gyms = lazy(() => import("../pages/Gyms/Gyms"));
+const Branches = lazy(() => import("../pages/Branches/Branches"));
+const Members = lazy(() => import("../pages/Members/Members"));
+const MemberDetails = lazy(() => import("../pages/MemberDetails/MemberDetails"));
+const Staff = lazy(() => import("../pages/Staff/Staff"));
+const Attendance = lazy(() => import("../pages/Attendance/Attendance"));
+const Plans = lazy(() => import("../pages/Plans/Plans"));
+const Payments = lazy(() => import("../pages/Payments/Payments"));
+const Notifications = lazy(() => import("../pages/Notifications/Notifications"));
+const Settings = lazy(() => import("../pages/Settings/Settings"));
+const Users = lazy(() => import("../pages/Users/Users"));
+const Achievements = lazy(() => import("../pages/Achievements/Achievements"));
+const Leads = lazy(() => import("../pages/Leads/Leads"));
+const DummyPage = lazy(() => import("../pages/DummyPage/DummyPage"));
+const Expenses = lazy(() => import("../pages/Expenses/Expenses"));
+const BillingPlans = lazy(() => import("../pages/BillingPlans/BillingPlans"));
+const Messages = lazy(() => import("../pages/Messages/Messages"));
+const AccessRequests = lazy(() => import("../pages/AccessRequests/AccessRequests"));
+const ModuleManagement = lazy(() => import("../pages/ModuleManagement/ModuleManagement"));
+const Workflow = lazy(() => import("../pages/Workflow/Workflow"));
+const NoPermission = lazy(() => import("../pages/NoPermission/NoPermission"));
+const MemberPortalLogin = lazy(() => import("../pages/MemberPortal/MemberPortalLogin"));
+const MemberPortal = lazy(() => import("../pages/MemberPortal/MemberPortal"));
 
 const ProtectedRoute = ({ children }) => {
   const { user, isLoading } = useContext(AuthContext);
@@ -124,7 +124,23 @@ const AppRoutes = () => {
       <AppProvider>
         <PermissionProvider>
           <BrowserRouter>
-            <Routes>
+            <Suspense
+              fallback={
+                <div
+                  style={{
+                    minHeight: "40vh",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "var(--text-secondary, #6b6b68)",
+                    fontSize: "14px",
+                  }}
+                >
+                  Loading...
+                </div>
+              }
+            >
+              <Routes>
               {/* Public Routes */}
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/index" element={<LandingPage />} />
@@ -323,6 +339,7 @@ const AppRoutes = () => {
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Route>
             </Routes>
+            </Suspense>
           </BrowserRouter>
         </PermissionProvider>
       </AppProvider>
