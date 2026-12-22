@@ -489,7 +489,7 @@ const Gyms = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {gyms.map((gym) => {
+                  {gyms.map((gym, index) => {
                     return (
                       <tr key={gym.id}>
                         <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} checked={isSelected(gym.id)} onChange={() => toggleRow(gym.id)} /></td>

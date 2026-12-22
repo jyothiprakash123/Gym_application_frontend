@@ -430,7 +430,7 @@ const Attendance = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {attendance.map((record) => {
+                  {attendance.map((record, index) => {
                     return (
                       <tr key={`${record.branch_id}-${record.attendance_date}`}>
                         <td>{(currentPage - 1) * limit + index + 1}</td>
