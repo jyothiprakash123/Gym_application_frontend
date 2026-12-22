@@ -1,9 +1,9 @@
 import { useState, useEffect, useContext, useRef } from "react";
 import toast from "react-hot-toast";
 import api from "../api/axios";
-import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check, RotateCw, Lock, Sliders, Building, Building2, CreditCard, UserCog } from "lucide-react";
+import { User, LogOut, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, RotateCw, Lock } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
@@ -215,6 +215,7 @@ const Layout = () => {
 
     // Fetch notifications (initial 25)
     fetchNotifications(1);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleMarkAsRead = async (id) => {
@@ -232,7 +233,7 @@ const Layout = () => {
         .then(res => setRoles(res.data.data.roles))
         .catch(err => console.error("Failed to fetch roles", err));
     }
-  }, [isProfileModalOpen]);
+  }, [isProfileModalOpen, roles.length]);
 
   const [billingPlans, setBillingPlans] = useState([]);
 
@@ -692,7 +693,6 @@ const Layout = () => {
             {(() => {
               const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
               const isSysAdmin = userRoleName === "system-admin";
-              const isSupAdmin = userRoleName === "super-admin";
               const isBranchLocked = isBranchFixed;
               const allowAllBranches =
                 isSysAdmin || (!isBranchLocked && branches.length > 1);

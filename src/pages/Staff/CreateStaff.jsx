@@ -50,8 +50,8 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
             const resBranches = await api.get("/branches", { params: { limit: 1000 } });
             const branchList = resBranches.data.data.branches || [];
             setBranches(branchList);
-            if (branchList.length > 0 && !formData.branchId) {
-              setFormData((prev) => ({ ...prev, branchId: branchList[0].id }));
+            if (branchList.length > 0) {
+              setFormData((prev) => ({ ...prev, branchId: prev.branchId || branchList[0].id }));
             }
           }
         } catch (err) {
@@ -119,7 +119,7 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       setError("");
       setErrors({});
     }
-  }, [isOpen, user?.branch_id]);
+  }, [isOpen, initialData, user?.branch_id]);
 
   if (!isOpen) return null;
 

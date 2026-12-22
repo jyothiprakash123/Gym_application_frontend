@@ -2,14 +2,14 @@ import { useState, useEffect, useContext, useMemo } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import { Pencil, Trash2, Ban, CheckCircle } from "lucide-react";
+import { Trash2, Ban, CheckCircle } from "lucide-react";
 import "../Members/Members.css";
 import "./Users.css";
 import EmptyState from "../../components/EmptyState";
 import CreateUser from "./CreateUser";
 import EditUser from "./EditUser";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
-import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
+import ActionMenu, { ActionMenuItem } from "../../components/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
 import { matchesDateFilter } from "../../utils/dateUtils";
@@ -88,6 +88,7 @@ const Users = () => {
     fetchUsers();
     fetchRoles();
     fetchGymsAndBranches();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchUsers = async () => {
@@ -523,7 +524,6 @@ const Users = () => {
                 </thead>
                 <tbody>
                   {paginatedUsers.map((u, index) => {
-                    const isNearBottom = index >= Math.max(1, paginatedUsers.length - 3);
                     const gymDisplayName =
                       u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || "-";
                     const branchDisplayName =

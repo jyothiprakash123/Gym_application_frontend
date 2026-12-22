@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban } from "lucide-react";
+import { Trash2, Ban } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import CreateBillingPlan from "./CreateBillingPlan";
@@ -18,9 +18,9 @@ const BillingPlans = () => {
   const [error, setError] = useState("");
   
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [_totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const [limit, setLimit] = useState(10);
+  const [limit, _setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [createdDateFilter, setCreatedDateFilter] = useState(null);

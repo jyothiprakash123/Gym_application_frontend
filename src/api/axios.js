@@ -74,7 +74,7 @@ api.interceptors.response.use(
         NProgress.start();
         await refreshSession();
         return api(originalRequest);
-      } catch (refreshError) {
+      } catch {
         // Never force a hard redirect during initial /auth/me session probe;
         // AuthContext & ProtectedRoute handle unauthenticated state cleanly.
         if (!requestUrl.includes("/auth/me")) {

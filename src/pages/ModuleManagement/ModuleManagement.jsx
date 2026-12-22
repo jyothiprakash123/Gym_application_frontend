@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useContext } from "react";
+import React, { useState, useEffect, useMemo, useContext, useCallback } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
@@ -29,7 +29,7 @@ const ModuleManagement = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All");
 
-  const loadGlobalConfig = async () => {
+  const loadGlobalConfig = useCallback(async () => {
     try {
       setLoading(true);
       const [modRes, mastRes] = await Promise.all([
@@ -62,11 +62,11 @@ const ModuleManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [masterConfigs]);
 
   useEffect(() => {
     loadGlobalConfig();
-  }, []);
+  }, [loadGlobalConfig]);
 
   const categories = useMemo(() => {
     const cats = Array.from(new Set(modules.map((m) => m.category).filter(Boolean)));

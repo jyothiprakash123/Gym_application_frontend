@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { AuthContext } from '../../context/AuthContext';
 import { AppContext } from '../../context/AppContext';
-import { usePermissions } from '../../context/PermissionContext';
 import {
   ChevronRight,
   ChevronDown,
@@ -17,19 +16,13 @@ import {
   Edit2,
   Trash2,
   Shield,
-  Users,
   Settings as SettingsIcon,
   HelpCircle,
-  Building,
-  CreditCard,
   Sliders,
-  Database,
   Lock,
   UserPlus,
-  Moon,
   ShieldAlert,
   Layers,
-  Sparkles,
   Eye
 } from 'lucide-react';
 import './Settings.css';
@@ -312,7 +305,7 @@ const Settings = () => {
     quick_navigation: true,
     dark_theme: true
   });
-  const [isSavingMasters, setIsSavingMasters] = useState(false);
+  const [_isSavingMasters, setIsSavingMasters] = useState(false);
 
   useEffect(() => {
     if (masterConfigs) {
@@ -325,7 +318,7 @@ const Settings = () => {
   }, [masterConfigs]);
 
   // Beta features toggle (System Admin only, off by default)
-  const [showBetaFeatures, setShowBetaFeatures] = useState(() => {
+  const [_showBetaFeatures, setShowBetaFeatures] = useState(() => {
     try {
       return localStorage.getItem('fitzone_show_beta') === 'true';
     } catch {
@@ -333,7 +326,7 @@ const Settings = () => {
     }
   });
 
-  const handleToggleBetaFeatures = (enabled) => {
+  const _handleToggleBetaFeatures = (enabled) => {
     if (!isSystemAdmin) {
       showToast('error', 'Only System Admin can toggle beta features.');
       return;
@@ -355,7 +348,7 @@ const Settings = () => {
     is_accountant: false
   });
   const [matrixPermissions, setMatrixPermissions] = useState(() => buildRolePermissions('admin'));
-  const [expandedMorePermissions, setExpandedMorePermissions] = useState({});
+  const [_expandedMorePermissions, setExpandedMorePermissions] = useState({});
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState({ type: '', text: '' });
@@ -593,7 +586,7 @@ const Settings = () => {
     }
   };
 
-  const handleSaveMasterConfigs = async () => {
+  const _handleSaveMasterConfigs = async () => {
     if (!isSystemAdmin) {
       showToast('error', 'Access restricted: Only System Admin can manage Masters configurations.');
       return;
@@ -1840,8 +1833,6 @@ const Settings = () => {
                               assign_owner: false,
                               subOptions: {}
                             };
-
-                            const isMoreExpanded = Boolean(expandedMorePermissions[row.id]);
 
                             return (
                               <React.Fragment key={row.id}>

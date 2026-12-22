@@ -1,8 +1,7 @@
 import { useEffect, useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban, Copy, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Trash2, Ban, Copy, ShieldAlert, ShieldCheck } from "lucide-react";
 import "../Members/Members.css"; // Reuse members design
 import EmptyState from "../../components/EmptyState";
 
@@ -19,7 +18,6 @@ import { AuthContext } from "../../context/AuthContext";
 import { resolvePlanLimits } from "../../utils/planLimits";
 
 const Gyms = () => {
-  const navigate = useNavigate();
   const { selectedGym } = useContext(AppContext);
   const { user } = useContext(AuthContext);
   const userRole = (user?.role?.name || user?.role_name || "").toLowerCase();
@@ -86,6 +84,7 @@ const Gyms = () => {
 
   useEffect(() => {
     fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym]);
 
   useEffect(() => {
@@ -490,8 +489,7 @@ const Gyms = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {gyms.map((gym, index) => {
-                    const isNearBottom = index >= Math.max(1, gyms.length - 3);
+                  {gyms.map((gym) => {
                     return (
                       <tr key={gym.id}>
                         <td><input type="checkbox" className="cb" aria-label={`Select ${gym.name}`} checked={isSelected(gym.id)} onChange={() => toggleRow(gym.id)} /></td>

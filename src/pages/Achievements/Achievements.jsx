@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import { Search, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import CreateAchievement from "./CreateAchievement";
 import EditAchievement from "./EditAchievement";
 import EmptyState from "../../components/EmptyState";
@@ -30,7 +30,6 @@ const Achievements = () => {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editAchievementId, setEditAchievementId] = useState(null);
-  const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
     title: "",
@@ -116,23 +115,6 @@ const Achievements = () => {
 
   const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
   const endEntry = Math.min(currentPage * limit, totalItems);
-
-  // Generate page numbers
-  const getPageNumbers = () => {
-    const pages = [];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      if (currentPage <= 3) {
-        pages.push(1, 2, 3, 4, '...', totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages);
-      }
-    }
-    return pages;
-  };
 
   return (
     <div className="members-page">

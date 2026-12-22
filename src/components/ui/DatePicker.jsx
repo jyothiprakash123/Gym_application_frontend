@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components */
 import React, { useState, useEffect, useRef } from "react";
 import "./DatePicker.css";
 
@@ -70,7 +71,7 @@ export default function DatePicker({
   showPresets = true,
   showInputs = true,
   showQuickRanges = false,
-  closeOnSelect = false,
+  closeOnSelect: _closeOnSelect = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -166,6 +167,7 @@ export default function DatePicker({
       setViewYear(start.getFullYear());
       setViewMonth(start.getMonth());
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   // Close popup on outside click
@@ -181,7 +183,7 @@ export default function DatePicker({
           isSingle: true,
           formatted: formatCustomDate(startDate),
         };
-        onChange && onChange(asString ? key : payload);
+        if (onChange) onChange(asString ? key : payload);
       }
       setIsOpen(false);
       setHoverDate(null);
@@ -208,6 +210,7 @@ export default function DatePicker({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, startDate]);
 
   // Navigate months (or years in month-wise mode)
@@ -314,7 +317,7 @@ export default function DatePicker({
         isSingle: true,
         formatted: formatCustomDate(dateObj)
       };
-      onChange && onChange(asString ? key : payload);
+      if (onChange) onChange(asString ? key : payload);
       setIsOpen(false);
       return;
     }
@@ -353,7 +356,7 @@ export default function DatePicker({
           : `${formatCustomDate(finalStart)} – ${formatCustomDate(finalEnd)}`
       };
 
-      onChange && onChange(asString && isSingle ? startKey : payload);
+      if (onChange) onChange(asString && isSingle ? startKey : payload);
       setIsOpen(false);
     }
   };
@@ -431,7 +434,7 @@ export default function DatePicker({
         : `${formatCustomDate(s)} – ${formatCustomDate(e)}`
     };
 
-    onChange && onChange(asString && isSingle ? startKey : payload);
+    if (onChange) onChange(asString && isSingle ? startKey : payload);
     setIsOpen(false);
   };
 
@@ -485,7 +488,7 @@ export default function DatePicker({
         : `${formatCustomDate(s)} – ${formatCustomDate(e)}`
     };
 
-    onChange && onChange(asString && isSingle ? startKey : payload);
+    if (onChange) onChange(asString && isSingle ? startKey : payload);
     setIsOpen(false);
   };
 
@@ -495,7 +498,7 @@ export default function DatePicker({
     setStartDate(null);
     setEndDate(null);
     setHoverDate(null);
-    onChange && onChange(asString ? "" : null);
+    if (onChange) onChange(asString ? "" : null);
   };
 
   // Check if a date has dot indicator

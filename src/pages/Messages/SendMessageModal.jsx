@@ -4,13 +4,11 @@ import {
   X, 
   Mail, 
   Send, 
-  Users, 
   Globe, 
   Building2, 
   CheckCircle, 
   AlertCircle, 
   MessageSquare, 
-  Sparkles,
   ShieldCheck
 } from "lucide-react";
 import useEscapeKey from "../../hooks/useEscapeKey";

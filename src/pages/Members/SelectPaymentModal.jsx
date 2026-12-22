@@ -60,6 +60,7 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
       setNotes('');
       setError('');
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, activeExpiryDate]);
 
   const fetchPlans = async () => {
@@ -79,7 +80,7 @@ const SelectPaymentModal = ({ isOpen, memberId, branchId, gymId, activePlanId, a
         setSelectedPlanId('');
         setAmount('');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to fetch membership plans');
     } finally {
       setLoading(false);

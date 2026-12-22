@@ -59,25 +59,28 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     if (isOpen) {
       const fetchData = async () => {
         try {
-          const [gymsRes, branchesRes, membersRes, plansRes] = await Promise.all([
+          const [gymsResult, branchesResult, membersResult, plansResult] = await Promise.allSettled([
             api.get("/gyms", { params: { limit: 1000 } }),
             api.get("/branches", { params: { limit: 1000 } }),
             api.get("/members", { params: { limit: 2000 } }),
             api.get("/plans", { params: { limit: 1000 } }),
           ]);
-          const gymsList = gymsRes.data.data.gyms || [];
-          const branchesList = branchesRes.data.data.branches || [];
+          const gymsList = gymsResult.status === "fulfilled" ? (gymsResult.value.data?.data?.gyms || []) : [];
+          const branchesList = branchesResult.status === "fulfilled" ? (branchesResult.value.data?.data?.branches || []) : [];
+          const membersList = membersResult.status === "fulfilled" ? (membersResult.value.data?.data?.members || []) : [];
+          const plansList = plansResult.status === "fulfilled" ? (plansResult.value.data?.data?.plans || []) : [];
+
           setGyms(gymsList);
           setBranches(branchesList);
-          setMembers(membersRes.data.data.members || []);
-          setPlans(plansRes.data.data.plans || []);
+          setMembers(membersList);
+          setPlans(plansList);
           if (gymsList.length === 1) {
             setFormData((prev) => ({ ...prev, gymId: gymsList[0].id }));
-          } else if (gymsList.length === 0 && branchesList.length === 1) {
+          } else if (gymsList.length === 0 && branchesList.length > 0) {
             setFormData((prev) => ({
               ...prev,
               gymId: branchesList[0].gym_id || "",
-              branchId: branchesList[0].id,
+              branchId: branchesList.length === 1 ? branchesList[0].id : prev.branchId,
             }));
           }
         } catch (err) {
@@ -93,10 +96,13 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     if (formData.gymId) {
       const filtered = branches.filter(b => b.gym_id === formData.gymId);
       setFilteredBranches(filtered);
-      
-      if (!formData.branchId || !filtered.find(b => b.id === formData.branchId)) {
-        setFormData(prev => ({ ...prev, branchId: filtered.length === 1 ? filtered[0].id : "", memberId: "" }));
-      }
+
+      setFormData(prev => {
+        if (!prev.branchId || !filtered.find(b => b.id === prev.branchId)) {
+          return { ...prev, branchId: filtered.length === 1 ? filtered[0].id : "", memberId: "" };
+        }
+        return prev;
+      });
     } else if (branches.length === 1) {
       setFilteredBranches(branches);
       setFormData(prev => ({ ...prev, branchId: branches[0].id }));
@@ -116,13 +122,17 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         p => (!p.branch_id || p.branch_id === formData.branchId) && p.is_active !== false
       );
       setFilteredPlans(branchPlans);
-      
-      if (formData.memberId && !filtered.find(m => m.id === formData.memberId)) {
-        setFormData(prev => ({ ...prev, memberId: filtered.length > 0 ? filtered[0].id : "" }));
-      }
-      if (formData.planId && !branchPlans.find(p => p.id === formData.planId)) {
-        setFormData(prev => ({ ...prev, planId: "", amount: "" }));
-      }
+
+      setFormData(prev => {
+        let next = prev;
+        if (prev.memberId && !filtered.find(m => m.id === prev.memberId)) {
+          next = { ...next, memberId: filtered.length > 0 ? filtered[0].id : "" };
+        }
+        if (prev.planId && !branchPlans.find(p => p.id === prev.planId)) {
+          next = { ...next, planId: "", amount: "" };
+        }
+        return next;
+      });
     } else {
       setFilteredMembers([]);
       setFilteredPlans([]);
@@ -220,10 +230,10 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       const createdPayment = response.data?.data?.payment;
       const createdInvoice = response.data?.data?.invoice;
 
-      if (createdInvoice || createdPayment) {
+      if (createdPayment?.id || createdInvoice) {
         setReceiptData({
-          invoice: createdInvoice,
-          paymentId: createdPayment?.id,
+          invoice: createdPayment?.id ? null : createdInvoice,
+          paymentId: createdPayment?.id || null,
         });
       } else {
         onSuccess();

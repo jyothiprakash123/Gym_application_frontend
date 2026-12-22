@@ -58,9 +58,12 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
     if (formData.gym_id && branches.length > 0) {
       const filtered = branches.filter(b => b.gym_id === formData.gym_id);
       setFilteredBranches(filtered);
-      if (formData.branch_id && !filtered.find(b => b.id === formData.branch_id)) {
-        setFormData(prev => ({ ...prev, branch_id: filtered.length > 0 ? filtered[0].id : "" }));
-      }
+      setFormData(prev => {
+        if (prev.branch_id && !filtered.find(b => b.id === prev.branch_id)) {
+          return { ...prev, branch_id: filtered.length > 0 ? filtered[0].id : "" };
+        }
+        return prev;
+      });
     } else {
       setFilteredBranches(userRole === "system-admin" ? [] : branches);
     }

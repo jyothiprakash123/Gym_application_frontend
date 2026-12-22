@@ -1,9 +1,8 @@
-import { useEffect, useState, useContext, useCallback } from "react";
+import { useEffect, useState, useContext } from "react";
 import api from "../../api/axios";
 import { getAttendance, deleteBulkAttendance } from "../../api/attendance";
-import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Eye, Pencil, Trash2, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
 import CheckInModal from "./CheckInModal";
 import EditAttendanceModal from "./EditAttendanceModal";
 import EmptyState from "../../components/EmptyState";
@@ -21,9 +20,7 @@ import "./Attendance.css";
 import { AppContext } from "../../context/AppContext";
 
 const Attendance = () => {
-  const { user } = useContext(AuthContext);
   const { hasPermission } = usePermissions();
-  const userRole = user?.role?.name || "";
   const canEditAttendance = hasPermission("attendance:bulk");
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
@@ -96,6 +93,7 @@ const Attendance = () => {
 
   useEffect(() => {
     fetchAttendance(currentPage, limit, debouncedSearch, sortConfig, selectedDate, branchFilter, createdDateFilter);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedDate, branchFilter, createdDateFilter]);
 
   const fetchAttendance = async (
@@ -432,8 +430,7 @@ const Attendance = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {attendance.map((record, index) => {
-                    const isNearBottom = index >= Math.max(1, attendance.length - 3);
+                  {attendance.map((record) => {
                     return (
                       <tr key={`${record.branch_id}-${record.attendance_date}`}>
                         <td>{(currentPage - 1) * limit + index + 1}</td>

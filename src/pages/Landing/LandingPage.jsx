@@ -1,36 +1,26 @@
 import { useState, useEffect, useContext } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 import {
   Check,
   ChevronDown,
   ChevronUp,
-  Dumbbell,
   Users,
   CalendarCheck,
   CreditCard,
   Building2,
   TrendingUp,
-  ShieldCheck,
-  PhoneCall,
   Sparkles,
   ArrowRight,
   Globe,
   FileSpreadsheet,
-  Clock,
-  QrCode,
-  Layers,
-  Star,
-  Award,
-  Zap,
-  HelpCircle
+  Star
 } from "lucide-react";
 import RequestAccessModal from "./RequestAccessModal";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "../../config/supportConfig";
 import "./LandingPage.css";
 
 const LandingPage = () => {
-  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 
   // Billing interval toggle: 'yearly' (default) or 'monthly'
@@ -56,9 +46,6 @@ const LandingPage = () => {
 
   // FAQ Accordion State
   const [expandedFaq, setExpandedFaq] = useState(0);
-
-  // Comparison Table Toggle
-  const [showComparison, setShowComparison] = useState(false);
 
   // Top scroll progress indicator
   const [scrollProgress, setScrollProgress] = useState(0);

@@ -5,7 +5,7 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Pencil, Trash2, Ban, CreditCard, Copy, PauseCircle, Play, RotateCw } from "lucide-react";
+import { Trash2, Ban, CreditCard, Copy, PauseCircle, Play, RotateCw } from "lucide-react";
 import { getDaysRemaining, formatDisplayDate, buildDateFilterParams } from "../../utils/dateUtils";
 import "./Members.css";
 
@@ -94,6 +94,7 @@ const Members = () => {
   // Fetch when page, limit, search, filters, or sortConfig changes
   useEffect(() => {
     fetchMembers(currentPage, limit, debouncedSearch, sortConfig, filters);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym, selectedBranch]);
 
   // Reset to page 1 when search or limit changes
@@ -427,7 +428,6 @@ const Members = () => {
               </thead>
               <tbody>
                 {members.map((member, index) => {
-                  const isNearBottom = index >= Math.max(1, members.length - 3);
                   return (
                     <tr key={member.id}>
                     <td><input type="checkbox" className="cb" aria-label={`Select ${member.full_name}`} checked={isSelected(member.id)} onChange={() => toggleRow(member.id)} /></td>
@@ -589,13 +589,13 @@ const Members = () => {
                         onEdit={canEditMember ? () => setEditMemberId(member.id) : undefined}
                       >
                         <ActionMenuItem
-                          icon={Boolean(member.plan_name || member.plan_id || member.expiry_date) ? RotateCw : CreditCard}
+                          icon={member.plan_name || member.plan_id || member.expiry_date ? RotateCw : CreditCard}
                           onClick={() => {
                             setSelectPaymentMember(member);
                             setActiveDropdownId(null);
                           }}
                         >
-                          {Boolean(member.plan_name || member.plan_id || member.expiry_date) ? "Renew Membership" : "Select Payment"}
+                          {member.plan_name || member.plan_id || member.expiry_date ? "Renew Membership" : "Select Payment"}
                         </ActionMenuItem>
 
                         {canHoldFees && Boolean(member.plan_name || member.plan_id) && (

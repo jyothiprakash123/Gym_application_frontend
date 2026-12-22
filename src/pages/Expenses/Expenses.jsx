@@ -42,7 +42,7 @@ const Expenses = () => {
 
   // Pagination & Filtering
   const [currentPage, setCurrentPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit, _setLimit] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
@@ -55,11 +55,11 @@ const Expenses = () => {
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [selectedBreakdownBranch, setSelectedBreakdownBranch] = useState("all");
   const [breakdownData, setBreakdownData] = useState(null);
-  const [breakdownLoading, setBreakdownLoading] = useState(false);
+  const [_breakdownLoading, setBreakdownLoading] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(true);
   const [branchesList, setBranchesList] = useState([]);
   const [netSummary, setNetSummary] = useState(null);
-  const [netSummaryLoading, setNetSummaryLoading] = useState(false);
+  const [_netSummaryLoading, setNetSummaryLoading] = useState(false);
 
   // Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -127,6 +127,7 @@ const Expenses = () => {
     } else {
       setLoading(false);
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, search, sortConfig, createdDateFilter, selectedGym, selectedBranch, user]);
 
   const handleSort = (key) => {

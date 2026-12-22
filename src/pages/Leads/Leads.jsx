@@ -1,9 +1,7 @@
 import { useEffect, useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, Ban, MessageSquareText, Copy } from "lucide-react";
-import { AuthContext } from "../../context/AuthContext";
+import { Pencil, Trash2, MessageSquareText, Copy } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
 import "../Members/Members.css"; // Reuse members design
@@ -68,8 +66,6 @@ const getStatusBadgeClass = (status) => {
 };
 
 const Leads = () => {
-  const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
   const { selectedGym, selectedBranch } = useContext(AppContext);
 
   const [leads, setLeads] = useState([]);
@@ -106,6 +102,7 @@ const Leads = () => {
 
   useEffect(() => {
     fetchLeads(currentPage, limit, debouncedSearch, sortConfig, selectedStatus, createdDateFilter);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedStatus, createdDateFilter]);
 
   useEffect(() => {
@@ -224,7 +221,6 @@ const Leads = () => {
     }
   };
 
-  const userRole = user?.role?.name || "";
   const { hasPermission } = usePermissions();
   const canCreateLead = hasPermission("leads:add");
   const canEditLead = hasPermission("leads:edit");

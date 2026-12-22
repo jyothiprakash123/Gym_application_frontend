@@ -1,8 +1,6 @@
 import { useEffect, useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { Pencil, Trash2, Ban, CheckCircle2, Copy } from "lucide-react";
@@ -21,8 +19,6 @@ import { exportToExcel } from "../../utils/excelExport";
 import useRowSelection from "../../hooks/useRowSelection";
 
 const Staff = () => {
-  const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
   const { selectedGym, selectedBranch } = useContext(AppContext);
   const { hasPermission } = usePermissions();
 
@@ -79,6 +75,7 @@ const Staff = () => {
 
   useEffect(() => {
     fetchStaff(currentPage, limit, debouncedSearch, sortConfig, filters);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym, selectedBranch]);
 
   useEffect(() => {
@@ -186,7 +183,7 @@ const Staff = () => {
     });
   };
 
-  const handleDelete = (id) => {
+  const _handleDelete = (id) => {
     handleToggleStatus(id, false);
   };
 
@@ -413,7 +410,6 @@ const Staff = () => {
                 </thead>
                 <tbody>
                   {staffList.map((staff, index) => {
-                    const isNearBottom = index >= Math.max(1, staffList.length - 3);
                     return (
                       <tr key={staff.id}>
                         <td><input type="checkbox" className="cb" aria-label={`Select ${staff.full_name}`} checked={isSelected(staff.id)} onChange={() => toggleRow(staff.id)} /></td>

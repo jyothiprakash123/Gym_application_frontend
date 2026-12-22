@@ -8,11 +8,9 @@ import {
   Mail,
   Phone,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   ShieldCheck,
-  Loader2,
-  Calendar
+  Loader2
 } from "lucide-react";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import "./RequestAccessModal.css";

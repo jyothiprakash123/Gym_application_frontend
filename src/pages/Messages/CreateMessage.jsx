@@ -63,47 +63,59 @@ const CreateMessage = ({ isOpen, onClose, onSuccess, defaultBranchId = "", initi
     if (isOpen) {
       const fetchData = async () => {
         try {
-          // Fetch gyms
-          const resGyms = await api.get("/gyms", { params: { limit: 100 } });
-          const activeGyms = (resGyms.data.data.gyms || []).filter(g => g.is_active);
+          // Fetch gyms (may return 403 for admin/front-desk; handle gracefully)
+          let activeGyms = [];
+          try {
+            const resGyms = await api.get("/gyms", { params: { limit: 100 } });
+            activeGyms = (resGyms.data?.data?.gyms || []).filter(g => g.is_active);
+          } catch {
+            activeGyms = [];
+          }
           setGyms(activeGyms);
 
-          const targetGymId = selectedGym || (activeGyms.length > 0 ? activeGyms[0].id : "");
+          let targetGymId =
+            selectedGym ||
+            user?.gym_id ||
+            (activeGyms.length > 0 ? activeGyms[0].id : "");
 
-          // Fetch branches for this gym
-          if (targetGymId) {
-            const resBranches = await api.get("/branches", { params: { gymId: targetGymId, limit: 100 } });
-            const activeBranches = (resBranches.data.data.branches || []).filter(b => b.is_active);
-            setBranches(activeBranches);
+          // Fetch branches (either for targetGymId or tenant-scoped)
+          const branchParams = { limit: 100 };
+          if (targetGymId) branchParams.gymId = targetGymId;
+          const resBranches = await api.get("/branches", { params: branchParams });
+          const activeBranches = (resBranches.data?.data?.branches || []).filter(b => b.is_active);
+          setBranches(activeBranches);
 
-            const initialBranch = initialData?.branch_id || defaultBranchId || (selectedBranch && selectedBranch !== "all" ? selectedBranch : "");
-            setScope(initialBranch ? "specific" : "common");
+          if (!targetGymId && activeBranches.length > 0) {
+            targetGymId = activeBranches[0].gym_id || "";
+          }
 
-            if (initialData) {
-              setFormData({
-                gymId: initialData.gym_id || targetGymId,
-                branchId: initialBranch,
-                title: initialData.title ? `${initialData.title} (Copy)` : "",
-                content: initialData.content || "",
-                category: initialData.category || "Closure / Holiday",
-                priority: initialData.priority || "Normal",
-                startDate: initialData.start_date ? String(initialData.start_date).split("T")[0] : new Date().toISOString().split("T")[0],
-                endDate: initialData.end_date ? String(initialData.end_date).split("T")[0] : "",
-                isActive: initialData.is_active !== false,
-              });
-            } else {
-              setFormData({
-                gymId: targetGymId,
-                branchId: initialBranch,
-                title: "",
-                content: "",
-                category: "Closure / Holiday",
-                priority: "Normal",
-                startDate: new Date().toISOString().split("T")[0],
-                endDate: "",
-                isActive: true,
-              });
-            }
+          const initialBranch = initialData?.branch_id || defaultBranchId || (selectedBranch && selectedBranch !== "all" ? selectedBranch : "");
+          setScope(initialBranch ? "specific" : "common");
+
+          if (initialData) {
+            setFormData({
+              gymId: initialData.gym_id || targetGymId,
+              branchId: initialBranch,
+              title: initialData.title ? `${initialData.title} (Copy)` : "",
+              content: initialData.content || "",
+              category: initialData.category || "Closure / Holiday",
+              priority: initialData.priority || "Normal",
+              startDate: initialData.start_date ? String(initialData.start_date).split("T")[0] : new Date().toISOString().split("T")[0],
+              endDate: initialData.end_date ? String(initialData.end_date).split("T")[0] : "",
+              isActive: initialData.is_active !== false,
+            });
+          } else {
+            setFormData({
+              gymId: targetGymId,
+              branchId: initialBranch,
+              title: "",
+              content: "",
+              category: "Closure / Holiday",
+              priority: "Normal",
+              startDate: new Date().toISOString().split("T")[0],
+              endDate: "",
+              isActive: true,
+            });
           }
         } catch (err) {
           console.error("Failed to load gyms/branches", err);
@@ -113,7 +125,7 @@ const CreateMessage = ({ isOpen, onClose, onSuccess, defaultBranchId = "", initi
       fetchData();
       setError("");
     }
-  }, [isOpen, selectedGym, selectedBranch, defaultBranchId]);
+  }, [isOpen, selectedGym, selectedBranch, defaultBranchId, initialData, user?.gym_id]);
 
   // When Gym changes in the form, refresh branches list
   const handleGymChange = async (newGymId) => {

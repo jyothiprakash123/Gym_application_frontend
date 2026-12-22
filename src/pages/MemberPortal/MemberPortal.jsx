@@ -270,7 +270,13 @@ const MemberPortal = () => {
                         <td>{a.check_in_time ? new Date(a.check_in_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
                         <td>{a.check_out_time ? new Date(a.check_out_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
                         <td>{a.method || "—"}</td>
-                        <td>{a.status}</td>
+                        <td>
+                          {a.status === 1 || String(a.status).toLowerCase() === "present"
+                            ? "Present"
+                            : a.status === 0 || String(a.status).toLowerCase() === "absent"
+                            ? "Absent"
+                            : a.status ?? "—"}
+                        </td>
                       </tr>
                     ))
                   )}

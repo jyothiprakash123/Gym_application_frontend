@@ -4,7 +4,7 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Pencil, Trash2, Ban, Activity, Users, CreditCard, ChevronDown, Filter, Copy } from "lucide-react";
+import { Trash2, Ban, CreditCard, Copy } from "lucide-react";
 import "../Members/Members.css";
 
 import CreatePlan from "./CreatePlan";
@@ -67,6 +67,7 @@ const Plans = () => {
 
   useEffect(() => {
     fetchPlans(currentPage, limit, debouncedSearch, sortConfig);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch]);
 
   useEffect(() => {
@@ -356,7 +357,6 @@ const Plans = () => {
                 </thead>
                 <tbody>
                   {plans.map((plan, index) => {
-                    const isNearBottom = index >= Math.max(1, plans.length - 3);
                     return (
                       <tr key={plan.id}>
                         <td>{(currentPage - 1) * limit + index + 1}</td>

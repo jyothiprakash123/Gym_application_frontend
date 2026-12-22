@@ -1,25 +1,17 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import {
-  Inbox,
   Search,
   CheckCircle2,
   Clock,
   XCircle,
   Building2,
-  User,
-  Mail,
-  Phone,
-  ArrowRight,
-  ShieldCheck,
   Trash2,
   Ban,
   RotateCw,
-  ExternalLink,
   UserPlus
 } from "lucide-react";
-import { AuthContext } from "../../context/AuthContext";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ConvertRequestModal from "./ConvertRequestModal";
@@ -29,8 +21,6 @@ import "../Members/Members.css";
 import "./AccessRequests.css";
 
 const AccessRequests = () => {
-  const { user } = useContext(AuthContext);
-
   const [requests, setRequests] = useState([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [loading, setLoading] = useState(true);
@@ -46,7 +36,7 @@ const AccessRequests = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const [limit, setLimit] = useState(10);
+  const [limit, _setLimit] = useState(10);
 
   // Modals
   const [convertModalReq, setConvertModalReq] = useState(null);

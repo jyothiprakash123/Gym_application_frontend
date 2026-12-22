@@ -1,7 +1,6 @@
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { AuthContext } from "../../context/AuthContext";
 import { 
   Phone, Mail, MessageSquare, Calendar, FileText, Clock, 
   User, Trash2, Send, AlertCircle
@@ -71,7 +70,6 @@ const getTypeLabel = (type) => {
 
 const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
   useEscapeKey(onClose, isOpen);
-  const { user } = useContext(AuthContext);
   const [interactions, setInteractions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -87,6 +85,7 @@ const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
       setFormType("note");
       setError("");
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, lead?.id]);
 
   const fetchInteractions = async () => {

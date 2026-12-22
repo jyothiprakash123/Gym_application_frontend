@@ -75,6 +75,7 @@ const Notifications = () => {
 
   useEffect(() => {
     fetchNotifications(currentPage, limit, dateFilter);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, selectedGym, selectedBranch, dateFilter]);
 
   const markAsRead = async (id) => {

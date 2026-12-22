@@ -83,7 +83,7 @@ const HoldFeesModal = ({
         setReason("Travel / Vacation");
       }
     }
-  }, [isOpen, isResumeMode, member]);
+  }, [isOpen, isResumeMode, member, todayStr]);
 
   // Handle Preset Change
   const handlePresetSelect = (days) => {
@@ -117,8 +117,7 @@ const HoldFeesModal = ({
 
   // Resume Mode Calculations
   const freezeStartStr = member?.freeze_start ? toLocalDateStr(member.freeze_start) : todayStr;
-  const freezeEndStr = member?.freeze_end ? toLocalDateStr(member.freeze_end) : todayStr;
-  const plannedFreezeDays = diffInDays(freezeStartStr, freezeEndStr);
+  const _freezeEndStr = member?.freeze_end ? toLocalDateStr(member.freeze_end) : todayStr;
   const actualHeldDays = Math.max(1, diffInDays(freezeStartStr, resumeDate));
   const projectedResumeExpiryStr = currentExpiryStr
     ? addDaysToDateStr(currentExpiryStr, actualHeldDays)

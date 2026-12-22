@@ -17,8 +17,7 @@ import {
   ShieldCheck,
   Loader2,
   CreditCard,
-  MapPin,
-  FileText
+  MapPin
 } from "lucide-react";
 import useEscapeKey from "../../hooks/useEscapeKey";
 import SearchableSelect from "../../components/ui/SearchableSelect";

@@ -1,7 +1,6 @@
 import { useState, useEffect, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { 
@@ -14,15 +13,12 @@ import {
   Building2, 
   AlertTriangle, 
   CheckCircle, 
-  Clock, 
   PauseCircle, 
   Play, 
   Calendar,
-  Layers,
   ChevronLeft,
   ChevronRight,
   Mail,
-  Send,
   Copy
 } from "lucide-react";
 import CreateMessage from "./CreateMessage";
@@ -38,8 +34,6 @@ import "../Members/Members.css";
 import "./Messages.css";
 
 const Messages = () => {
-  const { user } = useContext(AuthContext);
-  const userRole = user?.role?.name || "";
   const { selectedGym, selectedBranch } = useContext(AppContext);
   const { hasPermission } = usePermissions();
 
@@ -108,6 +102,7 @@ const Messages = () => {
   // Fetch messages
   useEffect(() => {
     fetchMessages(currentPage, limit, debouncedSearch);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, categoryFilter, statusFilter, scopeFilter, createdDateFilter, selectedGym, selectedBranch]);
 
   const fetchMessages = async (page = 1, pageLimit = 10, searchQuery = "") => {
@@ -478,26 +473,30 @@ const Messages = () => {
                             rowIndex={index}
                             rowCount={messages.length}
                           >
-                            <ActionMenuItem
-                              icon={Copy}
-                              onClick={() => {
-                                setActiveDropdownId(null);
-                                setDuplicateData(msg);
-                                setIsCreateOpen(true);
-                              }}
-                            >
-                              Duplicate
-                            </ActionMenuItem>
+                            {canAddMessage && (
+                              <ActionMenuItem
+                                icon={Copy}
+                                onClick={() => {
+                                  setActiveDropdownId(null);
+                                  setDuplicateData(msg);
+                                  setIsCreateOpen(true);
+                                }}
+                              >
+                                Duplicate
+                              </ActionMenuItem>
+                            )}
 
-                            <ActionMenuItem
-                              icon={Mail}
-                              onClick={() => {
-                                setActiveDropdownId(null);
-                                setSendMessage(msg);
-                              }}
-                            >
-                              Send to Members
-                            </ActionMenuItem>
+                            {canEditMessage && (
+                              <ActionMenuItem
+                                icon={Mail}
+                                onClick={() => {
+                                  setActiveDropdownId(null);
+                                  setSendMessage(msg);
+                                }}
+                              >
+                                Send to Members
+                              </ActionMenuItem>
+                            )}
 
                             {canEditMessage && (
                               <ActionMenuItem
@@ -634,7 +633,7 @@ const Messages = () => {
         variant={confirmModal.variant}
         isLoading={confirmModal.isLoading}
         onConfirm={confirmModal.onConfirm}
-        onCancel={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
       />
     </div>
   );

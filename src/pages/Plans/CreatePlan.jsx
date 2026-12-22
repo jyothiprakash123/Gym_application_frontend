@@ -21,7 +21,7 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
-  const [filteredBranches, setFilteredBranches] = useState([]);
+  const [_filteredBranches, setFilteredBranches] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +44,7 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       };
       fetchData();
     }
-  }, [isOpen]);
+  }, [isOpen, userRole]);
 
   // Update filtered branches when gymId changes
   useEffect(() => {
@@ -52,9 +52,12 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       const filtered = branches.filter(b => b.gym_id === formData.gymId);
       setFilteredBranches(filtered);
       // Reset branchId if the currently selected branch is not in the filtered list
-      if (formData.branchId && !filtered.find(b => b.id === formData.branchId)) {
-        setFormData(prev => ({ ...prev, branchId: filtered.length > 0 ? filtered[0].id : "" }));
-      }
+      setFormData(prev => {
+        if (prev.branchId && !filtered.find(b => b.id === prev.branchId)) {
+          return { ...prev, branchId: filtered.length > 0 ? filtered[0].id : "" };
+        }
+        return prev;
+      });
     } else {
       setFilteredBranches([]);
     }

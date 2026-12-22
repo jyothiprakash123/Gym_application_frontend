@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
-import { Pencil, Trash2, Ban, Copy } from "lucide-react";
+import { Trash2, Ban, Copy } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
@@ -22,7 +22,6 @@ import { resolvePlanLimits } from "../../utils/planLimits";
 const Branches = () => {
   const { user } = useContext(AuthContext);
   const userRole = (user?.role?.name || user?.role_name || "").toLowerCase();
-  const isSystemAdmin = userRole === "system-admin";
   const { selectedGym, gyms } = useContext(AppContext);
   const [billingPlans, setBillingPlans] = useState([]);
 
@@ -82,6 +81,7 @@ const Branches = () => {
 
   useEffect(() => {
     fetchBranches(currentPage, limit, debouncedSearch, sortConfig, filters);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, sortConfig, filters, selectedGym]);
 
   useEffect(() => {
@@ -446,7 +446,6 @@ const Branches = () => {
                 </thead>
                 <tbody>
                   {branches.map((branch, index) => {
-                    const isNearBottom = index >= Math.max(1, branches.length - 3);
                     return (
                       <tr key={branch.id}>
                         <td><input type="checkbox" className="cb" aria-label={`Select ${branch.name}`} checked={isSelected(branch.id)} onChange={() => toggleRow(branch.id)} /></td>

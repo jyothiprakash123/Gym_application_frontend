@@ -64,6 +64,7 @@ const Payments = () => {
 
   useEffect(() => {
     fetchPayments(currentPage, limit, debouncedSearch, createdDateFilter);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, createdDateFilter, selectedGym, selectedBranch]);
 
   useEffect(() => {
@@ -319,7 +320,6 @@ const Payments = () => {
                 </thead>
                 <tbody>
                   {payments.map((payment, index) => {
-                    const isNearBottom = index >= Math.max(1, payments.length - 3);
                     return (
                       <tr key={payment.id}>
                         <td>{(currentPage - 1) * limit + index + 1}</td>

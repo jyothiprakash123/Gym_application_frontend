@@ -1,6 +1,5 @@
 import { useState, useContext, useEffect } from "react";
 import api from "../../api/axios";
-import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import { sanitizePhone, isValidPhone } from "../../utils/validation";
 import useEscapeKey from "../../hooks/useEscapeKey";

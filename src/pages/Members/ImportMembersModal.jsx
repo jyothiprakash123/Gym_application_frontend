@@ -409,7 +409,7 @@ const ImportMembersModal = ({
             const d = new Date(`${val}T00:00:00`);
             return !isNaN(d.getTime());
           }
-          const parts = val.split(/[\/\-\.]/);
+          const parts = val.split(/[/\-.]/);
           if (parts.length === 3) {
             if (parts[0].length === 4) {
               const iso = `${parts[0]}-${String(parts[1]).padStart(2, "0")}-${String(parts[2]).padStart(2, "0")}`;
