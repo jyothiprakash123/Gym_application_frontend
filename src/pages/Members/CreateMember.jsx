@@ -1,15 +1,22 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import DatePicker from "../../components/ui/DatePicker";
-import SearchableSelect from "../../components/ui/SearchableSelect";
+import {
+  FormPage,
+  FormSection,
+  Field,
+  FieldRow,
+  Input,
+  TextArea,
+  Select,
+  SearchableSelect,
+  Calendar,
+} from "../../components/ui";
 import GymLogoField from "../Gyms/GymLogoField";
-import { sanitizePhone, isValidPhone } from "../../utils/validation";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import { sanitizePhone, isValidPhone, validateEmail } from "../../utils/validation";
+import { getTodayDateStr, toLocalDateStr } from "../../utils/dateUtils";
 
 const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
-  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || "";
 
@@ -19,7 +26,7 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     fullName: "",
     email: "",
     phone: "",
-    joinDate: new Date().toISOString().split('T')[0],
+    joinDate: getTodayDateStr(),
     dateOfBirth: "",
     gender: "",
     country: "India",
@@ -41,27 +48,25 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
 
-  // Fetch branches and gyms
   useEffect(() => {
-    if (isOpen) {
-      const fetchData = async () => {
-        try {
-          if (userRole === "system-admin" || userRole === "super-admin") {
-            const resBranches = await api.get("/branches", { params: { limit: 1000 } });
-            setBranches(resBranches.data.data.branches || []);
-          }
-          if (userRole === "system-admin") {
-            const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
-            setGyms(resGyms.data.data.gyms || []);
-          }
-          const resCountries = await api.get("/locations/countries");
-          setCountries(resCountries.data.data?.countries || []);
-        } catch (err) {
-          console.error("Failed to fetch data", err);
+    if (!isOpen) return;
+    const fetchData = async () => {
+      try {
+        if (userRole === "system-admin" || userRole === "super-admin") {
+          const resBranches = await api.get("/branches", { params: { limit: 1000 } });
+          setBranches(resBranches.data.data?.branches || []);
         }
-      };
-      fetchData();
-    }
+        if (userRole === "system-admin") {
+          const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
+          setGyms(resGyms.data.data?.gyms || []);
+        }
+        const resCountries = await api.get("/locations/countries");
+        setCountries(resCountries.data.data?.countries || []);
+      } catch (err) {
+        console.error("Failed to fetch data", err);
+      }
+    };
+    fetchData();
   }, [isOpen, userRole]);
 
   useEffect(() => {
@@ -83,138 +88,127 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     fetchStates();
   }, [isOpen, formData.country]);
 
-  // Reset or prefill form when panel opens
+  // Reset or prefill only when modal opens or initialData changes (not when options load)
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        let formattedDob = "";
-        if (initialData.dateOfBirth || initialData.date_of_birth) {
-          const raw = initialData.dateOfBirth || initialData.date_of_birth;
-          formattedDob = raw.includes("T") ? raw.split("T")[0] : raw;
-        }
-
-        let formattedJoin = new Date().toISOString().split('T')[0];
-        if (initialData.joinDate || initialData.join_date) {
-          const rawJ = initialData.joinDate || initialData.join_date;
-          formattedJoin = rawJ.includes("T") ? rawJ.split("T")[0] : rawJ;
-        }
-
-        setFormData({
-          gymId: initialData.gymId || initialData.gym_id || (gyms.length > 0 ? gyms[0].id : ""),
-          branchId: initialData.branchId || initialData.branch_id || (branches.length > 0 ? branches[0].id : ""),
-          fullName: initialData.fullName || initialData.full_name || "",
-          email: initialData.email || "",
-          phone: initialData.phone || "",
-          joinDate: formattedJoin,
-          dateOfBirth: formattedDob,
-          gender: initialData.gender || "",
-          country: initialData.country || "India",
-          state: initialData.state || "",
-          city: initialData.city || "",
-          address: initialData.address || "",
-          pincode: initialData.pincode || "",
-          profilePhotoUrl: initialData.profilePhotoUrl || initialData.profile_photo_url || "",
-          emergencyContactName: initialData.emergencyContactName || initialData.emergency_contact_name || "",
-          emergencyContactPhone: initialData.emergencyContactPhone || initialData.emergency_contact_phone || "",
-          healthNotes: initialData.healthNotes || initialData.health_notes || "",
-        });
-      } else {
-        setFormData({
-          gymId: gyms.length > 0 ? gyms[0].id : "",
-          branchId: branches.length > 0 ? branches[0].id : "",
-          fullName: "",
-          email: "",
-          phone: "",
-          joinDate: new Date().toISOString().split('T')[0],
-          dateOfBirth: "",
-          gender: "",
-          country: "India",
-          state: "",
-          city: "",
-          address: "",
-          pincode: "",
-          profilePhotoUrl: "",
-          emergencyContactName: "",
-          emergencyContactPhone: "",
-          healthNotes: "",
-        });
-      }
-      setError("");
-      setErrors({});
+    if (!isOpen) return;
+    if (initialData) {
+      const rawDob = initialData.dateOfBirth || initialData.date_of_birth || "";
+      const rawJoin = initialData.joinDate || initialData.join_date || "";
+      setFormData({
+        gymId: initialData.gymId || initialData.gym_id || "",
+        branchId: initialData.branchId || initialData.branch_id || "",
+        fullName: initialData.fullName || initialData.full_name || "",
+        email: initialData.email || "",
+        phone: initialData.phone || "",
+        joinDate: rawJoin ? toLocalDateStr(rawJoin) : getTodayDateStr(),
+        dateOfBirth: rawDob ? toLocalDateStr(rawDob) : "",
+        gender: initialData.gender || "",
+        country: initialData.country || "India",
+        state: initialData.state || "",
+        city: initialData.city || "",
+        address: initialData.address || "",
+        pincode: initialData.pincode || "",
+        profilePhotoUrl: initialData.profilePhotoUrl || initialData.profile_photo_url || "",
+        emergencyContactName: initialData.emergencyContactName || initialData.emergency_contact_name || "",
+        emergencyContactPhone: initialData.emergencyContactPhone || initialData.emergency_contact_phone || "",
+        healthNotes: initialData.healthNotes || initialData.health_notes || "",
+      });
+    } else {
+      setFormData({
+        gymId: "",
+        branchId: "",
+        fullName: "",
+        email: "",
+        phone: "",
+        joinDate: getTodayDateStr(),
+        dateOfBirth: "",
+        gender: "",
+        country: "India",
+        state: "",
+        city: "",
+        address: "",
+        pincode: "",
+        profilePhotoUrl: "",
+        emergencyContactName: "",
+        emergencyContactPhone: "",
+        healthNotes: "",
+      });
     }
-  }, [isOpen, branches, gyms, initialData]);
+    setError("");
+    setErrors({});
+  }, [isOpen, initialData]);
 
-  if (!isOpen) return null;
+  // Auto-select default gym / single branch when options arrive without wiping user input
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormData((prev) => {
+      let nextGymId = prev.gymId;
+      if (userRole === "system-admin" && !nextGymId && gyms.length > 0) {
+        nextGymId = gyms[0].id;
+      }
+      const availableBranches = branches.filter((b) =>
+        userRole === "system-admin" ? b.gym_id === nextGymId : true
+      );
+      let nextBranchId = prev.branchId;
+      if (!nextBranchId && availableBranches.length === 1) {
+        nextBranchId = availableBranches[0].id;
+      }
+      if (nextGymId === prev.gymId && nextBranchId === prev.branchId) {
+        return prev;
+      }
+      return { ...prev, gymId: nextGymId, branchId: nextBranchId };
+    });
+  }, [isOpen, userRole, gyms, branches, formData.gymId]);
+
+  const validatePhoneField = (name, value) => {
+    const label = name === "phone" ? "Phone number" : "Emergency contact phone";
+    if (!value) {
+      return name === "phone" ? `${label} is required` : null;
+    }
+    if (value.length < 10) {
+      return `${label} must be exactly 10 digits`;
+    }
+    if (!isValidPhone(value)) {
+      return `${label} must start with 6, 7, 8, or 9`;
+    }
+    return null;
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     let finalValue = value;
 
-    // Sanitize mobile / phone to digits only and cap at 10 digits
     if (name === "phone" || name === "emergencyContactPhone") {
       finalValue = sanitizePhone(value);
-
-      if (name === "phone") {
-        if (!finalValue) {
-          setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
-        } else if (finalValue.length < 10) {
-          setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
-        } else if (!isValidPhone(finalValue)) {
-          setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
-        } else {
-          setErrors((prev) => {
-            const next = { ...prev };
-            delete next.phone;
-            return next;
-          });
-        }
-      }
-
-      if (name === "emergencyContactPhone") {
-        if (finalValue && finalValue.length < 10) {
-          setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must be exactly 10 digits" }));
-        } else if (finalValue && !isValidPhone(finalValue)) {
-          setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must start with 6, 7, 8, or 9" }));
-        } else {
-          setErrors((prev) => {
-            const next = { ...prev };
-            delete next.emergencyContactPhone;
-            return next;
-          });
-        }
-      }
+      const errMsg = validatePhoneField(name, finalValue);
+      setErrors((prev) => {
+        const next = { ...prev };
+        if (errMsg) next[name] = errMsg;
+        else delete next[name];
+        return next;
+      });
     }
 
     setFormData((prev) => {
-      const newData = { ...prev, [name]: finalValue };
+      const next = { ...prev, [name]: finalValue };
       if (name === "gymId") {
-        newData.branchId = ""; // Reset branch when gym changes
+        next.branchId = "";
       }
-      return newData;
+      return next;
     });
   };
 
   const handleBlur = (e) => {
     const { name, value } = e.target;
-    if (name === "phone") {
-      if (!value) {
-        setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
-      } else if (value.length < 10) {
-        setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
-      } else if (!isValidPhone(value)) {
-        setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
-      }
-    } else if (name === "emergencyContactPhone") {
-      if (value && value.length < 10) {
-        setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must be exactly 10 digits" }));
-      } else if (value && !isValidPhone(value)) {
-        setErrors((prev) => ({ ...prev, emergencyContactPhone: "Emergency contact phone must start with 6, 7, 8, or 9" }));
+    if (name === "phone" || name === "emergencyContactPhone") {
+      const errMsg = validatePhoneField(name, value);
+      if (errMsg) {
+        setErrors((prev) => ({ ...prev, [name]: errMsg }));
       }
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError("");
 
     if (userRole === "system-admin" && !formData.gymId) {
@@ -240,38 +234,25 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     const newErrors = {};
 
     const cleanPhone = sanitizePhone(formData.phone);
-    if (!cleanPhone) {
-      newErrors.phone = "Phone number is required";
-    } else if (cleanPhone.length < 10) {
-      newErrors.phone = "Phone number must be exactly 10 digits";
-    } else if (!isValidPhone(cleanPhone)) {
-      newErrors.phone = "Phone number must start with 6, 7, 8, or 9";
-    }
+    const phoneErr = validatePhoneField("phone", cleanPhone);
+    if (phoneErr) newErrors.phone = phoneErr;
 
     let cleanEmerPhone = "";
     if (formData.emergencyContactPhone && formData.emergencyContactPhone.trim()) {
       cleanEmerPhone = sanitizePhone(formData.emergencyContactPhone);
-      if (cleanEmerPhone.length < 10) {
-        newErrors.emergencyContactPhone = "Emergency contact phone must be exactly 10 digits";
-      } else if (!isValidPhone(cleanEmerPhone)) {
-        newErrors.emergencyContactPhone = "Emergency contact phone must start with 6, 7, 8, or 9";
-      }
+      const emerErr = validatePhoneField("emergencyContactPhone", cleanEmerPhone);
+      if (emerErr) newErrors.emergencyContactPhone = emerErr;
     }
 
     if (formData.dateOfBirth) {
-      const dob = new Date(formData.dateOfBirth);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (isNaN(dob.getTime()) || dob > today) {
+      const todayStr = getTodayDateStr();
+      if (formData.dateOfBirth > todayStr) {
         newErrors.dateOfBirth = "Date of birth cannot be in the future";
       }
     }
 
-    if (formData.email && formData.email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
-        newErrors.email = "Please enter a valid email address";
-      }
+    if (formData.email && formData.email.trim() && !validateEmail(formData.email.trim())) {
+      newErrors.email = "Please enter a valid email address";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -311,297 +292,268 @@ const CreateMember = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
       onSuccess();
       onClose();
-    } catch (error) {
-      console.error("Failed to create member:", error);
-      setError(
-        error.response?.data?.message || "Failed to create member"
-      );
+    } catch (err) {
+      console.error("Failed to create member:", err);
+      setError(err.response?.data?.message || "Failed to create member");
     } finally {
       setLoading(false);
     }
   };
 
+  const availableBranches = branches.filter((b) =>
+    userRole === "system-admin" ? b.gym_id === formData.gymId : true
+  );
+
+  const title = initialData?.leadId
+    ? "Convert Lead to Member"
+    : initialData
+      ? "Duplicate Member"
+      : "Add Member";
+
+  const subtitle = initialData?.leadId
+    ? "Review lead details and complete member registration"
+    : initialData
+      ? "Review prefilled details and create member"
+      : "Create a new member";
+
+  const submitLabel = loading
+    ? "Saving..."
+    : initialData?.leadId
+      ? "Convert to Member"
+      : initialData
+        ? "Duplicate Member"
+        : "Save";
+
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>{initialData?.leadId ? "Convert Lead to Member" : (initialData ? "Duplicate Member" : "Add Member")}</h2>
-            <p>{initialData?.leadId ? "Review lead details and complete member registration" : (initialData ? "Review prefilled details and create member" : "Create a new member")}</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title={title}
+      subtitle={subtitle}
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      submitLabel={submitLabel}
+      cancelLabel="Close"
+      loading={loading}
+      error={error}
+    >
+      <FormSection title="Member Profile">
+        <GymLogoField
+          label="Profile Photo"
+          placeholderIcon="fa-solid fa-user"
+          uploadLabel="Upload Photo"
+          changeLabel="Change Photo"
+          value={formData.profilePhotoUrl}
+          onChange={(profilePhotoUrl) =>
+            setFormData((prev) => ({ ...prev, profilePhotoUrl }))
+          }
+          disabled={loading}
+        />
 
-        <div className="side-panel-content">
-          <form id="create-member-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
+        {userRole === "system-admin" && (
+          <Select
+            label="Gym"
+            name="gymId"
+            required
+            value={formData.gymId}
+            onChange={handleChange}
+            placeholder="Select a Gym"
+            options={gyms.map((g) => ({ value: g.id, label: g.name }))}
+          />
+        )}
 
-            <div className="form-grid">
-              <GymLogoField
-                label="Profile Photo"
-                placeholderIcon="fa-solid fa-user"
-                uploadLabel="Upload Photo"
-                changeLabel="Change Photo"
-                value={formData.profilePhotoUrl}
-                onChange={(profilePhotoUrl) =>
-                  setFormData((prev) => ({ ...prev, profilePhotoUrl }))
+        {(userRole === "system-admin" || userRole === "super-admin") &&
+          availableBranches.length > 1 && (
+            <Select
+              label="Branch"
+              name="branchId"
+              required
+              value={formData.branchId}
+              onChange={handleChange}
+              disabled={userRole === "system-admin" && !formData.gymId}
+              placeholder="Select a Branch"
+              options={availableBranches.map((b) => ({
+                value: b.id,
+                label: b.name,
+              }))}
+            />
+          )}
+
+        <Input
+          label="Full Name"
+          name="fullName"
+          required
+          value={formData.fullName}
+          onChange={handleChange}
+          placeholder="Enter full name"
+        />
+
+        <FieldRow cols={2}>
+          <Input
+            label="Email"
+            type="email"
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="member@example.com"
+            error={errors.email}
+          />
+          <Input
+            label="Phone"
+            type="tel"
+            name="phone"
+            required
+            value={formData.phone}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="10-digit mobile number"
+            error={errors.phone}
+          />
+        </FieldRow>
+
+        <FieldRow cols={2}>
+          <Field label="Date of Join" required>
+            <Calendar
+              value={formData.joinDate}
+              onChange={(val) =>
+                setFormData((prev) => ({ ...prev, joinDate: val }))
+              }
+              allowRange={false}
+              allowClear={false}
+              asString={true}
+              fullWidth={true}
+              displayFormat="DD-MM-YYYY"
+              placeholder="dd-mm-yyyy"
+            />
+          </Field>
+          <Field label="Date of Birth" error={errors.dateOfBirth}>
+            <Calendar
+              value={formData.dateOfBirth}
+              onChange={(val) =>
+                setFormData((prev) => ({ ...prev, dateOfBirth: val }))
+              }
+              allowRange={false}
+              allowClear={true}
+              asString={true}
+              fullWidth={true}
+              align="right"
+              maxDate={getTodayDateStr()}
+              displayFormat="DD-MM-YYYY"
+              placeholder="dd-mm-yyyy"
+              showPresets={false}
+            />
+          </Field>
+        </FieldRow>
+
+        <Select
+          label="Gender"
+          name="gender"
+          value={formData.gender}
+          onChange={handleChange}
+          placeholder="Select..."
+          options={[
+            { value: "Male", label: "Male" },
+            { value: "Female", label: "Female" },
+            { value: "Other", label: "Other" },
+          ]}
+        />
+      </FormSection>
+
+      <FormSection title="Address">
+        <FieldRow cols={2}>
+          <Field label="Country">
+            <SearchableSelect
+              value={formData.country}
+              onChange={(val) =>
+                setFormData((prev) => ({ ...prev, country: val, state: "" }))
+              }
+              options={countries.map((c) => ({ value: c.name, label: c.name }))}
+              placeholder="Select a Country"
+              searchPlaceholder="Search country..."
+            />
+          </Field>
+          {states.length > 0 ? (
+            <Field label="State">
+              <SearchableSelect
+                value={formData.state}
+                onChange={(val) =>
+                  setFormData((prev) => ({ ...prev, state: val }))
                 }
-                disabled={loading}
+                options={states.map((s) => ({ value: s.name, label: s.name }))}
+                placeholder="Select a State"
+                searchPlaceholder="Search state..."
               />
+            </Field>
+          ) : (
+            <Input
+              label="State"
+              name="state"
+              value={formData.state}
+              onChange={handleChange}
+              placeholder="Enter state / province"
+            />
+          )}
+        </FieldRow>
 
-              {userRole === "system-admin" && (
-                <div className="form-group full-width">
-                  <label>Gym <span>*</span></label>
-                  <select 
-                    name="gymId" 
-                    value={formData.gymId} 
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="">Select a Gym</option>
-                    {gyms.map(g => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+        <FieldRow cols={2}>
+          <Input
+            label="City"
+            name="city"
+            value={formData.city}
+            onChange={handleChange}
+            placeholder="Madurai"
+          />
+          <Input
+            label="Pincode / Postal Code"
+            name="pincode"
+            value={formData.pincode}
+            onChange={handleChange}
+            placeholder="e.g. 636001"
+            maxLength={10}
+          />
+        </FieldRow>
 
-              {(userRole === "system-admin" || userRole === "super-admin") && (() => {
-                const availableBranches = branches.filter((b) =>
-                  userRole === "system-admin" ? b.gym_id === formData.gymId : true
-                );
-                if (availableBranches.length <= 1) {
-                  return null;
-                }
-                return (
-                  <div className="form-group full-width">
-                    <label>Branch <span>*</span></label>
-                    <select 
-                      name="branchId" 
-                      value={formData.branchId} 
-                      onChange={handleChange}
-                      className="form-select"
-                      disabled={userRole === "system-admin" && !formData.gymId}
-                    >
-                      <option value="">Select a Branch</option>
-                      {availableBranches.map((b) => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                );
-              })()}
+        <TextArea
+          label="Address"
+          name="address"
+          rows={2}
+          value={formData.address}
+          onChange={handleChange}
+          placeholder="Street, building, landmark..."
+        />
+      </FormSection>
 
-              <div className="form-group full-width">
-                <label>Full Name <span>*</span></label>
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="Enter full name"
-                />
-              </div>
+      <FormSection title="Emergency & Health">
+        <FieldRow cols={2}>
+          <Input
+            label="Emergency Contact Name"
+            name="emergencyContactName"
+            value={formData.emergencyContactName}
+            onChange={handleChange}
+            placeholder="Contact Name"
+          />
+          <Input
+            label="Emergency Contact Phone"
+            type="tel"
+            name="emergencyContactPhone"
+            value={formData.emergencyContactPhone}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="10-digit mobile (optional)"
+            error={errors.emergencyContactPhone}
+          />
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="member@example.com"
-                  className={errors.email ? "error" : ""}
-                />
-                {errors.email && <span className="field-error-message">{errors.email}</span>}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Phone <span>*</span></label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="10-digit mobile number (e.g. 9876543210)"
-                  className={errors.phone ? "error" : ""}
-                />
-                {errors.phone && <span className="field-error-message">{errors.phone}</span>}
-              </div>
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Date of Join <span>*</span></label>
-                  <DatePicker
-                    value={formData.joinDate}
-                    onChange={(val) => setFormData((prev) => ({ ...prev, joinDate: val }))}
-                    allowRange={false}
-                    allowClear={false}
-                    asString={true}
-                    fullWidth={true}
-                    displayFormat="DD-MM-YYYY"
-                    placeholder="dd-mm-yyyy"
-                  />
-                </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Date of Birth</label>
-                  <DatePicker
-                    value={formData.dateOfBirth}
-                    onChange={(val) => setFormData((prev) => ({ ...prev, dateOfBirth: val }))}
-                    allowRange={false}
-                    allowClear={true}
-                    asString={true}
-                    fullWidth={true}
-                    align="right"
-                    maxDate={new Date().toISOString().split('T')[0]}
-                    displayFormat="DD-MM-YYYY"
-                    placeholder="dd-mm-yyyy"
-                    showPresets={false}
-                  />
-                  {errors.dateOfBirth && <span className="field-error-message">{errors.dateOfBirth}</span>}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Gender</label>
-                  <select 
-                    name="gender" 
-                    value={formData.gender} 
-                    onChange={handleChange}
-                  >
-                    <option value="">Select...</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group full-width">
-                <label>Country</label>
-                <SearchableSelect
-                  value={formData.country}
-                  onChange={(val) =>
-                    setFormData((prev) => ({ ...prev, country: val, state: "" }))
-                  }
-                  options={countries.map((c) => ({ value: c.name, label: c.name }))}
-                  placeholder="Select a Country"
-                  searchPlaceholder="Search country..."
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>State</label>
-                {states.length > 0 ? (
-                  <SearchableSelect
-                    value={formData.state}
-                    onChange={(val) =>
-                      setFormData((prev) => ({ ...prev, state: val }))
-                    }
-                    options={states.map((s) => ({ value: s.name, label: s.name }))}
-                    placeholder="Select a State"
-                    searchPlaceholder="Search state..."
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleChange}
-                    placeholder="Enter state / province"
-                  />
-                )}
-              </div>
-
-              <div className="form-group full-width">
-                <label>City</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Madurai"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Address</label>
-                <textarea
-                  name="address"
-                  rows={2}
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="Street, building, landmark..."
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Pincode / Postal Code</label>
-                <input
-                  type="text"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="e.g. 636001"
-                  maxLength={10}
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Emergency Contact Name</label>
-                <input
-                  type="text"
-                  name="emergencyContactName"
-                  value={formData.emergencyContactName}
-                  onChange={handleChange}
-                  placeholder="Contact Name"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Emergency Contact Phone</label>
-                <input
-                  type="tel"
-                  name="emergencyContactPhone"
-                  value={formData.emergencyContactPhone}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="10-digit mobile number (optional)"
-                  className={errors.emergencyContactPhone ? "error" : ""}
-                />
-                {errors.emergencyContactPhone && (
-                  <span className="field-error-message">{errors.emergencyContactPhone}</span>
-                )}
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Health Notes</label>
-                <input
-                  type="text"
-                  name="healthNotes"
-                  value={formData.healthNotes}
-                  onChange={handleChange}
-                  placeholder="Any medical conditions or notes"
-                />
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Close
-          </button>
-          <button type="submit" form="create-member-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : (initialData?.leadId ? "Convert to Member" : (initialData ? "Duplicate Member" : "Save"))}
-          </button>
-        </div>
-      </div>
-    </div>
+        <TextArea
+          label="Health Notes"
+          name="healthNotes"
+          rows={2}
+          value={formData.healthNotes}
+          onChange={handleChange}
+          placeholder="Any medical conditions or notes"
+        />
+      </FormSection>
+    </FormPage>
   );
 };
 

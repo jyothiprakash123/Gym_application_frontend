@@ -2,11 +2,37 @@ import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import ReceiptModal from "../../components/ReceiptModal";
 import { validateMoneyAmount } from "../../utils/validation";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import {
+  FormPage,
+  FormSection,
+  FieldRow,
+  Input,
+  Select,
+  TextArea,
+} from "../../components/ui";
+
+const PAYMENT_MODES = [
+  { value: "Cash", label: "Cash" },
+  { value: "Credit Card", label: "Credit Card" },
+  { value: "Debit Card", label: "Debit Card" },
+  { value: "UPI", label: "UPI" },
+  { value: "Bank Transfer", label: "Bank Transfer" },
+];
+
+const GST_SLABS = [
+  { value: "18", label: "18% GST" },
+  { value: "12", label: "12% GST" },
+  { value: "5", label: "5% GST" },
+  { value: "28", label: "28% GST" },
+  { value: "0", label: "0% (Exempt)" },
+];
+
+const GST_TYPES = [
+  { value: "intra", label: "Intra-State (CGST + SGST)" },
+  { value: "inter", label: "Inter-State (IGST)" },
+];
 
 const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
-  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     gymId: "",
     branchId: "",
@@ -54,81 +80,76 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       .catch(() => {});
   }, [isOpen, formData.gymId]);
 
-  // Fetch gyms, branches, and members
   useEffect(() => {
-    if (isOpen) {
-      const fetchData = async () => {
-        try {
-          const [gymsResult, branchesResult, membersResult, plansResult] = await Promise.allSettled([
-            api.get("/gyms", { params: { limit: 1000 } }),
-            api.get("/branches", { params: { limit: 1000 } }),
-            api.get("/members", { params: { limit: 2000 } }),
-            api.get("/plans", { params: { limit: 1000 } }),
-          ]);
-          const gymsList = gymsResult.status === "fulfilled" ? (gymsResult.value.data?.data?.gyms || []) : [];
-          const branchesList = branchesResult.status === "fulfilled" ? (branchesResult.value.data?.data?.branches || []) : [];
-          const membersList = membersResult.status === "fulfilled" ? (membersResult.value.data?.data?.members || []) : [];
-          const plansList = plansResult.status === "fulfilled" ? (plansResult.value.data?.data?.plans || []) : [];
+    if (!isOpen) return;
+    const fetchData = async () => {
+      try {
+        const [gymsResult, branchesResult, membersResult, plansResult] = await Promise.allSettled([
+          api.get("/gyms", { params: { limit: 1000 } }),
+          api.get("/branches", { params: { limit: 1000 } }),
+          api.get("/members", { params: { limit: 2000 } }),
+          api.get("/plans", { params: { limit: 1000 } }),
+        ]);
+        const gymsList = gymsResult.status === "fulfilled" ? gymsResult.value.data?.data?.gyms || [] : [];
+        const branchesList = branchesResult.status === "fulfilled" ? branchesResult.value.data?.data?.branches || [] : [];
+        const membersList = membersResult.status === "fulfilled" ? membersResult.value.data?.data?.members || [] : [];
+        const plansList = plansResult.status === "fulfilled" ? plansResult.value.data?.data?.plans || [] : [];
 
-          setGyms(gymsList);
-          setBranches(branchesList);
-          setMembers(membersList);
-          setPlans(plansList);
-          if (gymsList.length === 1) {
-            setFormData((prev) => ({ ...prev, gymId: gymsList[0].id }));
-          } else if (gymsList.length === 0 && branchesList.length > 0) {
-            setFormData((prev) => ({
-              ...prev,
-              gymId: branchesList[0].gym_id || "",
-              branchId: branchesList.length === 1 ? branchesList[0].id : prev.branchId,
-            }));
-          }
-        } catch (err) {
-          console.error("Failed to fetch data", err);
+        setGyms(gymsList);
+        setBranches(branchesList);
+        setMembers(membersList);
+        setPlans(plansList);
+        if (gymsList.length === 1) {
+          setFormData((prev) => ({ ...prev, gymId: prev.gymId || gymsList[0].id }));
+        } else if (gymsList.length === 0 && branchesList.length > 0) {
+          setFormData((prev) => ({
+            ...prev,
+            gymId: prev.gymId || branchesList[0].gym_id || "",
+            branchId: branchesList.length === 1 ? branchesList[0].id : prev.branchId,
+          }));
         }
-      };
-      fetchData();
-    }
+      } catch (err) {
+        console.error("Failed to fetch data", err);
+      }
+    };
+    fetchData();
   }, [isOpen]);
 
-  // Filter branches when gymId changes
   useEffect(() => {
     if (formData.gymId) {
-      const filtered = branches.filter(b => b.gym_id === formData.gymId);
+      const filtered = branches.filter((b) => b.gym_id === formData.gymId);
       setFilteredBranches(filtered);
-
-      setFormData(prev => {
-        if (!prev.branchId || !filtered.find(b => b.id === prev.branchId)) {
+      setFormData((prev) => {
+        if (!prev.branchId || !filtered.find((b) => b.id === prev.branchId)) {
           return { ...prev, branchId: filtered.length === 1 ? filtered[0].id : "", memberId: "" };
         }
         return prev;
       });
     } else if (branches.length === 1) {
       setFilteredBranches(branches);
-      setFormData(prev => ({ ...prev, branchId: branches[0].id }));
+      setFormData((prev) => ({ ...prev, branchId: branches[0].id }));
     } else {
       setFilteredBranches([]);
-      setFormData(prev => ({ ...prev, branchId: "", memberId: "" }));
+      setFormData((prev) => ({ ...prev, branchId: "", memberId: "" }));
     }
   }, [formData.gymId, branches]);
 
-  // Filter members and plans when branchId changes
   useEffect(() => {
     if (formData.branchId) {
-      const filtered = members.filter(m => m.branch_id === formData.branchId);
+      const filtered = members.filter((m) => m.branch_id === formData.branchId);
       setFilteredMembers(filtered);
 
       const branchPlans = plans.filter(
-        p => (!p.branch_id || p.branch_id === formData.branchId) && p.is_active !== false
+        (p) => (!p.branch_id || p.branch_id === formData.branchId) && p.is_active !== false
       );
       setFilteredPlans(branchPlans);
 
-      setFormData(prev => {
+      setFormData((prev) => {
         let next = prev;
-        if (prev.memberId && !filtered.find(m => m.id === prev.memberId)) {
-          next = { ...next, memberId: filtered.length > 0 ? filtered[0].id : "" };
+        if (prev.memberId && !filtered.find((m) => m.id === prev.memberId)) {
+          next = { ...next, memberId: "" };
         }
-        if (prev.planId && !branchPlans.find(p => p.id === prev.planId)) {
+        if (prev.planId && !branchPlans.find((p) => p.id === prev.planId)) {
           next = { ...next, planId: "", amount: "" };
         }
         return next;
@@ -136,42 +157,38 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     } else {
       setFilteredMembers([]);
       setFilteredPlans([]);
-      setFormData(prev => ({ ...prev, memberId: "", planId: "" }));
+      setFormData((prev) => ({ ...prev, memberId: "", planId: "" }));
     }
   }, [formData.branchId, members, plans]);
 
-  // Reset or prefill form when panel opens
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setFormData({
-          gymId: initialData.gym_id || "",
-          branchId: initialData.branch_id || "",
-          memberId: initialData.member_id || "",
-          planId: initialData.plan_id || "",
-          amount: initialData.amount ? String(initialData.amount) : "",
-          paymentMode: initialData.payment_mode || "Cash",
-          paymentRef: "",
-          notes: initialData.notes || "",
-        });
-      } else {
-        setFormData({
-          gymId: "",
-          branchId: "",
-          memberId: "",
-          planId: "",
-          amount: "",
-          paymentMode: "Cash",
-          paymentRef: "",
-          notes: "",
-        });
-      }
-      setReceiptData(null);
-      setError("");
+    if (!isOpen) return;
+    if (initialData) {
+      setFormData({
+        gymId: initialData.gym_id || "",
+        branchId: initialData.branch_id || "",
+        memberId: initialData.member_id || "",
+        planId: initialData.plan_id || "",
+        amount: initialData.amount ? String(initialData.amount) : "",
+        paymentMode: initialData.payment_mode || "Cash",
+        paymentRef: "",
+        notes: initialData.notes || "",
+      });
+    } else {
+      setFormData({
+        gymId: "",
+        branchId: "",
+        memberId: "",
+        planId: "",
+        amount: "",
+        paymentMode: "Cash",
+        paymentRef: "",
+        notes: "",
+      });
     }
+    setReceiptData(null);
+    setError("");
   }, [isOpen, initialData]);
-
-  if (!isOpen && !receiptData) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -184,14 +201,10 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       }));
       return;
     }
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError("");
 
     if (!formData.gymId || !formData.branchId || !formData.memberId) {
@@ -199,7 +212,10 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       return;
     }
 
-    const moneyCheck = validateMoneyAmount(formData.amount, { fieldName: "Payment amount", allowZero: false });
+    const moneyCheck = validateMoneyAmount(formData.amount, {
+      fieldName: "Payment amount",
+      allowZero: false,
+    });
     if (!moneyCheck.isValid) {
       setError(moneyCheck.error);
       return;
@@ -207,7 +223,6 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
     try {
       setLoading(true);
-
       const selectedMember = filteredMembers.find((m) => m.id === formData.memberId);
       const isRenewal = Boolean(
         formData.planId && selectedMember?.membership_status === "active"
@@ -239,11 +254,9 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         onSuccess();
         onClose();
       }
-    } catch (error) {
-      console.error("Failed to create payment:", error);
-      setError(
-        error.response?.data?.message || "Failed to record payment"
-      );
+    } catch (err) {
+      console.error("Failed to create payment:", err);
+      setError(err.response?.data?.message || "Failed to record payment");
     } finally {
       setLoading(false);
     }
@@ -251,237 +264,186 @@ const CreatePayment = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
   return (
     <>
-      {isOpen && (
-        <div className="side-panel-overlay" onClick={onClose}>
-          <div 
-            className={`side-panel-container ${isOpen ? 'open' : ''}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-        <div className="side-panel-header">
-          <div>
-            <h2>Record Payment</h2>
-            <p>Add a new member payment</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+      <FormPage
+        mode="drawer"
+        isOpen={isOpen}
+        title="Record Payment"
+        subtitle="Add a new member payment"
+        onSubmit={handleSubmit}
+        onCancel={onClose}
+        cancelLabel="Close"
+        submitLabel="Record Payment"
+        loading={loading}
+        error={error}
+      >
+        <FormSection title="Payment Details">
+          {gyms.length > 1 && (
+            <Select
+              label="Gym"
+              name="gymId"
+              required
+              placeholder="Select a Gym"
+              value={formData.gymId}
+              options={gyms.map((g) => ({ value: g.id, label: g.name }))}
+              onChange={handleChange}
+            />
+          )}
 
-        <div className="side-panel-content">
-          <form id="create-payment-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
+          {filteredBranches.length > 1 && (
+            <Select
+              label="Branch"
+              name="branchId"
+              required
+              placeholder="Select a Branch"
+              disabled={!formData.gymId}
+              value={formData.branchId}
+              options={filteredBranches.map((b) => ({ value: b.id, label: b.name }))}
+              onChange={handleChange}
+            />
+          )}
 
-            <div className="form-grid">
-              {gyms.length > 1 && (
-                <div className="form-group full-width">
-                  <label>Gym <span>*</span></label>
-                  <select 
-                    name="gymId" 
-                    value={formData.gymId} 
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="">Select a Gym</option>
-                    {gyms.map(g => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+          <Select
+            label="Member"
+            name="memberId"
+            required
+            placeholder="Select a Member"
+            disabled={!formData.branchId}
+            value={formData.memberId}
+            options={filteredMembers.map((m) => ({ value: m.id, label: m.full_name }))}
+            onChange={handleChange}
+          />
 
-              {filteredBranches.length > 1 && (
-                <div className="form-group full-width">
-                  <label>Branch <span>*</span></label>
-                  <select 
-                    name="branchId" 
-                    value={formData.branchId} 
-                    onChange={handleChange}
-                    className="form-select"
-                    disabled={!formData.gymId}
-                  >
-                    <option value="">Select a Branch</option>
-                    {filteredBranches.map(b => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+          <Select
+            label="Membership Plan"
+            name="planId"
+            placeholder="Select a Membership Plan"
+            disabled={!formData.branchId}
+            value={formData.planId}
+            options={filteredPlans.map((p) => ({
+              value: p.id,
+              label: `${p.name} — ₹${Number(p.price || 0).toLocaleString("en-IN")} (${p.duration_days} days)`,
+            }))}
+            onChange={handleChange}
+          />
 
-              <div className="form-group full-width">
-                <label>Member <span>*</span></label>
-                <select 
-                  name="memberId" 
-                  value={formData.memberId} 
-                  onChange={handleChange}
-                  className="form-select"
-                  disabled={!formData.branchId}
+          <FieldRow>
+            <Input
+              label="Amount (₹)"
+              name="amount"
+              type="number"
+              step="0.01"
+              min="0.01"
+              max="10000000"
+              required
+              placeholder="999.00"
+              value={formData.amount}
+              onChange={handleChange}
+            />
+            <Select
+              label="Payment Mode"
+              name="paymentMode"
+              value={formData.paymentMode}
+              options={PAYMENT_MODES}
+              onChange={handleChange}
+            />
+          </FieldRow>
+
+          <FieldRow>
+            <Select
+              label="GST Slab (%)"
+              value={String(gstConfig.gstRate)}
+              options={GST_SLABS}
+              onChange={(e) =>
+                setGstConfig((prev) => ({ ...prev, gstRate: Number(e.target.value) }))
+              }
+            />
+            <Select
+              label="Supply Type"
+              value={gstConfig.gstType}
+              options={GST_TYPES}
+              onChange={(e) => setGstConfig((prev) => ({ ...prev, gstType: e.target.value }))}
+            />
+          </FieldRow>
+
+          {Number(formData.amount) > 0 &&
+            Number(gstConfig.gstRate) > 0 &&
+            (() => {
+              const rawAmt = Number(formData.amount) || 0;
+              const rate = Number(gstConfig.gstRate) || 0;
+              const taxable = gstConfig.taxInclusive
+                ? Math.round((rawAmt / (1 + rate / 100)) * 100) / 100
+                : Math.round(rawAmt * 100) / 100;
+              const totalTax = gstConfig.taxInclusive
+                ? Math.round((rawAmt - taxable) * 100) / 100
+                : Math.round(((rawAmt * rate) / 100) * 100) / 100;
+              const grandTotal = gstConfig.taxInclusive
+                ? rawAmt
+                : Math.round((taxable + totalTax) * 100) / 100;
+              return (
+                <div
+                  style={{
+                    background: "var(--bg-subtle)",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: "8px",
+                    padding: "10px 12px",
+                    fontSize: "12.5px",
+                    color: "var(--text-primary)",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    flexWrap: "wrap",
+                    gap: "8px",
+                  }}
                 >
-                  <option value="">Select a Member</option>
-                  {filteredMembers.map(m => (
-                    <option key={m.id} value={m.id}>{m.full_name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group full-width">
-                <label>Membership Plan</label>
-                <select
-                  name="planId"
-                  value={formData.planId}
-                  onChange={handleChange}
-                  className="form-select"
-                  disabled={!formData.branchId}
-                >
-                  <option value="">Select a Membership Plan</option>
-                  {filteredPlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} — ₹{Number(p.price || 0).toLocaleString("en-IN")} ({p.duration_days} days)
-                    </option>
-                  ))}
-                </select>
-              </div>
-              
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Amount (₹) <span>*</span></label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    max="10000000"
-                    name="amount"
-                    value={formData.amount}
-                    onChange={handleChange}
-                    placeholder="999.00"
-                  />
+                  <span>
+                    Taxable: <strong>₹{taxable.toFixed(2)}</strong>
+                  </span>
+                  {gstConfig.gstType === "inter" ? (
+                    <span>
+                      IGST ({rate}%): <strong>₹{totalTax.toFixed(2)}</strong>
+                    </span>
+                  ) : (
+                    <span>
+                      CGST+SGST ({rate / 2}%+{rate / 2}%):{" "}
+                      <strong>₹{totalTax.toFixed(2)}</strong>
+                    </span>
+                  )}
+                  <span>
+                    Total: <strong>₹{grandTotal.toFixed(2)}</strong>
+                  </span>
                 </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Payment Mode</label>
-                  <select 
-                    name="paymentMode" 
-                    value={formData.paymentMode} 
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="Cash">Cash</option>
-                    <option value="Credit Card">Credit Card</option>
-                    <option value="Debit Card">Debit Card</option>
-                    <option value="UPI">UPI</option>
-                    <option value="Bank Transfer">Bank Transfer</option>
-                  </select>
-                </div>
-              </div>
+              );
+            })()}
 
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>GST Slab (%)</label>
-                  <select
-                    value={String(gstConfig.gstRate)}
-                    onChange={(e) => setGstConfig((prev) => ({ ...prev, gstRate: Number(e.target.value) }))}
-                    className="form-select"
-                  >
-                    <option value="18">18% GST</option>
-                    <option value="12">12% GST</option>
-                    <option value="5">5% GST</option>
-                    <option value="28">28% GST</option>
-                    <option value="0">0% (Exempt)</option>
-                  </select>
-                </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Supply Type</label>
-                  <select
-                    value={gstConfig.gstType}
-                    onChange={(e) => setGstConfig((prev) => ({ ...prev, gstType: e.target.value }))}
-                    className="form-select"
-                  >
-                    <option value="intra">Intra-State (CGST + SGST)</option>
-                    <option value="inter">Inter-State (IGST)</option>
-                  </select>
-                </div>
-              </div>
+          <Input
+            label="Reference Number"
+            name="paymentRef"
+            placeholder="Txn ID, Cheque No..."
+            value={formData.paymentRef}
+            onChange={handleChange}
+          />
 
-              {Number(formData.amount) > 0 && Number(gstConfig.gstRate) > 0 && (() => {
-                const rawAmt = Number(formData.amount) || 0;
-                const rate = Number(gstConfig.gstRate) || 0;
-                const taxable = gstConfig.taxInclusive
-                  ? Math.round((rawAmt / (1 + rate / 100)) * 100) / 100
-                  : Math.round(rawAmt * 100) / 100;
-                const totalTax = gstConfig.taxInclusive
-                  ? Math.round((rawAmt - taxable) * 100) / 100
-                  : Math.round(((rawAmt * rate) / 100) * 100) / 100;
-                const grandTotal = gstConfig.taxInclusive ? rawAmt : Math.round((taxable + totalTax) * 100) / 100;
-                return (
-                  <div
-                    className="form-group full-width"
-                    style={{
-                      background: "var(--bg-subtle, #f8fafc)",
-                      border: "1px solid var(--border-subtle, #e2e8f0)",
-                      borderRadius: "8px",
-                      padding: "10px 12px",
-                      fontSize: "12.5px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      flexWrap: "wrap",
-                      gap: "8px",
-                    }}
-                  >
-                    <span>Taxable: <strong>₹{taxable.toFixed(2)}</strong></span>
-                    {gstConfig.gstType === "inter" ? (
-                      <span>IGST ({rate}%): <strong>₹{totalTax.toFixed(2)}</strong></span>
-                    ) : (
-                      <span>CGST+SGST ({rate / 2}%+{rate / 2}%): <strong>₹{totalTax.toFixed(2)}</strong></span>
-                    )}
-                    <span>Total: <strong>₹{grandTotal.toFixed(2)}</strong></span>
-                  </div>
-                );
-              })()}
+          <TextArea
+            label="Notes"
+            name="notes"
+            rows={3}
+            placeholder="Payment details..."
+            value={formData.notes}
+            onChange={handleChange}
+          />
+        </FormSection>
+      </FormPage>
 
-              <div className="form-group full-width">
-                <label>Reference Number</label>
-                <input
-                  type="text"
-                  name="paymentRef"
-                  value={formData.paymentRef}
-                  onChange={handleChange}
-                  placeholder="Txn ID, Cheque No..."
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Notes</label>
-                <textarea
-                  name="notes"
-                  value={formData.notes}
-                  onChange={handleChange}
-                  placeholder="Payment details..."
-                  style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box', minHeight: '80px', fontFamily: 'inherit' }}
-                />
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Close
-          </button>
-          <button type="submit" form="create-payment-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Record Payment"}
-          </button>
-        </div>
-      </div>
-    </div>
-    )}
-
-    <ReceiptModal
-      isOpen={Boolean(receiptData)}
-      invoice={receiptData?.invoice}
-      paymentId={receiptData?.paymentId}
-      onClose={() => {
-        setReceiptData(null);
-        onSuccess();
-        onClose();
-      }}
-    />
-  </>
+      <ReceiptModal
+        isOpen={Boolean(receiptData)}
+        invoice={receiptData?.invoice}
+        paymentId={receiptData?.paymentId}
+        onClose={() => {
+          setReceiptData(null);
+          onSuccess();
+          onClose();
+        }}
+      />
+    </>
   );
 };
 

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { Upload, Trash2, Eye, X, AlertCircle } from "lucide-react";
+import { Button } from "../../components/ui";
 import { processLogoFile } from "../../utils/imageUtils";
 
 /**
- * Reusable gym logo upload, preview, and clear control for CreateGym / EditGym.
+ * Reusable gym logo / member photo upload, preview, and clear control.
  */
 const GymLogoField = ({
   value,
@@ -53,8 +55,8 @@ const GymLogoField = ({
   };
 
   return (
-    <div className="form-group full-width">
-      <label>{label}</label>
+    <div className="ui-field">
+      <label className="ui-field-label">{label}</label>
       <div className="gym-logo-field">
         {value ? (
           <button
@@ -66,7 +68,7 @@ const GymLogoField = ({
           >
             <img src={value} alt={`${label} preview`} />
             <span className="gym-logo-eye-badge" aria-hidden="true">
-              <i className="fa-solid fa-eye"></i>
+              <Eye size={18} />
             </span>
           </button>
         ) : (
@@ -84,31 +86,37 @@ const GymLogoField = ({
             hidden
           />
           <div className="gym-logo-buttons">
-            <button
+            <Button
               type="button"
-              className="gym-logo-upload-btn"
+              variant="outline"
+              size="sm"
+              loading={processing}
+              icon={<Upload size={14} />}
               onClick={() => fileInputRef.current?.click()}
               disabled={disabled || processing}
             >
               {processing ? "Processing..." : value ? changeLabel : uploadLabel}
-            </button>
+            </Button>
             {value && (
-              <button
+              <Button
                 type="button"
-                className="gym-logo-remove-btn"
+                variant="ghost"
+                size="sm"
+                icon={<Trash2 size={14} />}
                 onClick={handleRemove}
                 disabled={disabled || processing}
               >
                 Remove
-              </button>
+              </Button>
             )}
           </div>
           <span className="gym-logo-hint">PNG, JPG, WebP, or SVG (max 2 MB)</span>
         </div>
       </div>
       {logoError && (
-        <div className="field-error-message">
-          <i className="fa-solid fa-circle-exclamation"></i> {logoError}
+        <div className="gym-logo-error">
+          <AlertCircle size={13} />
+          <span>{logoError}</span>
         </div>
       )}
 
@@ -118,7 +126,7 @@ const GymLogoField = ({
           onClick={() => setPreviewOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Gym logo preview"
+          aria-label={`${label} preview`}
         >
           <div
             className="gym-logo-lightbox-card"
@@ -130,9 +138,9 @@ const GymLogoField = ({
               onClick={() => setPreviewOpen(false)}
               aria-label="Close preview"
             >
-              ✕
+              <X size={16} />
             </button>
-            <img src={value} alt="Gym logo full preview" />
+            <img src={value} alt={`${label} full preview`} />
           </div>
         </div>
       )}

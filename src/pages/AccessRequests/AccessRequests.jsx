@@ -10,12 +10,24 @@ import {
   Trash2,
   Ban,
   RotateCw,
-  UserPlus
+  UserPlus,
 } from "lucide-react";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ConvertRequestModal from "./ConvertRequestModal";
-import DatePicker from "../../components/ui/DatePicker";
+import {
+  Button,
+  Badge,
+  Input,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import "../Members/Members.css";
 import "./AccessRequests.css";
@@ -26,19 +38,16 @@ const AccessRequests = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Filter & Search states
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [createdDateFilter, setCreatedDateFilter] = useState(null);
 
-  // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const [limit, _setLimit] = useState(10);
+  const [limit, setLimit] = useState(10);
 
-  // Modals
   const [convertModalReq, setConvertModalReq] = useState(null);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -50,18 +59,23 @@ const AccessRequests = () => {
     onConfirm: null,
   });
 
-  // Debounce search
   useEffect(() => {
     const handler = setTimeout(() => setDebouncedSearch(search), 400);
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Fetch on change
   useEffect(() => {
     fetchRequests(currentPage, limit, debouncedSearch, statusFilter, createdDateFilter);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, statusFilter, createdDateFilter]);
 
-  const fetchRequests = async (page = 1, pageLimit = 10, searchQuery = "", status = "all", dateFilter = createdDateFilter) => {
+  const fetchRequests = async (
+    page = 1,
+    pageLimit = 10,
+    searchQuery = "",
+    status = "all",
+    dateFilter = createdDateFilter
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -80,9 +94,7 @@ const AccessRequests = () => {
       const data = response.data?.data || {};
 
       setRequests(data.requests || []);
-      if (data.summary) {
-        setSummary(data.summary);
-      }
+      if (data.summary) setSummary(data.summary);
       if (data.pagination) {
         setTotalPages(data.pagination.totalPages || 1);
         setTotalItems(data.pagination.totalItems ?? data.pagination.total ?? 0);
@@ -142,9 +154,15 @@ const AccessRequests = () => {
     });
   };
 
+  const statusTabs = [
+    { key: "all", label: `All (${summary.total})` },
+    { key: "pending", label: `Pending (${summary.pending})` },
+    { key: "approved", label: `Approved (${summary.approved})` },
+    { key: "rejected", label: `Rejected (${summary.rejected})` },
+  ];
+
   return (
     <div className="members-page access-requests-page">
-      {/* Top Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Pricing Plan Access Requests</h1>
@@ -152,21 +170,16 @@ const AccessRequests = () => {
             Review inbound website inquiries and provision new gym tenant accounts
           </div>
         </div>
-        <div style={{ display: "flex", gap: "10px" }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => fetchRequests(currentPage, limit, debouncedSearch, statusFilter)}
-            title="Refresh list"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
-            <RotateCw size={15} />
-            <span>Refresh</span>
-          </button>
-        </div>
+        <Button
+          variant="secondary"
+          icon={<RotateCw size={15} />}
+          onClick={() => fetchRequests(currentPage, limit, debouncedSearch, statusFilter)}
+          title="Refresh list"
+        >
+          Refresh
+        </Button>
       </div>
 
-      {/* Summary KPI Cards */}
       <div className="ar-kpi-grid">
         <div
           className={`ar-kpi-card ${statusFilter === "all" ? "active" : ""}`}
@@ -213,21 +226,26 @@ const AccessRequests = () => {
         </div>
       </div>
 
-      {/* Main Table Card */}
       <div className="table-card">
-        {/* Toolbar */}
-        <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-            <div className="search-bar">
-              <Search size={16} />
-              <input
+        <div
+          className="toolbar"
+          style={{ justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}
+        >
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", flex: 1 }}>
+            <div style={{ minWidth: 240, flex: "0 1 320px" }}>
+              <Input
                 type="text"
+                size="sm"
+                leftIcon={<Search size={14} />}
                 placeholder="Search by gym name, email, phone, or plan..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
-            <DatePicker
+            <Calendar
               value={createdDateFilter}
               onChange={(val) => {
                 setCreatedDateFilter(val);
@@ -240,52 +258,23 @@ const AccessRequests = () => {
             />
           </div>
 
-          {/* Status Tabs */}
-          <div className="ar-status-tabs">
-            <button
-              type="button"
-              className={`ar-status-tab ${statusFilter === "all" ? "active" : ""}`}
-              onClick={() => {
-                setStatusFilter("all");
-                setCurrentPage(1);
-              }}
-            >
-              All ({summary.total})
-            </button>
-            <button
-              type="button"
-              className={`ar-status-tab ${statusFilter === "pending" ? "active" : ""}`}
-              onClick={() => {
-                setStatusFilter("pending");
-                setCurrentPage(1);
-              }}
-            >
-              Pending ({summary.pending})
-            </button>
-            <button
-              type="button"
-              className={`ar-status-tab ${statusFilter === "approved" ? "active" : ""}`}
-              onClick={() => {
-                setStatusFilter("approved");
-                setCurrentPage(1);
-              }}
-            >
-              Approved ({summary.approved})
-            </button>
-            <button
-              type="button"
-              className={`ar-status-tab ${statusFilter === "rejected" ? "active" : ""}`}
-              onClick={() => {
-                setStatusFilter("rejected");
-                setCurrentPage(1);
-              }}
-            >
-              Rejected ({summary.rejected})
-            </button>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {statusTabs.map((tab) => (
+              <Button
+                key={tab.key}
+                size="sm"
+                variant={statusFilter === tab.key ? "primary" : "ghost"}
+                onClick={() => {
+                  setStatusFilter(tab.key);
+                  setCurrentPage(1);
+                }}
+              >
+                {tab.label}
+              </Button>
+            ))}
           </div>
         </div>
 
-        {/* Content State */}
         {loading ? (
           <div className="gyms-message">Loading access requests...</div>
         ) : error ? (
@@ -297,31 +286,30 @@ const AccessRequests = () => {
             message="No access requests match your current filters."
           />
         ) : (
-          <div className="table-wrapper">
-            <table className="table-access-requests">
-              <thead>
-                <tr>
-                  <th style={{ width: "50px" }}>S.No</th>
-                  <th>Gym Business</th>
-                  <th>Contact Person</th>
-                  <th>Selected Plan</th>
-                  <th>Status</th>
-                  <th>Requested Date</th>
-                  <th style={{ textAlign: "right", minWidth: "160px" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <>
+            <Table className="table-access-requests" cardClassName="ui-table-embedded">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>S.No</TableHeaderCell>
+                  <TableHeaderCell>Gym Business</TableHeaderCell>
+                  <TableHeaderCell>Contact Person</TableHeaderCell>
+                  <TableHeaderCell>Selected Plan</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell>Requested Date</TableHeaderCell>
+                  <TableHeaderCell align="right">Actions</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {requests.map((item, index) => {
                   const isPending = item.status === "pending";
                   const isApproved = item.status === "approved";
                   const isRejected = item.status === "rejected";
 
                   return (
-                    <tr key={item.id}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
+                    <TableRow key={item.id}>
+                      <TableCell>{(currentPage - 1) * limit + index + 1}</TableCell>
 
-                      {/* Gym Details */}
-                      <td>
+                      <TableCell>
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                           <div className="ar-table-icon">
                             <Building2 size={18} />
@@ -334,7 +322,7 @@ const AccessRequests = () => {
                               <div
                                 style={{
                                   fontSize: "11px",
-                                  color: "#64748b",
+                                  color: "var(--text-muted)",
                                   maxWidth: "220px",
                                   whiteSpace: "nowrap",
                                   overflow: "hidden",
@@ -342,66 +330,67 @@ const AccessRequests = () => {
                                 }}
                                 title={item.notes}
                               >
-                                📝 {item.notes}
+                                {item.notes}
                               </div>
                             )}
                           </div>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      {/* Contact Details */}
-                      <td>
+                      <TableCell>
                         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                          <span style={{ fontWeight: 600, color: "#0f172a" }}>
+                          <span style={{ fontWeight: 600, color: "var(--text-primary)" }}>
                             {item.full_name || "Gym Owner"}
                           </span>
-                          <span style={{ fontSize: "12px", color: "#475569" }}>{item.email}</span>
-                          <span style={{ fontSize: "11px", color: "#64748b" }}>{item.phone}</span>
+                          <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                            {item.email}
+                          </span>
+                          <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                            {item.phone}
+                          </span>
                         </div>
-                      </td>
+                      </TableCell>
 
-                      {/* Selected Plan */}
-                      <td>
+                      <TableCell>
                         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                            <span className="ar-plan-pill">{item.plan_name}</span>
-                            <span className="ar-cycle-pill">
-                              {item.billing_cycle || "Yearly"}
-                            </span>
+                            <Badge variant="info">{item.plan_name}</Badge>
+                            <Badge variant="neutral">{item.billing_cycle || "Yearly"}</Badge>
                           </div>
                           {item.price && (
-                            <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>
+                            <span
+                              style={{
+                                fontSize: "12px",
+                                fontWeight: 700,
+                                color: "var(--text-primary)",
+                              }}
+                            >
                               ₹{item.price}/month
                             </span>
                           )}
                         </div>
-                      </td>
+                      </TableCell>
 
-                      {/* Status */}
-                      <td>
+                      <TableCell>
                         {isPending && (
-                          <span className="badge" style={{ background: "#fef3c7", color: "#92400e" }}>
-                            <Clock size={12} style={{ marginRight: "4px" }} />
-                            Pending Review
-                          </span>
+                          <Badge variant="warning">
+                            <Clock size={12} /> Pending Review
+                          </Badge>
                         )}
                         {isApproved && (
-                          <span className="badge b-active" title="Account created">
-                            <CheckCircle2 size={12} style={{ marginRight: "4px" }} />
-                            Approved
-                          </span>
+                          <Badge variant="success" title="Account created">
+                            <CheckCircle2 size={12} /> Approved
+                          </Badge>
                         )}
                         {isRejected && (
-                          <span className="badge b-inactive">
-                            <XCircle size={12} style={{ marginRight: "4px" }} />
-                            Rejected
-                          </span>
+                          <Badge variant="danger">
+                            <XCircle size={12} /> Rejected
+                          </Badge>
                         )}
-                      </td>
+                      </TableCell>
 
-                      {/* Created At */}
-                      <td>
-                        <div style={{ fontSize: "12px", color: "#475569" }}>
+                      <TableCell>
+                        <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
                           {item.created_at
                             ? new Date(item.created_at).toLocaleDateString("en-IN", {
                                 day: "numeric",
@@ -410,7 +399,7 @@ const AccessRequests = () => {
                               })
                             : "—"}
                         </div>
-                        <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                        <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
                           {item.created_at
                             ? new Date(item.created_at).toLocaleTimeString("en-IN", {
                                 hour: "2-digit",
@@ -418,111 +407,68 @@ const AccessRequests = () => {
                               })
                             : ""}
                         </div>
-                      </td>
+                      </TableCell>
 
-                      {/* Actions */}
-                      <td style={{ textAlign: "right" }}>
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                      <TableCell align="right">
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                           {isPending && (
                             <>
-                              <button
-                                type="button"
-                                className="ar-btn-action-primary"
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                icon={<UserPlus size={14} />}
                                 onClick={() => setConvertModalReq(item)}
                                 title="Create Gym and User account"
                               >
-                                <UserPlus size={14} />
-                                <span>Create Account</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="ar-btn-action-danger"
+                                Create Account
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                icon={<Ban size={14} style={{ color: "var(--accent-red)" }} />}
                                 onClick={() => handleReject(item)}
                                 title="Reject this inquiry"
-                              >
-                                <Ban size={14} />
-                              </button>
+                                aria-label="Reject inquiry"
+                              />
                             </>
                           )}
 
-                          {isApproved && (
-                            <span
-                              style={{
-                                fontSize: "12px",
-                                color: "#166534",
-                                fontWeight: 600,
-                                background: "#dcfce7",
-                                padding: "4px 8px",
-                                borderRadius: "6px",
-                              }}
-                            >
-                              Account Active
-                            </span>
-                          )}
+                          {isApproved && <Badge variant="success">Account Active</Badge>}
 
-                          <button
-                            type="button"
-                            className="ar-btn-action-icon"
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            icon={<Trash2 size={14} style={{ color: "var(--accent-red)" }} />}
                             onClick={() => handleDelete(item)}
                             title="Delete record"
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                            aria-label="Delete request"
+                          />
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </TableBody>
+            </Table>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "16px 20px",
-              borderTop: "1px solid #e2e8f0",
-              fontSize: "13px",
-              color: "#64748b",
-            }}
-          >
-            <div>
-              Showing {(currentPage - 1) * limit + 1} to{" "}
-              {Math.min(currentPage * limit, totalItems)} of {totalItems} entries
-            </div>
-            <div style={{ display: "flex", gap: "6px" }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                style={{ padding: "6px 12px", fontSize: "12px" }}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                style={{ padding: "6px 12px", fontSize: "12px" }}
-              >
-                Next
-              </button>
-            </div>
-          </div>
+            <TablePagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              limit={limit}
+              onPageChange={(p) => setCurrentPage(p)}
+              onLimitChange={(n) => {
+                setLimit(n);
+                setCurrentPage(1);
+              }}
+            />
+          </>
         )}
       </div>
 
-      {/* Provisioning Convert Modal */}
       {convertModalReq && (
         <ConvertRequestModal
-          isOpen={!!convertModalReq}
+          isOpen={Boolean(convertModalReq)}
           request={convertModalReq}
           onClose={() => setConvertModalReq(null)}
           onSuccess={() => {
@@ -531,7 +477,6 @@ const AccessRequests = () => {
         />
       )}
 
-      {/* Confirmation Modal */}
       <ConfirmationPopup
         isOpen={confirmModal.isOpen}
         title={confirmModal.title}

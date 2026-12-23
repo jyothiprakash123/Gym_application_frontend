@@ -3,6 +3,21 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { LogOut, FileText, ExternalLink } from "lucide-react";
 import api from "../../api/axios";
+import {
+  Button,
+  Badge,
+  Card,
+  FieldRow,
+  Input,
+  TextArea,
+  Skeleton,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+} from "../../components/ui";
 import "./MemberPortal.css";
 
 const formatDate = (val) => {
@@ -11,12 +26,26 @@ const formatDate = (val) => {
   return isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-IN");
 };
 
-const formatINR = (val) => `₹${Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const formatINR = (val) =>
+  `₹${Number(val || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const getStatusVariant = (status) => {
+  const s = String(status || "").toLowerCase();
+  if (s === "active" || s === "completed" || s === "present") return "success";
+  if (s === "on_hold" || s === "pending") return "warning";
+  if (s === "expired" || s === "inactive" || s === "absent" || s === "cancelled") {
+    return "danger";
+  }
+  return "neutral";
+};
 
 const MemberPortal = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("subscriptions"); // 'subscriptions' | 'attendance' | 'profile'
+  const [tab, setTab] = useState("subscriptions");
   const [data, setData] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -90,14 +119,32 @@ const MemberPortal = () => {
   };
 
   if (loading) {
-    return <div style={{ padding: "40px", textAlign: "center" }}>Loading Member Portal...</div>;
+    return (
+      <div className="mp-container" style={{ paddingTop: 40, display: "flex", flexDirection: "column", gap: 16 }}>
+        <Skeleton style={{ height: 110, width: "100%" }} />
+        <Skeleton style={{ height: 220, width: "100%" }} />
+      </div>
+    );
   }
 
   if (!data) return null;
 
-  const { profile, activeMembership, memberships = [], payments = [], attendance = [], documents = [] } = data;
+  const {
+    profile,
+    activeMembership,
+    memberships = [],
+    payments = [],
+    attendance = [],
+    documents = [],
+  } = data;
+
   const daysRemaining = activeMembership?.end_date
-    ? Math.max(0, Math.ceil((new Date(activeMembership.end_date) - new Date()) / (1000 * 60 * 60 * 24)))
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(activeMembership.end_date) - new Date()) / (1000 * 60 * 60 * 24)
+        )
+      )
     : null;
 
   return (
@@ -119,10 +166,9 @@ const MemberPortal = () => {
             </div>
           </div>
         </div>
-        <button type="button" className="mp-logout-btn" onClick={handleLogout}>
-          <LogOut size={15} />
-          <span>Sign Out</span>
-        </button>
+        <Button variant="secondary" size="sm" icon={<LogOut size={15} />} onClick={handleLogout}>
+          Sign Out
+        </Button>
       </header>
 
       <main className="mp-container">
@@ -148,210 +194,253 @@ const MemberPortal = () => {
           )}
         </section>
 
-        <div className="mp-tabs">
-          <button
-            type="button"
-            className={`mp-tab-btn ${tab === "subscriptions" ? "active" : ""}`}
+        <div className="mp-tabs" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Button
+            size="sm"
+            variant={tab === "subscriptions" ? "primary" : "secondary"}
             onClick={() => setTab("subscriptions")}
           >
             Subscriptions &amp; Payments
-          </button>
-          <button
-            type="button"
-            className={`mp-tab-btn ${tab === "attendance" ? "active" : ""}`}
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === "attendance" ? "primary" : "secondary"}
             onClick={() => setTab("attendance")}
           >
             Attendance History
-          </button>
-          <button
-            type="button"
-            className={`mp-tab-btn ${tab === "profile" ? "active" : ""}`}
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === "profile" ? "primary" : "secondary"}
             onClick={() => setTab("profile")}
           >
             Profile &amp; Documents
-          </button>
+          </Button>
         </div>
 
         {tab === "subscriptions" && (
           <>
-            <div className="mp-card">
+            <Card className="mp-card">
               <h3>Subscription History</h3>
-              <div className="table-wrapper">
-                <table className="mp-table">
-                  <thead>
-                    <tr>
-                      <th>Plan</th>
-                      <th>Start Date</th>
-                      <th>End Date</th>
-                      <th>Price</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {memberships.length === 0 ? (
-                      <tr><td colSpan={5}>No subscription records found.</td></tr>
-                    ) : (
-                      memberships.map((m) => (
-                        <tr key={m.id}>
-                          <td>{m.plan_name || "Plan"}</td>
-                          <td>{formatDate(m.start_date)}</td>
-                          <td>{formatDate(m.end_date)}</td>
-                          <td>{formatINR(m.plan_price)}</td>
-                          <td>{m.status}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              <Table className="mp-table" cardClassName="ui-table-embedded">
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Plan</TableHeaderCell>
+                    <TableHeaderCell>Start Date</TableHeaderCell>
+                    <TableHeaderCell>End Date</TableHeaderCell>
+                    <TableHeaderCell>Price</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {memberships.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="ui-table-state-cell">
+                        No subscription records found.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    memberships.map((m) => (
+                      <TableRow key={m.id}>
+                        <TableCell>{m.plan_name || "Plan"}</TableCell>
+                        <TableCell>{formatDate(m.start_date)}</TableCell>
+                        <TableCell>{formatDate(m.end_date)}</TableCell>
+                        <TableCell>{formatINR(m.plan_price)}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(m.status)}>{m.status}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
 
-            <div className="mp-card">
+            <Card className="mp-card">
               <h3>Payment &amp; Invoice History</h3>
-              <div className="table-wrapper">
-                <table className="mp-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Invoice #</th>
-                      <th>Plan / Notes</th>
-                      <th>Mode</th>
-                      <th>Tax</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {payments.length === 0 ? (
-                      <tr><td colSpan={7}>No payment records found.</td></tr>
-                    ) : (
-                      payments.map((p) => (
-                        <tr key={p.id}>
-                          <td>{formatDate(p.payment_date)}</td>
-                          <td>{p.invoice_number || "—"}</td>
-                          <td>{p.invoice_plan_name || p.notes || "Payment"}</td>
-                          <td>{p.payment_mode}</td>
-                          <td>{Number(p.total_tax) > 0 ? `${formatINR(p.total_tax)} (${p.gst_rate}%)` : "—"}</td>
-                          <td><strong>{formatINR(p.amount)}</strong></td>
-                          <td>{p.status}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              <Table className="mp-table" cardClassName="ui-table-embedded">
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Date</TableHeaderCell>
+                    <TableHeaderCell>Invoice #</TableHeaderCell>
+                    <TableHeaderCell>Plan / Notes</TableHeaderCell>
+                    <TableHeaderCell>Mode</TableHeaderCell>
+                    <TableHeaderCell>Tax</TableHeaderCell>
+                    <TableHeaderCell>Amount</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {payments.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="ui-table-state-cell">
+                        No payment records found.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    payments.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell>{formatDate(p.payment_date)}</TableCell>
+                        <TableCell>{p.invoice_number || "—"}</TableCell>
+                        <TableCell>
+                          {p.invoice_plan_name || p.notes || "Payment"}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="info">{p.payment_mode}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {Number(p.total_tax) > 0
+                            ? `${formatINR(p.total_tax)} (${p.gst_rate}%)`
+                            : "—"}
+                        </TableCell>
+                        <TableCell>
+                          <strong>{formatINR(p.amount)}</strong>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(p.status)}>{p.status}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
           </>
         )}
 
         {tab === "attendance" && (
-          <div className="mp-card">
+          <Card className="mp-card">
             <h3>Attendance History</h3>
-            <div className="table-wrapper">
-              <table className="mp-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Branch</th>
-                    <th>Check-In</th>
-                    <th>Check-Out</th>
-                    <th>Method</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attendance.length === 0 ? (
-                    <tr><td colSpan={6}>No attendance records found.</td></tr>
-                  ) : (
-                    attendance.map((a) => (
-                      <tr key={a.id}>
-                        <td>{formatDate(a.attendance_date)}</td>
-                        <td>{a.branch_name || "—"}</td>
-                        <td>{a.check_in_time ? new Date(a.check_in_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
-                        <td>{a.check_out_time ? new Date(a.check_out_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</td>
-                        <td>{a.method || "—"}</td>
-                        <td>
-                          {a.status === 1 || String(a.status).toLowerCase() === "present"
-                            ? "Present"
-                            : a.status === 0 || String(a.status).toLowerCase() === "absent"
-                            ? "Absent"
-                            : a.status ?? "—"}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+            <Table className="mp-table" cardClassName="ui-table-embedded">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Date</TableHeaderCell>
+                  <TableHeaderCell>Branch</TableHeaderCell>
+                  <TableHeaderCell>Check-In</TableHeaderCell>
+                  <TableHeaderCell>Check-Out</TableHeaderCell>
+                  <TableHeaderCell>Method</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {attendance.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="ui-table-state-cell">
+                      No attendance records found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  attendance.map((a) => {
+                    const statusText =
+                      a.status === 1 || String(a.status).toLowerCase() === "present"
+                        ? "Present"
+                        : a.status === 0 || String(a.status).toLowerCase() === "absent"
+                          ? "Absent"
+                          : a.status ?? "—";
+                    return (
+                      <TableRow key={a.id}>
+                        <TableCell>{formatDate(a.attendance_date)}</TableCell>
+                        <TableCell>{a.branch_name || "—"}</TableCell>
+                        <TableCell>
+                          {a.check_in_time
+                            ? new Date(a.check_in_time).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "—"}
+                        </TableCell>
+                        <TableCell>
+                          {a.check_out_time
+                            ? new Date(a.check_out_time).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })
+                            : "—"}
+                        </TableCell>
+                        <TableCell>{a.method || "—"}</TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusVariant(statusText)}>
+                            {statusText}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </Card>
         )}
 
         {tab === "profile" && (
           <>
-            <div className="mp-card">
+            <Card className="mp-card">
               <h3>My Profile</h3>
-              <form onSubmit={handleSaveProfile}>
-                <div className="mp-profile-grid">
-                  <div className="mp-field">
-                    <label>Full Name</label>
-                    <input type="text" value={profile.full_name || ""} disabled />
-                  </div>
-                  <div className="mp-field">
-                    <label>Email</label>
-                    <input type="text" value={profile.email || ""} disabled />
-                  </div>
-                  <div className="mp-field">
-                    <label>Mobile Phone</label>
-                    <input type="text" value={profile.phone || ""} disabled />
-                  </div>
-                  <div className="mp-field">
-                    <label>Address</label>
-                    <input
-                      type="text"
-                      value={profileForm.address}
-                      onChange={(e) => setProfileForm((p) => ({ ...p, address: e.target.value }))}
-                    />
-                  </div>
-                  <div className="mp-field">
-                    <label>Emergency Contact Name</label>
-                    <input
-                      type="text"
-                      value={profileForm.emergency_contact_name}
-                      onChange={(e) => setProfileForm((p) => ({ ...p, emergency_contact_name: e.target.value }))}
-                    />
-                  </div>
-                  <div className="mp-field">
-                    <label>Emergency Contact Phone</label>
-                    <input
-                      type="tel"
-                      value={profileForm.emergency_contact_phone}
-                      onChange={(e) =>
-                        setProfileForm((p) => ({
-                          ...p,
-                          emergency_contact_phone: e.target.value.replace(/\D/g, "").slice(0, 10),
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-                <div className="mp-field">
-                  <label>Health / Medical Notes</label>
-                  <textarea
-                    rows={3}
-                    value={profileForm.health_notes}
-                    onChange={(e) => setProfileForm((p) => ({ ...p, health_notes: e.target.value }))}
+              <form
+                onSubmit={handleSaveProfile}
+                style={{ display: "flex", flexDirection: "column", gap: 14 }}
+              >
+                <FieldRow cols={2}>
+                  <Input label="Full Name" value={profile.full_name || ""} disabled />
+                  <Input label="Email" value={profile.email || ""} disabled />
+                </FieldRow>
+                <FieldRow cols={2}>
+                  <Input label="Mobile Phone" value={profile.phone || ""} disabled />
+                  <Input
+                    label="Address"
+                    value={profileForm.address}
+                    onChange={(e) =>
+                      setProfileForm((p) => ({ ...p, address: e.target.value }))
+                    }
                   />
+                </FieldRow>
+                <FieldRow cols={2}>
+                  <Input
+                    label="Emergency Contact Name"
+                    value={profileForm.emergency_contact_name}
+                    onChange={(e) =>
+                      setProfileForm((p) => ({
+                        ...p,
+                        emergency_contact_name: e.target.value,
+                      }))
+                    }
+                  />
+                  <Input
+                    label="Emergency Contact Phone"
+                    type="tel"
+                    value={profileForm.emergency_contact_phone}
+                    onChange={(e) =>
+                      setProfileForm((p) => ({
+                        ...p,
+                        emergency_contact_phone: e.target.value
+                          .replace(/\D/g, "")
+                          .slice(0, 10),
+                      }))
+                    }
+                  />
+                </FieldRow>
+                <TextArea
+                  label="Health / Medical Notes"
+                  rows={3}
+                  value={profileForm.health_notes}
+                  onChange={(e) =>
+                    setProfileForm((p) => ({ ...p, health_notes: e.target.value }))
+                  }
+                />
+                <div>
+                  <Button type="submit" variant="primary" loading={savingProfile}>
+                    {savingProfile ? "Saving..." : "Save Profile"}
+                  </Button>
                 </div>
-                <button type="submit" className="mp-btn-primary" style={{ maxWidth: "220px" }} disabled={savingProfile}>
-                  {savingProfile ? "Saving..." : "Save Profile"}
-                </button>
               </form>
-            </div>
+            </Card>
 
-            <div className="mp-card">
+            <Card className="mp-card">
               <h3>Membership Documents</h3>
               {documents.length === 0 ? (
-                <p style={{ color: "#64748b", fontSize: "13.5px" }}>No membership documents uploaded yet.</p>
+                <p style={{ color: "var(--text-secondary)", fontSize: "13.5px", margin: 0 }}>
+                  No membership documents uploaded yet.
+                </p>
               ) : (
                 documents.map((doc) => (
                   <div key={doc.id} className="mp-doc-item">
@@ -359,24 +448,23 @@ const MemberPortal = () => {
                       <FileText size={18} />
                       <div>
                         <div style={{ fontWeight: 600 }}>{doc.doc_type || "Document"}</div>
-                        <div style={{ fontSize: "12px", color: "#64748b" }}>
+                        <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
                           Uploaded {formatDate(doc.uploaded_at)}
                         </div>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="mp-tab-btn"
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      icon={<ExternalLink size={14} />}
                       onClick={() => handleOpenDocument(doc.id)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                     >
-                      <span>View</span>
-                      <ExternalLink size={14} />
-                    </button>
+                      View
+                    </Button>
                   </div>
                 ))
               )}
-            </div>
+            </Card>
           </>
         )}
       </main>

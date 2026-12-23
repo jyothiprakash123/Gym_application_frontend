@@ -140,7 +140,7 @@
 .form-group select:focus,
 .form-group textarea:focus {
   border-color: #1b96ff;
-  box-shadow: 0 0 3px #0176d3;
+  box-shadow: 0 0 3px #9a6f0a;
 }
 
 .checkbox-group label {
@@ -217,8 +217,8 @@
 }
 
 .submit-button {
-  background: #0176d3; /* Salesforce blue */
-  border: 1px solid #0176d3;
+  background: #9a6f0a; /* Salesforce blue */
+  border: 1px solid #9a6f0a;
   color: white;
 }
 
@@ -293,8 +293,8 @@
 [data-theme="dark"] .form-group textarea:focus {
   background-color: #22272b !important;
   color: #ffffff !important;
-  border-color: var(--accent-blue, #579dff) !important;
-  box-shadow: 0 0 0 2px rgba(87, 157, 255, 0.25) !important;
+  border-color: var(--accent-blue, #d4af37) !important;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25) !important;
 }
 
 [data-theme="dark"] .form-group input:disabled,
@@ -468,8 +468,8 @@
 }
 
 .gym-logo-upload-btn:hover:not(:disabled) {
-  border-color: var(--accent-blue, #2563eb);
-  color: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #9a6f0a);
 }
 
 .gym-logo-remove-btn {

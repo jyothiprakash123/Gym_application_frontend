@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { Mail, Phone, Lock } from "lucide-react";
 import api from "../../api/axios";
+import { Button, Input } from "../../components/ui";
 import "./MemberPortal.css";
 
 const MemberPortalLogin = () => {
   const navigate = useNavigate();
-  const [mode, setMode] = useState("login"); // 'login' | 'activate'
+  const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
 
   const [loginForm, setLoginForm] = useState({ identifier: "", password: "" });
@@ -46,7 +48,10 @@ const MemberPortalLogin = () => {
 
   const handleActivate = async (e) => {
     e.preventDefault();
-    if (!activateForm.email.trim() || activateForm.phone.replace(/\D/g, "").length < 10) {
+    if (
+      !activateForm.email.trim() ||
+      activateForm.phone.replace(/\D/g, "").length < 10
+    ) {
       toast.error("Enter your registered email and 10-digit mobile number.");
       return;
     }
@@ -83,81 +88,95 @@ const MemberPortalLogin = () => {
             : "First time here? Verify your registered email and mobile number to set a password."}
         </p>
 
-        <div className="mp-auth-tabs">
-          <button
-            type="button"
-            className={`mp-auth-tab ${mode === "login" ? "active" : ""}`}
+        <div className="mp-auth-tabs" style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+          <Button
+            variant={mode === "login" ? "primary" : "secondary"}
+            size="sm"
+            fullWidth
             onClick={() => setMode("login")}
           >
             Sign In
-          </button>
-          <button
-            type="button"
-            className={`mp-auth-tab ${mode === "activate" ? "active" : ""}`}
+          </Button>
+          <Button
+            variant={mode === "activate" ? "primary" : "secondary"}
+            size="sm"
+            fullWidth
             onClick={() => setMode("activate")}
           >
             Activate Account
-          </button>
+          </Button>
         </div>
 
         {mode === "login" ? (
-          <form onSubmit={handleLogin}>
-            <div className="mp-field">
-              <label>Email or Mobile Number</label>
-              <input
-                type="text"
-                placeholder="member@email.com or 9876543210"
-                value={loginForm.identifier}
-                onChange={(e) => setLoginForm((p) => ({ ...p, identifier: e.target.value }))}
-              />
-            </div>
-            <div className="mp-field">
-              <label>Password</label>
-              <input
-                type="password"
-                placeholder="Enter your password"
-                value={loginForm.password}
-                onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
-              />
-            </div>
-            <button type="submit" className="mp-btn-primary" disabled={loading}>
+          <form
+            onSubmit={handleLogin}
+            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          >
+            <Input
+              label="Email or Mobile Number"
+              type="text"
+              leftIcon={<Mail size={15} />}
+              placeholder="member@email.com or 9876543210"
+              value={loginForm.identifier}
+              onChange={(e) =>
+                setLoginForm((p) => ({ ...p, identifier: e.target.value }))
+              }
+            />
+            <Input
+              label="Password"
+              type="password"
+              leftIcon={<Lock size={15} />}
+              placeholder="Enter your password"
+              value={loginForm.password}
+              onChange={(e) =>
+                setLoginForm((p) => ({ ...p, password: e.target.value }))
+              }
+            />
+            <Button type="submit" variant="primary" size="lg" fullWidth loading={loading}>
               {loading ? "Signing in..." : "Sign In"}
-            </button>
+            </Button>
           </form>
         ) : (
-          <form onSubmit={handleActivate}>
-            <div className="mp-field">
-              <label>Registered Email</label>
-              <input
-                type="email"
-                placeholder="member@email.com"
-                value={activateForm.email}
-                onChange={(e) => setActivateForm((p) => ({ ...p, email: e.target.value }))}
-              />
-            </div>
-            <div className="mp-field">
-              <label>Registered 10-Digit Mobile</label>
-              <input
-                type="tel"
-                placeholder="9876543210"
-                value={activateForm.phone}
-                onChange={(e) =>
-                  setActivateForm((p) => ({ ...p, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }))
-                }
-              />
-            </div>
-            <div className="mp-field">
-              <label>Create Portal Password</label>
-              <input
-                type="password"
-                placeholder="Min 6 characters"
-                value={activateForm.password}
-                onChange={(e) => setActivateForm((p) => ({ ...p, password: e.target.value }))}
-              />
-            </div>
-            <button type="submit" className="mp-btn-primary" disabled={loading}>
+          <form
+            onSubmit={handleActivate}
+            style={{ display: "flex", flexDirection: "column", gap: 14 }}
+          >
+            <Input
+              label="Registered Email"
+              type="email"
+              leftIcon={<Mail size={15} />}
+              placeholder="member@email.com"
+              value={activateForm.email}
+              onChange={(e) =>
+                setActivateForm((p) => ({ ...p, email: e.target.value }))
+              }
+            />
+            <Input
+              label="Registered 10-Digit Mobile"
+              type="tel"
+              leftIcon={<Phone size={15} />}
+              placeholder="9876543210"
+              value={activateForm.phone}
+              onChange={(e) =>
+                setActivateForm((p) => ({
+                  ...p,
+                  phone: e.target.value.replace(/\D/g, "").slice(0, 10),
+                }))
+              }
+            />
+            <Input
+              label="Create Portal Password"
+              type="password"
+              leftIcon={<Lock size={15} />}
+              placeholder="Min 6 characters"
+              value={activateForm.password}
+              onChange={(e) =>
+                setActivateForm((p) => ({ ...p, password: e.target.value }))
+              }
+            />
+            <Button type="submit" variant="primary" size="lg" fullWidth loading={loading}>
               {loading ? "Activating..." : "Activate & Sign In"}
-            </button>
+            </Button>
           </form>
         )}
 

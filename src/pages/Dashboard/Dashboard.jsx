@@ -343,8 +343,8 @@ const Dashboard = () => {
       minHeight: '34px',
       height: '34px',
       borderRadius: '6px',
-      borderColor: state.isFocused ? 'var(--accent-blue, #2563eb)' : 'var(--border-subtle, #e2e8f0)',
-      boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue, #2563eb)' : 'none',
+      borderColor: state.isFocused ? 'var(--accent-blue, #9a6f0a)' : 'var(--border-subtle, #e2e8f0)',
+      boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue, #9a6f0a)' : 'none',
       backgroundColor: 'var(--bg-surface, #ffffff)',
       fontSize: '13px',
       fontWeight: 500,
@@ -356,7 +356,7 @@ const Dashboard = () => {
         borderColor: state.isDisabled
           ? 'var(--border-subtle, #e2e8f0)'
           : state.isFocused
-            ? 'var(--accent-blue, #2563eb)'
+            ? 'var(--accent-blue, #9a6f0a)'
             : 'var(--border-subtle, #e2e8f0)',
       },
     }),
@@ -399,7 +399,7 @@ const Dashboard = () => {
     option: (base, state) => ({
       ...base,
       backgroundColor: state.isSelected
-        ? 'var(--accent-blue, #2563eb)'
+        ? 'var(--accent-blue, #9a6f0a)'
         : state.isFocused
           ? 'var(--bg-subtle, #f1f5f9)'
           : 'transparent',
@@ -407,7 +407,7 @@ const Dashboard = () => {
       cursor: 'pointer',
       padding: '6px 12px',
       '&:active': {
-        backgroundColor: 'var(--accent-blue, #2563eb)',
+        backgroundColor: 'var(--accent-blue, #9a6f0a)',
         color: '#ffffff',
       },
     }),
@@ -580,9 +580,9 @@ const Dashboard = () => {
                       <span style={{ fontSize: "12.5px", fontWeight: "500", color: "var(--text-secondary)" }}>
                         {dateFilter ? "Period Revenue" : "Monthly Revenue"}
                       </span>
-                      <TrendingUp size={16} color="var(--accent-blue, #2563eb)" />
+                      <TrendingUp size={16} color="var(--accent-blue, #9a6f0a)" />
                     </div>
-                    <div style={{ fontSize: "20px", fontWeight: "700", color: "var(--accent-blue, #2563eb)" }}>
+                    <div style={{ fontSize: "20px", fontWeight: "700", color: "var(--accent-blue, #9a6f0a)" }}>
                       {financeLoading ? <Skeleton style={{ height: "24px", width: "120px" }} /> : formatFullRs(financeSummary?.revenue || 0)}
                     </div>
                     <div style={{ fontSize: "11.5px", color: "var(--text-secondary)", marginTop: "4px" }}>
@@ -710,7 +710,7 @@ const Dashboard = () => {
                     }}>
                       <div style={{
                         width: `${Math.min(100, (financeSummary.revenue / Math.max(financeSummary.revenue + financeSummary.expenses, 1)) * 100)}%`,
-                        background: "var(--accent-blue, #2563eb)",
+                        background: "var(--accent-blue, #9a6f0a)",
                         transition: "width 0.3s ease",
                       }} />
                       <div style={{
@@ -758,13 +758,20 @@ const Dashboard = () => {
                         }
                         margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                        <defs>
+                          <linearGradient id="royalGoldBarFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#f3da7b" stopOpacity={1} />
+                            <stop offset="52%" stopColor="#d4af37" stopOpacity={0.98} />
+                            <stop offset="100%" stopColor="#9a6f0a" stopOpacity={0.88} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--border-subtle)" strokeOpacity={0.75} />
                         <XAxis
                           dataKey={dateFilter || chartMonths === 12 ? "axisLabel" : "name"}
                           axisLine={false}
                           tickLine={false}
                           minTickGap={8}
-                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12 }}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12, fontWeight: 500 }}
                           dy={8}
                         />
                         <YAxis
@@ -776,9 +783,18 @@ const Dashboard = () => {
                         />
                         <RechartsTooltip
                           content={<ChartTooltip type="revenue" />}
-                          cursor={{ fill: 'var(--bg-subtle)', fillOpacity: 0.7 }}
+                          cursor={{ fill: 'rgba(212, 175, 55, 0.08)', radius: 6 }}
                         />
-                        <Bar dataKey="revenue" fill="var(--accent-blue)" radius={[6, 6, 0, 0]} />
+                        <Bar
+                          dataKey="revenue"
+                          fill="url(#royalGoldBarFill)"
+                          radius={[8, 8, 2, 2]}
+                          activeBar={{
+                            fill: '#ebd06b',
+                            stroke: '#f5e6a3',
+                            strokeWidth: 1,
+                          }}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   )}
@@ -814,17 +830,23 @@ const Dashboard = () => {
                       >
                         <defs>
                           <linearGradient id="memberGrowthFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="var(--accent-green)" stopOpacity={0.32} />
-                            <stop offset="95%" stopColor="var(--accent-green)" stopOpacity={0.02} />
+                            <stop offset="0%" stopColor="#4bce97" stopOpacity={0.38} />
+                            <stop offset="55%" stopColor="#22a06b" stopOpacity={0.14} />
+                            <stop offset="100%" stopColor="#d4af37" stopOpacity={0.01} />
+                          </linearGradient>
+                          <linearGradient id="memberGrowthStroke" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stopColor="#22a06b" />
+                            <stop offset="60%" stopColor="#4bce97" />
+                            <stop offset="100%" stopColor="#d4af37" />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                        <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--border-subtle)" strokeOpacity={0.75} />
                         <XAxis
                           dataKey={dateFilter || chartMonths === 12 ? "axisLabel" : "name"}
                           axisLine={false}
                           tickLine={false}
                           minTickGap={8}
-                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12 }}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12, fontWeight: 500 }}
                           dy={8}
                         />
                         <YAxis
@@ -836,16 +858,16 @@ const Dashboard = () => {
                         />
                         <RechartsTooltip
                           content={<ChartTooltip type="members" />}
-                          cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
+                          cursor={{ stroke: 'rgba(212, 175, 55, 0.4)', strokeWidth: 1, strokeDasharray: '4 4' }}
                         />
                         <Area
                           type="monotone"
                           dataKey="members"
-                          stroke="var(--accent-green)"
-                          strokeWidth={2.5}
+                          stroke="url(#memberGrowthStroke)"
+                          strokeWidth={2.75}
                           fill="url(#memberGrowthFill)"
-                          dot={{ r: 3.5, fill: 'var(--accent-green)', strokeWidth: 0 }}
-                          activeDot={{ r: 5.5, fill: 'var(--accent-green)', stroke: 'var(--bg-surface)', strokeWidth: 2 }}
+                          dot={{ r: 3.5, fill: '#4bce97', stroke: 'var(--bg-surface)', strokeWidth: 1.5 }}
+                          activeDot={{ r: 6.5, fill: '#ebd06b', stroke: '#12110e', strokeWidth: 2 }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>

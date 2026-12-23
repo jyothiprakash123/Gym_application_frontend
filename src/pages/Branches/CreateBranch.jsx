@@ -1,11 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import SearchableSelect from "../../components/ui/SearchableSelect";
-import "../Gyms/CreateGym.css"; // Reuse the side panel styles
+import { AppContext } from "../../context/AppContext";
+import { validateEmail } from "../../utils/validation";
+import {
+  FormPage,
+  FormSection,
+  Field,
+  FieldRow,
+  Input,
+  Select,
+  TextArea,
+  SearchableSelect,
+} from "../../components/ui";
 
 const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
-  useEscapeKey(onClose, isOpen);
+  const { selectedGym } = useContext(AppContext);
   const [formData, setFormData] = useState({
     gymId: "",
     name: "",
@@ -26,97 +35,86 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch gyms & countries for dropdowns
   useEffect(() => {
-    if (isOpen) {
-      const fetchInitialData = async () => {
-        try {
-          const [gymsRes, countriesRes] = await Promise.all([
-            api.get("/gyms", { params: { limit: 1000 } }),
-            api.get("/locations/countries"),
-          ]);
-          setGyms(gymsRes.data.data.gyms || []);
-          setCountries(countriesRes.data.data?.countries || []);
-        } catch (err) {
-          console.error("Failed to fetch initial branch form data", err);
-        }
-      };
-      fetchInitialData();
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    const fetchInitialData = async () => {
+      try {
+        const [gymsRes, countriesRes] = await Promise.all([
+          api.get("/gyms", { params: { limit: 1000 } }),
+          api.get("/locations/countries"),
+        ]);
+        const gymList = gymsRes.data.data.gyms || [];
+        setGyms(gymList);
+        setCountries(countriesRes.data.data?.countries || []);
+        setFormData((prev) => {
+          if (prev.gymId) return prev;
+          const preferred =
+            (selectedGym && selectedGym !== "All Gyms" ? selectedGym : "") ||
+            (gymList.length > 0 ? gymList[0].id : "");
+          return { ...prev, gymId: preferred };
+        });
+      } catch (err) {
+        console.error("Failed to fetch initial branch form data", err);
+      }
+    };
+    fetchInitialData();
+  }, [isOpen, selectedGym]);
 
-  // Fetch states when country changes
   useEffect(() => {
     if (!isOpen || !formData.country) {
       setStates([]);
       return;
     }
-    const fetchStates = async () => {
-      try {
-        const res = await api.get("/locations/states", {
-          params: { countryName: formData.country },
-        });
-        setStates(res.data.data?.states || []);
-      } catch (err) {
+    api
+      .get("/locations/states", { params: { countryName: formData.country } })
+      .then((res) => setStates(res.data.data?.states || []))
+      .catch((err) => {
         console.error("Failed to fetch states:", err);
         setStates([]);
-      }
-    };
-    fetchStates();
+      });
   }, [isOpen, formData.country]);
 
-  // Reset or prefill form when panel opens
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setFormData({
-          gymId: initialData.gym_id || (gyms.length > 0 ? gyms[0].id : ""),
-          name: initialData.name ? `${initialData.name} (Copy)` : "",
-          email: initialData.email || "",
-          phone: initialData.phone || "",
-          country: initialData.country || "India",
-          state: initialData.state || "",
-          city: initialData.city || "",
-          address: initialData.address || "",
-          pincode: initialData.pincode || "",
-          openingTime: initialData.opening_time || "",
-          closingTime: initialData.closing_time || "",
-        });
-      } else {
-        setFormData({
-          gymId: gyms.length > 0 ? gyms[0].id : "",
-          name: "",
-          email: "",
-          phone: "",
-          country: "India",
-          state: "",
-          city: "",
-          address: "",
-          pincode: "",
-          openingTime: "",
-          closingTime: "",
-        });
-      }
-      setError("");
+    if (!isOpen) return;
+    if (initialData) {
+      setFormData({
+        gymId: initialData.gym_id || (selectedGym && selectedGym !== "All Gyms" ? selectedGym : ""),
+        name: initialData.name ? `${initialData.name} (Copy)` : "",
+        email: initialData.email || "",
+        phone: initialData.phone || "",
+        country: initialData.country || "India",
+        state: initialData.state || "",
+        city: initialData.city || "",
+        address: initialData.address || "",
+        pincode: initialData.pincode || "",
+        openingTime: initialData.opening_time || "",
+        closingTime: initialData.closing_time || "",
+      });
+    } else {
+      setFormData({
+        gymId: selectedGym && selectedGym !== "All Gyms" ? selectedGym : "",
+        name: "",
+        email: "",
+        phone: "",
+        country: "India",
+        state: "",
+        city: "",
+        address: "",
+        pincode: "",
+        openingTime: "",
+        closingTime: "",
+      });
     }
-  }, [isOpen, gyms, initialData]);
-
-  if (!isOpen) return null;
+    setError("");
+  }, [isOpen, initialData, selectedGym]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    let finalValue = value;
-    if (name === "phone") {
-      finalValue = value.replace(/\D/g, "").slice(0, 15);
-    }
-    setFormData((prev) => ({
-      ...prev,
-      [name]: finalValue,
-    }));
+    const finalValue = name === "phone" ? value.replace(/\D/g, "").slice(0, 15) : value;
+    setFormData((prev) => ({ ...prev, [name]: finalValue }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError("");
 
     if (!formData.gymId) {
@@ -137,17 +135,13 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       }
     }
 
-    if (formData.email && formData.email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
-        setError("Please enter a valid email address");
-        return;
-      }
+    if (formData.email && formData.email.trim() && !validateEmail(formData.email.trim())) {
+      setError("Please enter a valid email address");
+      return;
     }
 
     try {
       setLoading(true);
-
       await api.post("/branches", {
         gymId: formData.gymId,
         name: formData.name.trim(),
@@ -164,188 +158,143 @@ const CreateBranch = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
       onSuccess();
       onClose();
-    } catch (error) {
-      console.error("Failed to create branch:", error);
-      setError(
-        error.response?.data?.message || "Failed to create branch"
-      );
+    } catch (err) {
+      console.error("Failed to create branch:", err);
+      setError(err.response?.data?.message || "Failed to create branch");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>Add Branch</h2>
-            <p>Create a new branch</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title={initialData ? "Duplicate Branch" : "Add Branch"}
+      subtitle="Create a new branch"
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      cancelLabel="Close"
+      submitLabel="Save"
+      loading={loading}
+      error={error}
+    >
+      <FormSection title="Branch Details">
+        <Select
+          label="Gym"
+          name="gymId"
+          required
+          placeholder="Select a Gym"
+          value={formData.gymId}
+          options={gyms.map((g) => ({ value: g.id, label: g.name }))}
+          onChange={handleChange}
+        />
 
-        <div className="side-panel-content">
-          <form id="create-branch-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
+        <Input
+          label="Branch Name"
+          name="name"
+          required
+          placeholder="Enter branch name"
+          value={formData.name}
+          onChange={handleChange}
+        />
 
-            <div className="form-grid">
-              <div className="form-group full-width">
-                <label>Gym <span>*</span></label>
-                <select 
-                  name="gymId" 
-                  value={formData.gymId} 
-                  onChange={handleChange}
-                  className="form-select"
-                >
-                  <option value="">Select a Gym</option>
-                  {gyms.map(g => (
-                    <option key={g.id} value={g.id}>{g.name}</option>
-                  ))}
-                </select>
-              </div>
+        <FieldRow>
+          <Input
+            label="Email"
+            name="email"
+            type="email"
+            placeholder="branch@example.com"
+            value={formData.email}
+            onChange={handleChange}
+          />
+          <Input
+            label="Phone"
+            name="phone"
+            type="tel"
+            maxLength={15}
+            placeholder="9876543210"
+            value={formData.phone}
+            onChange={handleChange}
+          />
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Branch Name <span>*</span></label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="Enter branch name"
-                />
-              </div>
+        <FieldRow>
+          <Field label="Country">
+            <SearchableSelect
+              value={formData.country}
+              onChange={(val) => setFormData((prev) => ({ ...prev, country: val, state: "" }))}
+              options={countries.map((c) => ({ value: c.name, label: c.name }))}
+              placeholder="Select a Country"
+              searchPlaceholder="Search country..."
+            />
+          </Field>
+          {states.length > 0 ? (
+            <Field label="State">
+              <SearchableSelect
+                value={formData.state}
+                onChange={(val) => setFormData((prev) => ({ ...prev, state: val }))}
+                options={states.map((s) => ({ value: s.name, label: s.name }))}
+                placeholder="Select a State"
+                searchPlaceholder="Search state..."
+              />
+            </Field>
+          ) : (
+            <Input
+              label="State"
+              name="state"
+              placeholder="Enter state / province"
+              value={formData.state}
+              onChange={handleChange}
+            />
+          )}
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="branch@example.com"
-                />
-              </div>
+        <FieldRow>
+          <Input
+            label="City"
+            name="city"
+            placeholder="Madurai"
+            value={formData.city}
+            onChange={handleChange}
+          />
+          <Input
+            label="Pincode / Postal Code"
+            name="pincode"
+            maxLength={10}
+            placeholder="e.g. 625001"
+            value={formData.pincode}
+            onChange={handleChange}
+          />
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Phone</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="9876543210 (10-15 digits)"
-                  maxLength={15}
-                />
-              </div>
+        <TextArea
+          label="Address"
+          name="address"
+          rows={2}
+          placeholder="Street, building, landmark..."
+          value={formData.address}
+          onChange={handleChange}
+        />
 
-              <div className="form-group full-width">
-                <label>Country</label>
-                <SearchableSelect
-                  value={formData.country}
-                  onChange={(val) =>
-                    setFormData((prev) => ({ ...prev, country: val, state: "" }))
-                  }
-                  options={countries.map((c) => ({ value: c.name, label: c.name }))}
-                  placeholder="Select a Country"
-                  searchPlaceholder="Search country..."
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>State</label>
-                {states.length > 0 ? (
-                  <SearchableSelect
-                    value={formData.state}
-                    onChange={(val) =>
-                      setFormData((prev) => ({ ...prev, state: val }))
-                    }
-                    options={states.map((s) => ({ value: s.name, label: s.name }))}
-                    placeholder="Select a State"
-                    searchPlaceholder="Search state..."
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleChange}
-                    placeholder="Enter state / province"
-                  />
-                )}
-              </div>
-
-              <div className="form-group full-width">
-                <label>City</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Madurai"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Address</label>
-                <textarea
-                  name="address"
-                  rows={2}
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="Street, building, landmark..."
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Pincode / Postal Code</label>
-                <input
-                  type="text"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="e.g. 636001"
-                  maxLength={10}
-                />
-              </div>
-              
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Opening Time</label>
-                  <input
-                    type="time"
-                    name="openingTime"
-                    value={formData.openingTime}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Closing Time</label>
-                  <input
-                    type="time"
-                    name="closingTime"
-                    value={formData.closingTime}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Close
-          </button>
-          <button type="submit" form="create-branch-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </div>
-    </div>
+        <FieldRow>
+          <Input
+            label="Opening Time"
+            name="openingTime"
+            type="time"
+            value={formData.openingTime}
+            onChange={handleChange}
+          />
+          <Input
+            label="Closing Time"
+            name="closingTime"
+            type="time"
+            value={formData.closingTime}
+            onChange={handleChange}
+          />
+        </FieldRow>
+      </FormSection>
+    </FormPage>
   );
 };
 

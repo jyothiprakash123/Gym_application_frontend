@@ -842,7 +842,7 @@ const LandingPage = () => {
                 {SUPPORT_EMAIL && (
                   <span>
                     Support Email:{" "}
-                    <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#60a5fa", textDecoration: "none" }}>
+                    <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#d4af37", textDecoration: "none" }}>
                       {SUPPORT_EMAIL}
                     </a>
                   </span>
@@ -850,7 +850,7 @@ const LandingPage = () => {
                 {SUPPORT_PHONE && (
                   <span>
                     Support Mobile:{" "}
-                    <a href={SUPPORT_PHONE_HREF} style={{ color: "#60a5fa", textDecoration: "none" }}>
+                    <a href={SUPPORT_PHONE_HREF} style={{ color: "#d4af37", textDecoration: "none" }}>
                       {SUPPORT_PHONE}
                     </a>
                   </span>

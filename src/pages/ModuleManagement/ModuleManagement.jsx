@@ -5,13 +5,26 @@ import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { Search, X, Check, Layers, Shield } from "lucide-react";
 import { MASTER_ITEMS } from "../../config/modulesConfig";
+import {
+  Button,
+  Badge,
+  Input,
+  Select,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+} from "../../components/ui";
 import "./ModuleManagement.css";
 
 const ModuleManagement = () => {
-  const { masterConfigs, updateMasterConfigs, refreshMasterConfigs } = useContext(AppContext) || {};
+  const { masterConfigs, updateMasterConfigs, refreshMasterConfigs } =
+    useContext(AppContext) || {};
   const { refreshPermissions } = usePermissions();
 
-  const [activeTab, setActiveTab] = useState("modules"); // "modules" | "masters"
+  const [activeTab, setActiveTab] = useState("modules");
   const [modules, setModules] = useState([]);
   const [initialModuleMap, setInitialModuleMap] = useState({});
   const [mastersForm, setMastersForm] = useState({
@@ -41,7 +54,10 @@ const ModuleManagement = () => {
       setModules(fetchedMods);
       const map = {};
       fetchedMods.forEach((m) => {
-        map[m.id] = m.global_enabled !== undefined ? Boolean(m.global_enabled) : m.is_enabled !== false;
+        map[m.id] =
+          m.global_enabled !== undefined
+            ? Boolean(m.global_enabled)
+            : m.is_enabled !== false;
       });
       setInitialModuleMap(map);
 
@@ -58,7 +74,9 @@ const ModuleManagement = () => {
       setMastersForm(normalized);
       setInitialMasters(normalized);
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to load module management configuration.");
+      toast.error(
+        err.response?.data?.message || "Failed to load module management configuration."
+      );
     } finally {
       setLoading(false);
     }
@@ -103,7 +121,11 @@ const ModuleManagement = () => {
 
   const handleToggleModule = (moduleId, nextVal) => {
     setModules((prev) =>
-      prev.map((m) => (m.id === moduleId ? { ...m, is_enabled: nextVal, global_enabled: nextVal } : m))
+      prev.map((m) =>
+        m.id === moduleId
+          ? { ...m, is_enabled: nextVal, global_enabled: nextVal }
+          : m
+      )
     );
   };
 
@@ -141,7 +163,9 @@ const ModuleManagement = () => {
       setInitialMasters({ ...mastersForm });
       toast.success("Module & Master availability updated globally.");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save module management changes.");
+      toast.error(
+        err.response?.data?.message || "Failed to save module management changes."
+      );
     } finally {
       setSaving(false);
     }
@@ -149,210 +173,199 @@ const ModuleManagement = () => {
 
   return (
     <div className="flexaura-modmgmt-page">
-      {/* Sticky Top Header */}
       <div className="flexaura-modmgmt-header">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h1 className="flexaura-modmgmt-title">Module Management</h1>
-            <span className="flexaura-modmgmt-badge">
+            <Badge variant="info">
               {activeModulesCount} / {modules.length || 28} Active
-            </span>
+            </Badge>
           </div>
           <p className="flexaura-modmgmt-sub">
-            Globally activate or deactivate modules and masters. Deactivated items are hidden from all subscription plans.
+            Globally activate or deactivate modules and masters. Deactivated items
+            are hidden from all subscription plans.
           </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {hasChanges && (
-            <span className="flexaura-unsaved-badge">
-              <span className="flexaura-unsaved-dot" />
-              Unsaved changes
-            </span>
-          )}
-          <button
-            type="button"
-            className="flexaura-save-perms-btn"
+          {hasChanges && <Badge variant="warning">Unsaved changes</Badge>}
+          <Button
+            variant="primary"
+            icon={<Check size={14} />}
+            loading={saving}
+            disabled={!hasChanges}
             onClick={handleSaveChanges}
-            disabled={saving || !hasChanges}
           >
-            <Check size={14} />
-            <span>{saving ? "Saving..." : "Save Changes"}</span>
-          </button>
+            {saving ? "Saving..." : "Save Changes"}
+          </Button>
         </div>
       </div>
 
-      {/* Tabs: Modules vs Masters */}
       <div className="flexaura-modmgmt-toolbar">
-        <div className="flexaura-modmgmt-tabs">
-          <button
-            type="button"
-            className={`flexaura-modmgmt-tab ${activeTab === "modules" ? "active" : ""}`}
+        <div className="flexaura-modmgmt-tabs" style={{ display: "flex", gap: 6 }}>
+          <Button
+            size="sm"
+            variant={activeTab === "modules" ? "primary" : "ghost"}
+            icon={<Layers size={14} />}
             onClick={() => setActiveTab("modules")}
           >
-            <Layers size={14} />
-            <span>Modules ({modules.length})</span>
-          </button>
-          <button
-            type="button"
-            className={`flexaura-modmgmt-tab ${activeTab === "masters" ? "active" : ""}`}
+            Modules ({modules.length})
+          </Button>
+          <Button
+            size="sm"
+            variant={activeTab === "masters" ? "primary" : "ghost"}
+            icon={<Shield size={14} />}
             onClick={() => setActiveTab("masters")}
           >
-            <Shield size={14} />
-            <span>Masters ({MASTER_ITEMS.length})</span>
-          </button>
+            Masters ({MASTER_ITEMS.length})
+          </Button>
         </div>
 
         {activeTab === "modules" && (
           <div className="flexaura-modmgmt-filters">
-            <div className="flexaura-modmgmt-search">
-              <Search size={14} className="flexaura-modmgmt-search-icon" />
-              <input
+            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 220 }}>
+              <Input
                 type="text"
+                size="sm"
+                leftIcon={<Search size={14} />}
                 placeholder="Search modules..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               {search && (
-                <button
-                  type="button"
-                  className="flexaura-modmgmt-clear"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Clear search"
+                  icon={<X size={13} />}
                   onClick={() => setSearch("")}
-                >
-                  <X size={13} />
-                </button>
+                />
               )}
             </div>
 
-            <select
-              className="flexaura-modmgmt-select"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c === "All" ? "All Categories" : c}
-                </option>
-              ))}
-            </select>
+            <div style={{ minWidth: 180 }}>
+              <Select
+                size="sm"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                options={categories.map((c) => ({
+                  value: c,
+                  label: c === "All" ? "All Categories" : c,
+                }))}
+              />
+            </div>
           </div>
         )}
       </div>
 
-      {/* Modules Table */}
       {activeTab === "modules" && (
-        <div className="flexaura-modmgmt-card">
-          <table className="flexaura-modmgmt-table">
-            <thead>
-              <tr>
-                <th style={{ width: 64 }}>S.No</th>
-                <th>Module Name</th>
-                <th>Category</th>
-                <th>Route</th>
-                <th style={{ width: 120 }}>Status</th>
-                <th style={{ textAlign: "right", width: 100 }}>Active</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="flexaura-modmgmt-empty">
-                    Loading modules...
-                  </td>
-                </tr>
-              ) : filteredModules.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="flexaura-modmgmt-empty">
-                    No modules matched your search.
-                  </td>
-                </tr>
-              ) : (
-                filteredModules.map((mod, idx) => {
-                  const isActive = mod.is_enabled !== false;
-                  return (
-                    <tr key={mod.id} className="flexaura-modmgmt-row">
-                      <td className="flexaura-modmgmt-sno">{idx + 1}</td>
-                      <td>
-                        <div className="flexaura-modmgmt-name">{mod.name}</div>
-                        <div className="flexaura-modmgmt-desc">{mod.description}</div>
-                      </td>
-                      <td>
-                        <span className="flexaura-modmgmt-cat">{mod.category}</span>
-                      </td>
-                      <td className="flexaura-modmgmt-route">{mod.path}</td>
-                      <td>
-                        <span className={`flexaura-modmgmt-status ${isActive ? "active" : "inactive"}`}>
-                          <span className="flexaura-modmgmt-dot" />
-                          {isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <label className="flexaura-modmgmt-switch">
-                          <input
-                            type="checkbox"
-                            checked={isActive}
-                            onChange={(e) => handleToggleModule(mod.id, e.target.checked)}
-                          />
-                          <span className="flexaura-modmgmt-slider" />
-                        </label>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Masters Table */}
-      {activeTab === "masters" && (
-        <div className="flexaura-modmgmt-card">
-          <table className="flexaura-modmgmt-table">
-            <thead>
-              <tr>
-                <th style={{ width: 64 }}>S.No</th>
-                <th>Master Setting</th>
-                <th>Description</th>
-                <th style={{ width: 120 }}>Status</th>
-                <th style={{ textAlign: "right", width: 100 }}>Active</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MASTER_ITEMS.map((item, idx) => {
-                const isActive = Boolean(mastersForm[item.key]);
+        <Table className="flexaura-modmgmt-table">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>S.No</TableHeaderCell>
+              <TableHeaderCell>Module Name</TableHeaderCell>
+              <TableHeaderCell>Category</TableHeaderCell>
+              <TableHeaderCell>Route</TableHeaderCell>
+              <TableHeaderCell>Status</TableHeaderCell>
+              <TableHeaderCell align="right">Active</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="ui-table-state-cell">
+                  Loading modules...
+                </TableCell>
+              </TableRow>
+            ) : filteredModules.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="ui-table-state-cell">
+                  No modules matched your search.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredModules.map((mod, idx) => {
+                const isActive = mod.is_enabled !== false;
                 return (
-                  <tr key={item.key} className="flexaura-modmgmt-row">
-                    <td className="flexaura-modmgmt-sno">{idx + 1}</td>
-                    <td className="flexaura-modmgmt-name">{item.name}</td>
-                    <td className="flexaura-modmgmt-desc">{item.description}</td>
-                    <td>
-                      <span className={`flexaura-modmgmt-status ${isActive ? "active" : "inactive"}`}>
-                        <span className="flexaura-modmgmt-dot" />
+                  <TableRow key={mod.id} className="flexaura-modmgmt-row">
+                    <TableCell className="flexaura-modmgmt-sno">{idx + 1}</TableCell>
+                    <TableCell>
+                      <div className="flexaura-modmgmt-name">{mod.name}</div>
+                      <div className="flexaura-modmgmt-desc">{mod.description}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="neutral">{mod.category}</Badge>
+                    </TableCell>
+                    <TableCell className="flexaura-modmgmt-route">{mod.path}</TableCell>
+                    <TableCell>
+                      <Badge variant={isActive ? "success" : "danger"}>
                         {isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: "right" }}>
+                      </Badge>
+                    </TableCell>
+                    <TableCell align="right">
                       <label className="flexaura-modmgmt-switch">
                         <input
                           type="checkbox"
                           checked={isActive}
-                          onChange={(e) =>
-                            setMastersForm((prev) => ({
-                              ...prev,
-                              [item.key]: e.target.checked,
-                            }))
-                          }
+                          onChange={(e) => handleToggleModule(mod.id, e.target.checked)}
                         />
                         <span className="flexaura-modmgmt-slider" />
                       </label>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
+              })
+            )}
+          </TableBody>
+        </Table>
+      )}
+
+      {activeTab === "masters" && (
+        <Table className="flexaura-modmgmt-table">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>S.No</TableHeaderCell>
+              <TableHeaderCell>Master Setting</TableHeaderCell>
+              <TableHeaderCell>Description</TableHeaderCell>
+              <TableHeaderCell>Status</TableHeaderCell>
+              <TableHeaderCell align="right">Active</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {MASTER_ITEMS.map((item, idx) => {
+              const isActive = Boolean(mastersForm[item.key]);
+              return (
+                <TableRow key={item.key} className="flexaura-modmgmt-row">
+                  <TableCell className="flexaura-modmgmt-sno">{idx + 1}</TableCell>
+                  <TableCell className="flexaura-modmgmt-name">{item.name}</TableCell>
+                  <TableCell className="flexaura-modmgmt-desc">
+                    {item.description}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={isActive ? "success" : "danger"}>
+                      {isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell align="right">
+                    <label className="flexaura-modmgmt-switch">
+                      <input
+                        type="checkbox"
+                        checked={isActive}
+                        onChange={(e) =>
+                          setMastersForm((prev) => ({
+                            ...prev,
+                            [item.key]: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span className="flexaura-modmgmt-slider" />
+                    </label>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
     </div>
   );

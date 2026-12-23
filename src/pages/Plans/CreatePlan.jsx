@@ -2,13 +2,17 @@ import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { validateMoneyAmount } from "../../utils/validation";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import {
+  FormPage,
+  FormSection,
+  FieldRow,
+  Input,
+  Select,
+} from "../../components/ui";
 
 const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
-  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
-  const userRole = user?.role?.name || "";
+  const userRole = user?.role?.name || user?.role_name || "";
   const [formData, setFormData] = useState({
     gymId: "",
     branchId: "",
@@ -21,98 +25,91 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
-  const [_filteredBranches, setFilteredBranches] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch gyms and branches
   useEffect(() => {
-    if (isOpen) {
-      const fetchData = async () => {
-        try {
-          if (userRole === "system-admin" || userRole === "super-admin") {
-            const branchesRes = await api.get("/branches", { params: { limit: 1000 } });
-            setBranches(branchesRes.data.data.branches || []);
-          }
-          if (userRole === "system-admin") {
-            const gymsRes = await api.get("/gyms", { params: { limit: 1000 } });
-            setGyms(gymsRes.data.data.gyms || []);
-          }
-        } catch (err) {
-          console.error("Failed to fetch data", err);
+    if (!isOpen) return;
+    const fetchData = async () => {
+      try {
+        if (userRole === "system-admin" || userRole === "super-admin") {
+          const branchesRes = await api.get("/branches", { params: { limit: 1000 } });
+          setBranches(branchesRes.data.data.branches || []);
         }
-      };
-      fetchData();
-    }
+        if (userRole === "system-admin") {
+          const gymsRes = await api.get("/gyms", { params: { limit: 1000 } });
+          setGyms(gymsRes.data.data.gyms || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch data", err);
+      }
+    };
+    fetchData();
   }, [isOpen, userRole]);
 
-  // Update filtered branches when gymId changes
   useEffect(() => {
-    if (formData.gymId && branches.length > 0) {
-      const filtered = branches.filter(b => b.gym_id === formData.gymId);
-      setFilteredBranches(filtered);
-      // Reset branchId if the currently selected branch is not in the filtered list
-      setFormData(prev => {
-        if (prev.branchId && !filtered.find(b => b.id === prev.branchId)) {
-          return { ...prev, branchId: filtered.length > 0 ? filtered[0].id : "" };
-        }
-        return prev;
+    if (!isOpen) return;
+    if (initialData) {
+      let gymId = initialData.gym_id || initialData.gymId || "";
+      const branchId = initialData.branch_id || initialData.branchId || "";
+      if (!gymId && branchId && branches.length > 0) {
+        const b = branches.find((item) => item.id === branchId);
+        if (b) gymId = b.gym_id;
+      }
+
+      setFormData({
+        gymId,
+        branchId,
+        name: initialData.name || "",
+        description: initialData.description || "",
+        durationDays:
+          initialData.duration_days !== undefined && initialData.duration_days !== null
+            ? String(initialData.duration_days)
+            : initialData.durationDays !== undefined && initialData.durationDays !== null
+            ? String(initialData.durationDays)
+            : "",
+        price:
+          initialData.price !== undefined && initialData.price !== null
+            ? String(initialData.price)
+            : "",
+        maxFreezeDays:
+          initialData.max_freeze_days !== undefined && initialData.max_freeze_days !== null
+            ? String(initialData.max_freeze_days)
+            : initialData.maxFreezeDays !== undefined && initialData.maxFreezeDays !== null
+            ? String(initialData.maxFreezeDays)
+            : "0",
       });
     } else {
-      setFilteredBranches([]);
+      setFormData({
+        gymId: "",
+        branchId: "",
+        name: "",
+        description: "",
+        durationDays: "",
+        price: "",
+        maxFreezeDays: "0",
+      });
     }
-  }, [formData.gymId, branches]);
+    setError("");
+  }, [isOpen, initialData]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reset or prefill form when panel opens
-  useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        let gymId = initialData.gym_id || initialData.gymId || "";
-        const branchId = initialData.branch_id || initialData.branchId || "";
-        if (!gymId && branchId && branches.length > 0) {
-          const b = branches.find(item => item.id === branchId);
-          if (b) gymId = b.gym_id;
-        }
-
-        setFormData({
-          gymId: gymId,
-          branchId: branchId,
-          name: initialData.name || "",
-          description: initialData.description || "",
-          durationDays: initialData.duration_days !== undefined && initialData.duration_days !== null ? String(initialData.duration_days) : (initialData.durationDays !== undefined && initialData.durationDays !== null ? String(initialData.durationDays) : ""),
-          price: initialData.price !== undefined && initialData.price !== null ? String(initialData.price) : "",
-          maxFreezeDays: initialData.max_freeze_days !== undefined && initialData.max_freeze_days !== null ? String(initialData.max_freeze_days) : (initialData.maxFreezeDays !== undefined && initialData.maxFreezeDays !== null ? String(initialData.maxFreezeDays) : "0"),
-        });
-      } else {
-        setFormData({
-          gymId: "",
-          branchId: "",
-          name: "",
-          description: "",
-          durationDays: "",
-          price: "",
-          maxFreezeDays: "0",
-        });
-      }
-      setError("");
-    }
-  }, [isOpen, initialData, branches]);
-
-  if (!isOpen) return null;
+  const availableBranches = branches.filter((b) =>
+    userRole === "system-admin" ? b.gym_id === formData.gymId : true
+  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => {
-      const newData = { ...prev, [name]: value };
+      const next = { ...prev, [name]: value };
       if (name === "gymId") {
-        newData.branchId = "";
+        const gymBranches = branches.filter((b) => b.gym_id === value);
+        next.branchId = gymBranches.length === 1 ? gymBranches[0].id : "";
       }
-      return newData;
+      return next;
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError("");
 
     if (userRole === "system-admin" && !formData.gymId) {
@@ -120,11 +117,11 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       return;
     }
 
-    const availableBranches = branches.filter((b) =>
-      userRole === "system-admin" ? b.gym_id === formData.gymId : true
-    );
-
-    if ((userRole === "system-admin" || userRole === "super-admin") && availableBranches.length > 1 && !formData.branchId) {
+    if (
+      (userRole === "system-admin" || userRole === "super-admin") &&
+      availableBranches.length > 1 &&
+      !formData.branchId
+    ) {
       setError("Please select a branch");
       return;
     }
@@ -140,7 +137,10 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       return;
     }
 
-    const priceCheck = validateMoneyAmount(formData.price, { fieldName: "Plan price", allowZero: true });
+    const priceCheck = validateMoneyAmount(formData.price, {
+      fieldName: "Plan price",
+      allowZero: true,
+    });
     if (!priceCheck.isValid) {
       setError(priceCheck.error);
       return;
@@ -148,164 +148,123 @@ const CreatePlan = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
     try {
       setLoading(true);
-
       await api.post("/plans", {
         gymId: userRole === "system-admin" ? formData.gymId : undefined,
-        branchId: formData.branchId || undefined,
+        branchId: formData.branchId || (availableBranches.length === 1 ? availableBranches[0].id : undefined),
         name: formData.name.trim(),
         description: formData.description.trim() || null,
-        durationDays: parseInt(formData.durationDays, 10),
+        durationDays: numDuration,
         price: parseFloat(formData.price),
         maxFreezeDays: parseInt(formData.maxFreezeDays, 10) || 0,
       });
 
       onSuccess();
       onClose();
-    } catch (error) {
-      console.error("Failed to create plan:", error);
-      setError(
-        error.response?.data?.message || "Failed to create membership plan"
-      );
+    } catch (err) {
+      console.error("Failed to create plan:", err);
+      setError(err.response?.data?.message || "Failed to create membership plan");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>{initialData ? "Duplicate Plan" : "Add Plan"}</h2>
-            <p>{initialData ? "Duplicate an existing membership plan" : "Create a new membership plan"}</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title={initialData ? "Duplicate Plan" : "Add Plan"}
+      subtitle={
+        initialData
+          ? "Duplicate an existing membership plan"
+          : "Create a new membership plan"
+      }
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      cancelLabel="Close"
+      submitLabel={initialData ? "Duplicate Plan" : "Save"}
+      loading={loading}
+      error={error}
+    >
+      <FormSection title="Plan Details">
+        {userRole === "system-admin" && (
+          <Select
+            label="Gym"
+            name="gymId"
+            required
+            placeholder="Select a Gym"
+            value={formData.gymId}
+            options={gyms.map((g) => ({ value: g.id, label: g.name }))}
+            onChange={handleChange}
+          />
+        )}
 
-        <div className="side-panel-content">
-          <form id="create-plan-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
+        {(userRole === "system-admin" || userRole === "super-admin") &&
+          availableBranches.length > 1 && (
+            <Select
+              label="Branch"
+              name="branchId"
+              required
+              placeholder="Select a Branch"
+              disabled={userRole === "system-admin" && !formData.gymId}
+              value={formData.branchId}
+              options={availableBranches.map((b) => ({ value: b.id, label: b.name }))}
+              onChange={handleChange}
+            />
+          )}
 
-            <div className="form-grid">
-              {userRole === "system-admin" && (
-                <div className="form-group full-width">
-                  <label>Gym <span>*</span></label>
-                  <select
-                    name="gymId"
-                    value={formData.gymId}
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="">Select a Gym</option>
-                    {gyms.map(g => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
+        <Input
+          label="Plan Name"
+          name="name"
+          required
+          placeholder="e.g. Monthly Basic"
+          value={formData.name}
+          onChange={handleChange}
+        />
 
-              {(userRole === "system-admin" || userRole === "super-admin") && (() => {
-                const availableBranches = branches.filter((b) =>
-                  userRole === "system-admin" ? b.gym_id === formData.gymId : true
-                );
-                if (availableBranches.length <= 1) {
-                  return null;
-                }
-                return (
-                  <div className="form-group full-width">
-                    <label>Branch <span>*</span></label>
-                    <select
-                      name="branchId"
-                      value={formData.branchId}
-                      onChange={handleChange}
-                      className="form-select"
-                      disabled={userRole === "system-admin" && !formData.gymId}
-                    >
-                      <option value="">Select a Branch</option>
-                      {availableBranches.map((b) => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                );
-              })()}
+        <Input
+          label="Description"
+          name="description"
+          placeholder="Plan details..."
+          value={formData.description}
+          onChange={handleChange}
+        />
 
-              <div className="form-group full-width">
-                <label>Plan Name <span>*</span></label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="e.g. Monthly Basic"
-                />
-              </div>
+        <FieldRow>
+          <Input
+            label="Duration (Days)"
+            name="durationDays"
+            type="number"
+            min="1"
+            required
+            placeholder="30"
+            value={formData.durationDays}
+            onChange={handleChange}
+          />
+          <Input
+            label="Price (₹)"
+            name="price"
+            type="number"
+            step="0.01"
+            min="0"
+            max="10000000"
+            required
+            placeholder="999.00"
+            value={formData.price}
+            onChange={handleChange}
+          />
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Description</label>
-                <input
-                  type="text"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  placeholder="Plan details..."
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Duration (Days) <span>*</span></label>
-                  <input
-                    type="number"
-                    name="durationDays"
-                    min="1"
-                    value={formData.durationDays}
-                    onChange={handleChange}
-                    placeholder="30"
-                  />
-                </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Price (₹) <span>*</span></label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="10000000"
-                    name="price"
-                    value={formData.price}
-                    onChange={handleChange}
-                    placeholder="999.00"
-                  />
-                </div>
-              </div>
-
-              <div className="form-group full-width">
-                <label>Max Freeze Days</label>
-                <input
-                  type="number"
-                  name="maxFreezeDays"
-                  value={formData.maxFreezeDays}
-                  onChange={handleChange}
-                  placeholder="0"
-                />
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Close
-          </button>
-          <button type="submit" form="create-plan-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : (initialData ? "Duplicate Plan" : "Save")}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Input
+          label="Max Freeze Days"
+          name="maxFreezeDays"
+          type="number"
+          min="0"
+          placeholder="0"
+          value={formData.maxFreezeDays}
+          onChange={handleChange}
+        />
+      </FormSection>
+    </FormPage>
   );
 };
 

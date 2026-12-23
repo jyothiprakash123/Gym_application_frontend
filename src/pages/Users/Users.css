@@ -11,18 +11,18 @@
 }
 
 .members-page .role-badge.role-system-admin {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--brand-gold-light, #faf4e3);
+  color: var(--brand-gold, #9a6f0a);
 }
 
 .members-page .role-badge.role-super-admin {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: #f6eed5;
+  color: #7d5907;
 }
 
 .members-page .role-badge.role-admin {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #f3e7c2;
+  color: #7d5907;
 }
 
 .members-page .role-badge.role-trainer {
@@ -44,13 +44,13 @@
 }
 
 [data-theme="dark"] .members-page .role-badge.role-super-admin {
-  background: #1c2b41;
-  color: #579dff;
+  background: rgba(212, 175, 55, 0.14);
+  color: #d4af37;
 }
 
 [data-theme="dark"] .members-page .role-badge.role-admin {
-  background: #1c2b41;
-  color: #85b8ff;
+  background: rgba(212, 175, 55, 0.14);
+  color: #e5c453;
 }
 
 [data-theme="dark"] .members-page .role-badge.role-trainer {

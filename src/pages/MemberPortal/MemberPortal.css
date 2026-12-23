@@ -3,17 +3,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  background: radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.18), transparent 55%), linear-gradient(135deg, #14120e 0%, #070705 100%);
   padding: 20px;
 }
 
 .mp-auth-card {
   width: 100%;
   max-width: 440px;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e5dfd1);
   border-radius: 14px;
   padding: 28px;
-  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.3);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
 }
 
 .mp-auth-brand {
@@ -32,20 +33,20 @@
 .mp-auth-brand span {
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #141412);
 }
 
 .mp-auth-title {
   margin: 0 0 6px;
   font-size: 22px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary, #141412);
 }
 
 .mp-auth-sub {
   margin: 0 0 18px;
   font-size: 13.5px;
-  color: #64748b;
+  color: var(--text-secondary, #5c574b);
 }
 
 .mp-auth-tabs {
@@ -71,7 +72,7 @@
 
 .mp-auth-tab.active {
   background: #ffffff;
-  color: #1d4ed8;
+  color: #7d5907;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
@@ -103,7 +104,7 @@
   padding: 11px 16px;
   border: none;
   border-radius: 8px;
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
   font-size: 14px;
   font-weight: 600;
@@ -123,7 +124,7 @@
 }
 
 .mp-auth-footer a {
-  color: #2563eb;
+  color: var(--brand-gold, #9a6f0a);
   text-decoration: none;
   font-weight: 600;
 }
@@ -190,8 +191,9 @@
 }
 
 .mp-status-banner {
-  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
-  color: #ffffff;
+  background: radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.28), transparent 55%), linear-gradient(135deg, #171510 0%, #0b0a08 100%);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: #f5f2ea;
   border-radius: 14px;
   padding: 22px;
   display: flex;
@@ -209,7 +211,9 @@
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(212, 175, 55, 0.18);
+  color: #ebd06b;
+  border: 1px solid rgba(212, 175, 55, 0.35);
   margin-bottom: 8px;
 }
 
@@ -232,9 +236,9 @@
 }
 
 .mp-tab-btn.active {
-  background: #2563eb;
-  color: #ffffff;
-  border-color: #2563eb;
+  background: var(--brand-gold, #9a6f0a);
+  color: var(--brand-on-primary, #ffffff);
+  border-color: var(--brand-gold, #9a6f0a);
 }
 
 .mp-card {

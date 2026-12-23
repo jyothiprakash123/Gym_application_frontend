@@ -3,20 +3,53 @@ import toast from "react-hot-toast";
 import { AppContext } from "../../context/AppContext";
 import { AuthContext } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
+import {
+  Pencil,
+  Trash2,
+  Lock,
+  PieChart,
+  Calendar as CalendarIcon,
+  ChevronDown,
+  ChevronUp,
+  TrendingUp,
+  TrendingDown,
+  Copy,
+  Plus,
+  Search,
+  Download,
+} from "lucide-react";
 import api from "../../api/axios";
-import { Pencil, Trash2, Lock, PieChart, Calendar, ChevronDown, ChevronUp, TrendingUp, TrendingDown, Copy } from "lucide-react";
 import CreateExpense from "./CreateExpense";
 import EditExpense from "./EditExpense";
 import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
-import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
+import {
+  Button,
+  Badge,
+  Card,
+  Input,
+  Select,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 import useRowSelection from "../../hooks/useRowSelection";
-import "../Members/Members.css"; // Reuse existing UI styles
+import "../Members/Members.css";
+
+const getCurrentYearMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+};
 
 const Expenses = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
@@ -29,20 +62,14 @@ const Expenses = () => {
   const canViewExpenses = hasPermission("expenses:view");
 
   const [expenses, setExpenses] = useState([]);
-  const {
-    selectedIds,
-    isSelected,
-    isAllSelected,
-    toggleRow,
-    toggleAll,
-  } = useRowSelection(expenses);
+  const { selectedIds, isSelected, isAllSelected, toggleRow, toggleAll } =
+    useRowSelection(expenses);
   const [metrics, setMetrics] = useState({ totalAmount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Pagination & Filtering
   const [currentPage, setCurrentPage] = useState(1);
-  const [limit, _setLimit] = useState(10);
+  const [limit, setLimit] = useState(10);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
@@ -51,17 +78,13 @@ const Expenses = () => {
 
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
-  // Category Breakdown & Net Summary State
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(getCurrentYearMonth);
   const [selectedBreakdownBranch, setSelectedBreakdownBranch] = useState("all");
   const [breakdownData, setBreakdownData] = useState(null);
-  const [_breakdownLoading, setBreakdownLoading] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(true);
   const [branchesList, setBranchesList] = useState([]);
   const [netSummary, setNetSummary] = useState(null);
-  const [_netSummaryLoading, setNetSummaryLoading] = useState(false);
 
-  // Modals
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [duplicateData, setDuplicateData] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -77,7 +100,6 @@ const Expenses = () => {
     onConfirm: null,
   });
 
-  // Handle Search Debounce
   useEffect(() => {
     const handler = setTimeout(() => {
       setSearch(debouncedSearch);
@@ -100,15 +122,12 @@ const Expenses = () => {
         ...buildDateFilterParams(createdDateFilter),
       };
 
-      if (selectedGym && selectedGym !== "All Gyms") {
-        params.gymId = selectedGym;
-      }
+      if (selectedGym && selectedGym !== "All Gyms") params.gymId = selectedGym;
       if (selectedBranch && selectedBranch !== "All Branches") {
         params.branchId = selectedBranch;
       }
 
       const response = await api.get("/expenses", { params });
-      
       setExpenses(response.data.data.expenses);
       setMetrics(response.data.data.metrics);
       setTotalItems(response.data.data.pagination.totalItems);
@@ -131,16 +150,12 @@ const Expenses = () => {
   }, [currentPage, limit, search, sortConfig, createdDateFilter, selectedGym, selectedBranch, user]);
 
   const handleSort = (key) => {
-    let direction = "asc";
-    if (sortConfig.key === key && sortConfig.direction === "asc") {
-      direction = "desc";
-    }
+    const direction =
+      sortConfig.key === key && sortConfig.direction === "asc" ? "desc" : "asc";
     setSortConfig({ key, direction });
   };
 
-  const handleSearch = (value) => {
-    setDebouncedSearch(value);
-  };
+  const getSortDir = (key) => (sortConfig.key === key ? sortConfig.direction : null);
 
   const handleExport = async () => {
     try {
@@ -151,9 +166,7 @@ const Expenses = () => {
         sortKey: sortConfig.key,
         sortDirection: sortConfig.direction,
       };
-      if (selectedGym && selectedGym !== "All Gyms") {
-        params.gymId = selectedGym;
-      }
+      if (selectedGym && selectedGym !== "All Gyms") params.gymId = selectedGym;
       if (selectedBranch && selectedBranch !== "All Branches") {
         params.branchId = selectedBranch;
       }
@@ -201,92 +214,58 @@ const Expenses = () => {
     }
   };
 
-  const toggleDropdown = (id) => {
-    if (activeDropdownId === id) {
-      setActiveDropdownId(null);
-    } else {
-      setActiveDropdownId(id);
-    }
-  };
-
   const fetchCategoryBreakdown = useCallback(async () => {
     try {
-      setBreakdownLoading(true);
-      const params = {
-        month: selectedMonth,
-      };
-
-      const effectiveBranch = selectedBreakdownBranch !== "all" 
-        ? selectedBreakdownBranch 
-        : (selectedBranch && selectedBranch !== "All Branches" ? selectedBranch : undefined);
-
-      if (effectiveBranch) {
-        params.branchId = effectiveBranch;
-      }
-      if (selectedGym && selectedGym !== "All Gyms") {
-        params.gymId = selectedGym;
-      }
+      const params = { month: selectedMonth };
+      const effectiveBranch =
+        selectedBreakdownBranch !== "all"
+          ? selectedBreakdownBranch
+          : selectedBranch && selectedBranch !== "All Branches"
+            ? selectedBranch
+            : undefined;
+      if (effectiveBranch) params.branchId = effectiveBranch;
+      if (selectedGym && selectedGym !== "All Gyms") params.gymId = selectedGym;
 
       const res = await api.get("/expenses/category-breakdown", { params });
-      if (res.data?.success) {
-        setBreakdownData(res.data.data);
-      }
+      if (res.data?.success) setBreakdownData(res.data.data);
     } catch (err) {
       console.error("Failed to fetch expense breakdown", err);
-    } finally {
-      setBreakdownLoading(false);
     }
   }, [selectedMonth, selectedBreakdownBranch, selectedGym, selectedBranch]);
 
   const fetchNetSummary = useCallback(async () => {
     try {
-      setNetSummaryLoading(true);
-      const params = {
-        month: selectedMonth,
-      };
-
-      const effectiveBranch = selectedBreakdownBranch !== "all" 
-        ? selectedBreakdownBranch 
-        : (selectedBranch && selectedBranch !== "All Branches" ? selectedBranch : undefined);
-
-      if (effectiveBranch) {
-        params.branchId = effectiveBranch;
-      }
-      if (selectedGym && selectedGym !== "All Gyms") {
-        params.gymId = selectedGym;
-      }
+      const params = { month: selectedMonth };
+      const effectiveBranch =
+        selectedBreakdownBranch !== "all"
+          ? selectedBreakdownBranch
+          : selectedBranch && selectedBranch !== "All Branches"
+            ? selectedBranch
+            : undefined;
+      if (effectiveBranch) params.branchId = effectiveBranch;
+      if (selectedGym && selectedGym !== "All Gyms") params.gymId = selectedGym;
 
       const res = await api.get("/expenses/net-summary", { params });
-      if (res.data?.success) {
-        setNetSummary(res.data.data);
-      }
+      if (res.data?.success) setNetSummary(res.data.data);
     } catch (err) {
       console.error("Failed to fetch net summary", err);
-    } finally {
-      setNetSummaryLoading(false);
     }
   }, [selectedMonth, selectedBreakdownBranch, selectedGym, selectedBranch]);
 
-  // Fetch branches list for breakdown filter
   useEffect(() => {
     const fetchBranches = async () => {
       try {
         const params = { limit: 100 };
-        if (selectedGym && selectedGym !== "All Gyms") {
-          params.gymId = selectedGym;
-        }
+        if (selectedGym && selectedGym !== "All Gyms") params.gymId = selectedGym;
         const res = await api.get("/branches", { params });
         setBranchesList(res.data?.data?.branches || []);
       } catch (err) {
         console.error("Failed to load branches for breakdown", err);
       }
     };
-    if (canViewExpenses) {
-      fetchBranches();
-    }
+    if (canViewExpenses) fetchBranches();
   }, [selectedGym, canViewExpenses]);
 
-  // Fetch breakdown and net summary when filters change
   useEffect(() => {
     if (canViewExpenses) {
       fetchCategoryBreakdown();
@@ -298,7 +277,8 @@ const Expenses = () => {
     setConfirmModal({
       isOpen: true,
       title: "Delete Expense",
-      message: "Are you sure you want to delete this expense? This action cannot be undone.",
+      message:
+        "Are you sure you want to delete this expense? This action cannot be undone.",
       confirmText: "Delete",
       variant: "danger",
       isLoading: false,
@@ -322,44 +302,56 @@ const Expenses = () => {
   const getCategoryColor = (category) => {
     switch (category?.toLowerCase()) {
       case "rent":
-        return "#2563eb"; // Blue
+        return "#9a6f0a";
       case "electricity":
       case "utilities":
-        return "#f59e0b"; // Amber
+        return "#f59e0b";
       case "maintenance":
-        return "#8b5cf6"; // Purple
+        return "#8b5cf6";
       case "salaries":
       case "salary":
-        return "#10b981"; // Emerald
-      case "other":
+        return "#10b981";
       default:
-        return "#64748b"; // Slate
+        return "#64748b";
     }
   };
 
-  // Avatar colors
   const getAvatarColorClass = (index) => {
-    const classes = ['av-blue', 'av-green', 'av-purple', 'av-orange'];
+    const classes = ["av-blue", "av-green", "av-purple", "av-orange"];
     return classes[index % classes.length];
   };
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-  };
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
+      amount
+    );
 
   const userRole = user?.role?.name || user?.role_name || user?.role || "";
   if (!canViewExpenses) {
     return (
       <div className="members-page" style={{ padding: "40px 20px", textAlign: "center" }}>
-        <div style={{ maxWidth: "480px", margin: "60px auto", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "12px", padding: "32px" }}>
-          <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "rgba(239, 68, 68, 0.1)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
-            <Lock size={28} style={{ color: "var(--danger, #ef4444)" }} />
+        <Card style={{ maxWidth: 480, margin: "60px auto", padding: 32 }}>
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              background: "rgba(239, 68, 68, 0.1)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 16px",
+            }}
+          >
+            <Lock size={28} style={{ color: "var(--accent-red)" }} />
           </div>
-          <h2 style={{ fontSize: "20px", fontWeight: "600", marginBottom: "8px", color: "var(--text-primary)" }}>Access Restricted</h2>
-          <p style={{ color: "var(--text-secondary)", fontSize: "14px", lineHeight: "1.5" }}>
+          <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+            Access Restricted
+          </h2>
+          <p style={{ color: "var(--text-secondary)", fontSize: 14, lineHeight: 1.5 }}>
             Your role ({userRole}) does not have permission to view or manage expenses.
           </p>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -378,9 +370,12 @@ const Expenses = () => {
             onCtaClick={canAddExpense ? () => setIsCreateModalOpen(true) : undefined}
           />
           {canAddExpense && (
-            <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-              <i className="fa-solid fa-plus"></i> Add Expense
-            </button>
+            <Button
+              icon={<Plus size={15} />}
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              Add Expense
+            </Button>
           )}
         </div>
       </div>
@@ -388,7 +383,9 @@ const Expenses = () => {
       <div className="stats">
         <div className="stat-card">
           <div className="stat-label">Total Amount Spent</div>
-          <div className="stat-val c-default">{formatCurrency(metrics.totalAmount)}</div>
+          <div className="stat-val c-default">
+            {formatCurrency(metrics.totalAmount)}
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Total Entries</div>
@@ -396,404 +393,398 @@ const Expenses = () => {
         </div>
       </div>
 
-      {/* Monthly Financial Net Summary Card */}
-      <div className="table-card" style={{ marginBottom: "20px", padding: "20px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "18px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div style={{
-              width: "36px",
-              height: "36px",
-              borderRadius: "10px",
-              background: netSummary?.isProfit ? "rgba(22, 163, 74, 0.12)" : "rgba(220, 38, 38, 0.12)",
-              color: netSummary?.isProfit ? "#16a34a" : "#dc2626",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}>
-              {netSummary?.isProfit ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
-            </div>
-            <div>
-              <h2 style={{ fontSize: "17px", fontWeight: "600", margin: 0, color: "var(--text-primary)" }}>
-                Monthly Financial Summary
-              </h2>
-              <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px" }}>
-                {netSummary?.period?.monthLabel || "Current Month"} · {netSummary?.branchName || "All Branches"}
-              </div>
-            </div>
-          </div>
-
-          {/* Month & Branch Filters */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <Calendar size={14} style={{ color: "var(--text-secondary)" }} />
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                aria-label="Select financial summary month"
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: "6px",
-                  border: "1px solid var(--border)",
-                  background: "var(--surface)",
-                  color: "var(--text-primary)",
-                  fontSize: "13px",
-                  outline: "none",
-                }}
-              />
-            </div>
-
-            <select
-              value={selectedBreakdownBranch}
-              onChange={(e) => setSelectedBreakdownBranch(e.target.value)}
-              aria-label="Select financial summary branch"
-              style={{
-                padding: "6px 10px",
-                borderRadius: "6px",
-                border: "1px solid var(--border)",
-                background: "var(--surface)",
-                color: "var(--text-primary)",
-                fontSize: "13px",
-                outline: "none",
-                minWidth: "140px",
-              }}
-            >
-              <option value="all">All Branches</option>
-              {branchesList.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* 3 Metric Cards: Revenue, Expenses, Net Profit/Loss */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: "16px",
-          marginBottom: "16px"
-        }}>
-          {/* Monthly Revenue Card */}
-          <div style={{
-            background: "var(--surface-hover, rgba(37, 99, 235, 0.04))",
-            border: "1px solid var(--border)",
-            borderRadius: "10px",
-            padding: "16px",
+      <Card style={{ marginBottom: 20 }}>
+        <div
+          style={{
             display: "flex",
-            flexDirection: "column",
             justifyContent: "space-between",
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "13px", fontWeight: "500", color: "var(--text-secondary)" }}>
-                Monthly Revenue
-              </span>
-              <div style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "6px",
-                background: "rgba(37, 99, 235, 0.12)",
-                color: "#2563eb",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 18,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                background: netSummary?.isProfit
+                  ? "rgba(22, 163, 74, 0.12)"
+                  : "rgba(220, 38, 38, 0.12)",
+                color: netSummary?.isProfit ? "#16a34a" : "#dc2626",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-              }}>
-                <TrendingUp size={16} />
+              }}
+            >
+              {netSummary?.isProfit ? (
+                <TrendingUp size={20} />
+              ) : (
+                <TrendingDown size={20} />
+              )}
+            </div>
+            <div>
+              <h2 style={{ fontSize: 17, fontWeight: 600, margin: 0 }}>
+                Monthly Financial Summary
+              </h2>
+              <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
+                {netSummary?.period?.monthLabel || "Current Month"} ·{" "}
+                {netSummary?.branchName || "All Branches"}
               </div>
             </div>
-            <div style={{ fontSize: "22px", fontWeight: "700", color: "#2563eb" }}>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ width: 165 }}>
+              <Input
+                type="month"
+                size="sm"
+                leftIcon={<CalendarIcon size={14} />}
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                aria-label="Select financial summary month"
+              />
+            </div>
+
+            <div style={{ minWidth: 155 }}>
+              <Select
+                size="sm"
+                value={selectedBreakdownBranch}
+                onChange={(e) => setSelectedBreakdownBranch(e.target.value)}
+                aria-label="Select financial summary branch"
+                options={[
+                  { value: "all", label: "All Branches" },
+                  ...branchesList.map((b) => ({ value: b.id, label: b.name })),
+                ]}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: 16,
+            marginBottom: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: 10,
+              padding: 16,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)" }}>
+                Monthly Revenue
+              </span>
+              <TrendingUp size={16} color="#9a6f0a" />
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: "#9a6f0a" }}>
               {formatCurrency(netSummary?.revenue || 0)}
             </div>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "4px" }}>
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4 }}>
               {netSummary?.paymentCount || 0} completed payments
             </div>
           </div>
 
-          {/* Monthly Expenses Card */}
-          <div style={{
-            background: "var(--surface-hover, rgba(245, 158, 11, 0.04))",
-            border: "1px solid var(--border)",
-            borderRadius: "10px",
-            padding: "16px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "13px", fontWeight: "500", color: "var(--text-secondary)" }}>
+          <div
+            style={{
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: 10,
+              padding: 16,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)" }}>
                 Monthly Expenses
               </span>
-              <div style={{
-                width: "28px",
-                height: "28px",
-                borderRadius: "6px",
-                background: "rgba(245, 158, 11, 0.12)",
-                color: "#f59e0b",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}>
-                <TrendingDown size={16} />
-              </div>
+              <TrendingDown size={16} color="#f59e0b" />
             </div>
-            <div style={{ fontSize: "22px", fontWeight: "700", color: "#d97706" }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: "#d97706" }}>
               {formatCurrency(netSummary?.expenses || 0)}
             </div>
-            <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "4px" }}>
+            <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4 }}>
               {netSummary?.expenseCount || 0} expense records
             </div>
           </div>
 
-          {/* Net Profit / Loss Card (Green for Profit, Red for Loss) */}
-          <div style={{
-            background: netSummary?.isProfit ? "rgba(22, 163, 74, 0.08)" : "rgba(220, 38, 38, 0.08)",
-            border: netSummary?.isProfit ? "1px solid rgba(22, 163, 74, 0.35)" : "1px solid rgba(220, 38, 38, 0.35)",
-            borderRadius: "10px",
-            padding: "16px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{
-                fontSize: "13px",
-                fontWeight: "600",
-                color: netSummary?.isProfit ? "#16a34a" : "#dc2626"
-              }}>
+          <div
+            style={{
+              background: netSummary?.isProfit
+                ? "rgba(22, 163, 74, 0.08)"
+                : "rgba(220, 38, 38, 0.08)",
+              border: netSummary?.isProfit
+                ? "1px solid rgba(22, 163, 74, 0.35)"
+                : "1px solid rgba(220, 38, 38, 0.35)",
+              borderRadius: 10,
+              padding: 16,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+              <span
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: netSummary?.isProfit ? "#16a34a" : "#dc2626",
+                }}
+              >
                 {netSummary?.isProfit ? "Net Profit" : "Net Loss"}
               </span>
-              <span style={{
-                fontSize: "11px",
-                fontWeight: "700",
-                letterSpacing: "0.5px",
-                padding: "3px 8px",
-                borderRadius: "12px",
-                textTransform: "uppercase",
-                background: netSummary?.isProfit ? "rgba(22, 163, 74, 0.18)" : "rgba(220, 38, 38, 0.18)",
+              <Badge variant={netSummary?.isProfit ? "success" : "danger"}>
+                {netSummary?.status === "break-even"
+                  ? "Break-Even"
+                  : netSummary?.isProfit
+                    ? "Profit"
+                    : "Loss"}
+              </Badge>
+            </div>
+            <div
+              style={{
+                fontSize: 22,
+                fontWeight: 700,
                 color: netSummary?.isProfit ? "#16a34a" : "#dc2626",
-              }}>
-                {netSummary?.status === "break-even" ? "Break-Even" : netSummary?.isProfit ? "Profit" : "Loss"}
-              </span>
+              }}
+            >
+              {netSummary?.netProfitLoss >= 0
+                ? `+${formatCurrency(netSummary?.netProfitLoss || 0)}`
+                : formatCurrency(netSummary?.netProfitLoss || 0)}
             </div>
-            <div style={{
-              fontSize: "22px",
-              fontWeight: "700",
-              color: netSummary?.isProfit ? "#16a34a" : "#dc2626"
-            }}>
-              {netSummary?.netProfitLoss >= 0 ? `+${formatCurrency(netSummary?.netProfitLoss || 0)}` : formatCurrency(netSummary?.netProfitLoss || 0)}
-            </div>
-            <div style={{
-              fontSize: "12px",
-              fontWeight: "500",
-              color: netSummary?.isProfit ? "#15803d" : "#b91c1c",
-              marginTop: "4px"
-            }}>
-              {netSummary?.revenue > 0 
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 500,
+                color: netSummary?.isProfit ? "#16a34a" : "#dc2626",
+                marginTop: 4,
+              }}
+            >
+              {netSummary?.revenue > 0
                 ? `${netSummary?.profitMargin}% profit margin`
-                : (netSummary?.expenses > 0 ? "100% loss margin (no revenue)" : "No activity recorded")}
+                : netSummary?.expenses > 0
+                  ? "100% loss margin (no revenue)"
+                  : "No activity recorded"}
             </div>
           </div>
         </div>
 
-        {/* Comparison Balance Bar */}
         {netSummary && (netSummary.revenue > 0 || netSummary.expenses > 0) && (
-          <div style={{ marginTop: "8px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--text-secondary)", marginBottom: "5px" }}>
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--text-secondary)", marginBottom: 5 }}>
               <span>Revenue: {formatCurrency(netSummary.revenue)}</span>
               <span>Expenses: {formatCurrency(netSummary.expenses)}</span>
             </div>
-            <div style={{
-              height: "8px",
-              borderRadius: "4px",
-              background: "var(--border)",
-              overflow: "hidden",
-              display: "flex",
-              width: "100%",
-            }}>
-              <div style={{
-                width: `${Math.min(100, (netSummary.revenue / Math.max(netSummary.revenue + netSummary.expenses, 1)) * 100)}%`,
-                background: "#2563eb",
-                transition: "width 0.3s ease",
-              }} title={`Revenue: ${formatCurrency(netSummary.revenue)}`} />
-              <div style={{
-                width: `${Math.min(100, (netSummary.expenses / Math.max(netSummary.revenue + netSummary.expenses, 1)) * 100)}%`,
-                background: "#f59e0b",
-                transition: "width 0.3s ease",
-              }} title={`Expenses: ${formatCurrency(netSummary.expenses)}`} />
+            <div
+              style={{
+                height: 8,
+                borderRadius: 4,
+                background: "var(--border-subtle)",
+                overflow: "hidden",
+                display: "flex",
+                width: "100%",
+              }}
+            >
+              <div
+                style={{
+                  width: `${Math.min(100, (netSummary.revenue / Math.max(netSummary.revenue + netSummary.expenses, 1)) * 100)}%`,
+                  background: "#9a6f0a",
+                  transition: "width 0.3s ease",
+                }}
+                title={`Revenue: ${formatCurrency(netSummary.revenue)}`}
+              />
+              <div
+                style={{
+                  width: `${Math.min(100, (netSummary.expenses / Math.max(netSummary.revenue + netSummary.expenses, 1)) * 100)}%`,
+                  background: "#f59e0b",
+                  transition: "width 0.3s ease",
+                }}
+                title={`Expenses: ${formatCurrency(netSummary.expenses)}`}
+              />
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Category Breakdown Card */}
-      <div className="table-card" style={{ marginBottom: "20px", padding: "18px 20px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <div style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "8px",
-              background: "rgba(37, 99, 235, 0.1)",
-              color: "#2563eb",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}>
+      <Card style={{ marginBottom: 20 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 16,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: "rgba(184, 134, 11, 0.1)",
+                color: "#9a6f0a",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               <PieChart size={18} />
             </div>
             <div>
-              <h2 style={{ fontSize: "16px", fontWeight: "600", margin: 0, color: "var(--text-primary)" }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
                 Expense Category Breakdown
               </h2>
-              <div style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "2px" }}>
-                {breakdownData?.period?.monthLabel || "Current Month"} · {formatCurrency(breakdownData?.totalAmount || 0)} Total
+              <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
+                {breakdownData?.period?.monthLabel || "Current Month"} ·{" "}
+                {formatCurrency(breakdownData?.totalAmount || 0)} Total
               </div>
             </div>
           </div>
 
-          {/* Month & Branch Filters */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            {/* Month selector */}
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <Calendar size={14} style={{ color: "var(--text-secondary)" }} />
-              <input
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ width: 165 }}>
+              <Input
                 type="month"
+                size="sm"
+                leftIcon={<CalendarIcon size={14} />}
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: "6px",
-                  border: "1px solid var(--border)",
-                  background: "var(--surface)",
-                  color: "var(--text-primary)",
-                  fontSize: "13px",
-                  outline: "none",
-                }}
+                aria-label="Select breakdown month"
               />
             </div>
 
-            {/* Branch selector */}
-            <select
-              value={selectedBreakdownBranch}
-              onChange={(e) => setSelectedBreakdownBranch(e.target.value)}
-              style={{
-                padding: "6px 10px",
-                borderRadius: "6px",
-                border: "1px solid var(--border)",
-                background: "var(--surface)",
-                color: "var(--text-primary)",
-                fontSize: "13px",
-                outline: "none",
-                minWidth: "140px",
-              }}
-            >
-              <option value="all">All Branches</option>
-              {branchesList.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
+            <div style={{ minWidth: 155 }}>
+              <Select
+                size="sm"
+                value={selectedBreakdownBranch}
+                onChange={(e) => setSelectedBreakdownBranch(e.target.value)}
+                aria-label="Select breakdown branch"
+                options={[
+                  { value: "all", label: "All Branches" },
+                  ...branchesList.map((b) => ({ value: b.id, label: b.name })),
+                ]}
+              />
+            </div>
 
-            {/* Toggle view button */}
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={showBreakdown ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               onClick={() => setShowBreakdown(!showBreakdown)}
-              className="tool-btn"
-              style={{ padding: "6px 10px", height: "auto", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}
               title={showBreakdown ? "Collapse Breakdown" : "Expand Breakdown"}
             >
-              {showBreakdown ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               {showBreakdown ? "Hide" : "Show"}
-            </button>
+            </Button>
           </div>
         </div>
 
         {showBreakdown && (
           <>
-            {/* Stacked Progress Bar */}
             {breakdownData?.totalAmount > 0 ? (
-              <div style={{
-                height: "10px",
-                borderRadius: "6px",
-                display: "flex",
-                overflow: "hidden",
-                backgroundColor: "var(--border)",
-                marginBottom: "20px"
-              }}>
-                {breakdownData?.breakdown.filter((item) => item.percentage > 0).map((item) => (
-                  <div
-                    key={item.category}
-                    style={{
-                      width: `${item.percentage}%`,
-                      backgroundColor: getCategoryColor(item.category),
-                      transition: "width 0.3s ease",
-                    }}
-                    title={`${item.category}: ${formatCurrency(item.totalAmount)} (${item.percentage}%)`}
-                  />
-                ))}
+              <div
+                style={{
+                  height: 10,
+                  borderRadius: 6,
+                  display: "flex",
+                  overflow: "hidden",
+                  backgroundColor: "var(--border-subtle)",
+                  marginBottom: 20,
+                }}
+              >
+                {breakdownData.breakdown
+                  .filter((item) => item.percentage > 0)
+                  .map((item) => (
+                    <div
+                      key={item.category}
+                      style={{
+                        width: `${item.percentage}%`,
+                        backgroundColor: getCategoryColor(item.category),
+                        transition: "width 0.3s ease",
+                      }}
+                      title={`${item.category}: ${formatCurrency(item.totalAmount)} (${item.percentage}%)`}
+                    />
+                  ))}
               </div>
             ) : (
-              <div style={{
-                height: "6px",
-                borderRadius: "4px",
-                backgroundColor: "var(--border)",
-                marginBottom: "20px"
-              }} />
+              <div
+                style={{
+                  height: 6,
+                  borderRadius: 4,
+                  backgroundColor: "var(--border-subtle)",
+                  marginBottom: 20,
+                }}
+              />
             )}
 
-            {/* Category Cards Grid */}
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: "12px",
-            }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 12,
+              }}
+            >
               {breakdownData?.breakdown?.map((item) => {
                 const color = getCategoryColor(item.category);
                 return (
                   <div
                     key={item.category}
                     style={{
-                      border: "1px solid var(--border)",
-                      borderRadius: "8px",
+                      border: "1px solid var(--border-subtle)",
+                      borderRadius: 8,
                       padding: "12px 14px",
-                      backgroundColor: "var(--surface-alt, var(--surface))",
+                      backgroundColor: "var(--bg-subtle)",
                       display: "flex",
                       flexDirection: "column",
                       justifyContent: "space-between",
-                      gap: "8px",
+                      gap: 8,
                       position: "relative",
                       overflow: "hidden",
                     }}
                   >
-                    <div style={{
-                      position: "absolute",
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: "4px",
-                      backgroundColor: color,
-                    }} />
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: 4,
+                        backgroundColor: color,
+                      }}
+                    />
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary)" }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
                         {item.category}
                       </span>
-                      <span style={{
-                        fontSize: "11px",
-                        fontWeight: "600",
-                        padding: "2px 6px",
-                        borderRadius: "10px",
-                        backgroundColor: `${color}1A`,
-                        color: color,
-                      }}>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          padding: "2px 6px",
+                          borderRadius: 10,
+                          backgroundColor: `${color}1A`,
+                          color,
+                        }}
+                      >
                         {item.percentage}%
                       </span>
                     </div>
 
-                    <div style={{ fontSize: "16px", fontWeight: "700", color: "var(--text-primary)" }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text-primary)" }}>
                       {formatCurrency(item.totalAmount)}
                     </div>
 
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", color: "var(--text-secondary)" }}>
-                      <span>{item.count} {item.count === 1 ? "entry" : "entries"}</span>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: "var(--text-secondary)" }}>
+                      <span>
+                        {item.count} {item.count === 1 ? "entry" : "entries"}
+                      </span>
                       {breakdownData?.totalAmount > 0 && (
-                        <div style={{ width: "50px", height: "4px", backgroundColor: "var(--border)", borderRadius: "2px", overflow: "hidden" }}>
+                        <div style={{ width: 50, height: 4, backgroundColor: "var(--border-subtle)", borderRadius: 2, overflow: "hidden" }}>
                           <div style={{ width: `${item.percentage}%`, height: "100%", backgroundColor: color }} />
                         </div>
                       )}
@@ -804,21 +795,22 @@ const Expenses = () => {
             </div>
           </>
         )}
-      </div>
+      </Card>
 
       <div className="table-card">
-        <div className="toolbar" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
-            <div className="search-bar">
-              <i className="fa-solid fa-magnifying-glass"></i>
-              <input
+        <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ minWidth: 220, flex: "0 1 280px" }}>
+              <Input
                 type="text"
+                size="sm"
+                leftIcon={<Search size={14} />}
                 placeholder="Search expenses..."
                 value={debouncedSearch}
-                onChange={(e) => handleSearch(e.target.value)}
+                onChange={(e) => setDebouncedSearch(e.target.value)}
               />
             </div>
-            <DatePicker
+            <Calendar
               value={createdDateFilter}
               onChange={(val) => {
                 setCreatedDateFilter(val);
@@ -830,18 +822,28 @@ const Expenses = () => {
               maxDate={new Date()}
             />
           </div>
-          <button className="tool-btn" onClick={handleExport} title="Download as Excel">
-            <i className="fa-solid fa-download"></i> Export
-          </button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Download size={14} />}
+            onClick={handleExport}
+            title="Download as Excel"
+          >
+            Export
+          </Button>
         </div>
 
-        {error && <div className="error-message" style={{padding: '16px', color: 'red'}}>{error}</div>}
+        {error && (
+          <div className="error-message" style={{ padding: "16px", color: "var(--accent-red)" }}>
+            {error}
+          </div>
+        )}
 
         {loading ? (
           <div className="loading-state gyms-message">Loading...</div>
         ) : expenses.length === 0 ? (
-          <EmptyState 
-            icon="fa-folder-open" 
+          <EmptyState
+            icon="fa-folder-open"
             searchQuery={debouncedSearch}
             moduleKey="expenses"
             hasActiveFilters={Boolean(createdDateFilter)}
@@ -849,143 +851,159 @@ const Expenses = () => {
             onButtonClick={canAddExpense ? () => setIsCreateModalOpen(true) : undefined}
           />
         ) : (
-          <div className="table-wrapper">
-            <table className="table-expenses">
-              <thead>
-                <tr>
-                  <th style={{ width: 40 }}>
-                    <input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} />
-                  </th>
-                  <th onClick={() => handleSort("description")} className="sortable">
-                    Description <span className="sort-icon">{sortConfig.key === "description" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("amount")} className="sortable">
-                    Amount <span className="sort-icon">{sortConfig.key === "amount" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("expense_date")} className="sortable">
-                    Date <span className="sort-icon">{sortConfig.key === "expense_date" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("gym_name")} className="sortable">
-                    Gym / Branch <span className="sort-icon">{sortConfig.key === "gym_name" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th>Added By</th>
-                  <th onClick={() => handleSort("created_at")} className="sortable">
-                    Created At <span className="sort-icon">{sortConfig.key === "created_at" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th className="col-actions" style={{ width: "80px" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                  {expenses.map((expense, i) => (
-                      <tr key={expense.id}>
-                        <td>
-                          <input type="checkbox" className="cb" aria-label={`Select ${expense.description || expense.category}`} checked={isSelected(expense.id)} onChange={() => toggleRow(expense.id)} />
-                        </td>
-                        <td>
-                          <div className="member-cell">
-                            <div className={`av ${getAvatarColorClass(i)}`}>{expense.category ? expense.category.charAt(0).toUpperCase() : "E"}</div>
-                            <div>
-                              <button className="m-name">{expense.description || expense.category}</button>
-                              <div className="m-sub">{expense.category}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="c-default" style={{fontWeight: '600'}}>{formatCurrency(expense.amount)}</div>
-                        </td>
-                        <td>
-                          <div className="c-default">
-                            {new Date(expense.expense_date).toLocaleDateString('en-GB')}
-                          </div>
-                        </td>
-                        <td>
-                          <span className="gym-cell">
-                            {expense.gym_name || "-"} {expense.branch_name ? `· ${expense.branch_name}` : ""}
-                          </span>
-                        </td>
-                        <td>
-                           <div className="c-email muted">{expense.added_by_name || "—"}</div>
-                        </td>
-                        <CreatedAtCell value={expense.created_at} />
-                        <td className="col-actions">
-                          <ActionMenu
-                            isOpen={activeDropdownId === expense.id}
-                            onToggle={() => toggleDropdown(expense.id)}
-                            onClose={() => setActiveDropdownId(null)}
-                            rowIndex={i}
-                            rowCount={expenses.length}
-                          >
-                            {canAddExpense && (
-                              <ActionMenuItem
-                                icon={Copy}
-                                onClick={() => {
-                                  setDuplicateData(expense);
-                                  setIsCreateModalOpen(true);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                Duplicate
-                              </ActionMenuItem>
-                            )}
-                            {canEditExpense && (
-                              <ActionMenuItem
-                                icon={Pencil}
-                                onClick={() => {
-                                  setSelectedExpense(expense);
-                                  setIsEditModalOpen(true);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                Edit
-                              </ActionMenuItem>
-                            )}
-                            {canEditExpense && canDeleteExpense && <ActionMenuDivider />}
-                            {canDeleteExpense && (
-                              <ActionMenuItem
-                                icon={Trash2}
-                                danger
-                                onClick={() => {
-                                  handleDeleteClick(expense.id);
-                                  setActiveDropdownId(null);
-                                }}
-                              >
-                                Delete
-                              </ActionMenuItem>
-                            )}
-                          </ActionMenu>
-                        </td>
-                      </tr>
-                    ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="table-expenses" cardClassName="ui-table-embedded">
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>
+                  <input
+                    type="checkbox"
+                    className="cb"
+                    aria-label="Select all"
+                    checked={isAllSelected}
+                    onChange={toggleAll}
+                  />
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("description")} onSort={() => handleSort("description")}>
+                  Description
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("amount")} onSort={() => handleSort("amount")}>
+                  Amount
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("expense_date")} onSort={() => handleSort("expense_date")}>
+                  Date
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("gym_name")} onSort={() => handleSort("gym_name")}>
+                  Gym / Branch
+                </TableHeaderCell>
+                <TableHeaderCell>Added By</TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("created_at")} onSort={() => handleSort("created_at")}>
+                  Created At
+                </TableHeaderCell>
+                <TableHeaderCell className="col-actions">Actions</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {expenses.map((expense, i) => (
+                <TableRow key={expense.id}>
+                  <TableCell>
+                    <input
+                      type="checkbox"
+                      className="cb"
+                      aria-label={`Select ${expense.description || expense.category}`}
+                      checked={isSelected(expense.id)}
+                      onChange={() => toggleRow(expense.id)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div className="member-cell">
+                      <div className={`av ${getAvatarColorClass(i)}`}>
+                        {expense.category ? expense.category.charAt(0).toUpperCase() : "E"}
+                      </div>
+                      <div>
+                        <button
+                          type="button"
+                          className="m-name"
+                          onClick={() => {
+                            if (canEditExpense) {
+                              setSelectedExpense(expense);
+                              setIsEditModalOpen(true);
+                            }
+                          }}
+                        >
+                          {expense.description || expense.category}
+                        </button>
+                        <div className="m-sub">{expense.category}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="c-default" style={{ fontWeight: 600 }}>
+                      {formatCurrency(expense.amount)}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="c-default">
+                      {new Date(expense.expense_date).toLocaleDateString("en-GB")}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="gym-cell">
+                      {expense.gym_name || "-"}{" "}
+                      {expense.branch_name ? `· ${expense.branch_name}` : ""}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="c-email muted">{expense.added_by_name || "—"}</div>
+                  </TableCell>
+                  <CreatedAtCell value={expense.created_at} />
+                  <TableCell className="col-actions">
+                    <ActionMenu
+                      isOpen={activeDropdownId === expense.id}
+                      onToggle={() =>
+                        setActiveDropdownId(
+                          activeDropdownId === expense.id ? null : expense.id
+                        )
+                      }
+                      onClose={() => setActiveDropdownId(null)}
+                      rowIndex={i}
+                      rowCount={expenses.length}
+                    >
+                      {canAddExpense && (
+                        <ActionMenuItem
+                          icon={Copy}
+                          onClick={() => {
+                            setDuplicateData(expense);
+                            setIsCreateModalOpen(true);
+                            setActiveDropdownId(null);
+                          }}
+                        >
+                          Duplicate
+                        </ActionMenuItem>
+                      )}
+                      {canEditExpense && (
+                        <ActionMenuItem
+                          icon={Pencil}
+                          onClick={() => {
+                            setSelectedExpense(expense);
+                            setIsEditModalOpen(true);
+                            setActiveDropdownId(null);
+                          }}
+                        >
+                          Edit
+                        </ActionMenuItem>
+                      )}
+                      {canEditExpense && canDeleteExpense && <ActionMenuDivider />}
+                      {canDeleteExpense && (
+                        <ActionMenuItem
+                          icon={Trash2}
+                          danger
+                          onClick={() => {
+                            handleDeleteClick(expense.id);
+                            setActiveDropdownId(null);
+                          }}
+                        >
+                          Delete
+                        </ActionMenuItem>
+                      )}
+                    </ActionMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
 
-        {/* Pagination */}
-        <div className="table-footer">
-          <div className="footer-info">
-            Showing {totalItems === 0 ? 0 : (currentPage - 1) * limit + 1}–{Math.min(currentPage * limit, totalItems)} of {totalItems} expenses
-            <select className="limit-select" disabled>
-              <option>10</option>
-            </select>
-          </div>
-          <div className="pagination">
-            <button
-              className="pg-btn"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-            >
-              Prev
-            </button>
-            <button
-              className="pg-btn"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages || totalPages === 0}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          limit={limit}
+          onPageChange={(p) => setCurrentPage(p)}
+          onLimitChange={(n) => {
+            setLimit(n);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       <CreateExpense
