@@ -123,7 +123,7 @@
 }
 
 .authorized-roles-list {
-  color: var(--brand-accent, #6366f1);
+  color: var(--brand-gold, #9a6f0a);
   font-weight: 600;
 }
 
@@ -159,14 +159,14 @@
 }
 
 .btn-no-permission-home {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #b8860b 0%, #9a6f0a 100%);
+  color: var(--brand-on-primary, #ffffff);
   border: none;
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
 }
 
 .btn-no-permission-home:hover {
-  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+  background: linear-gradient(135deg, #9a6f0a 0%, #7d5907 100%);
   transform: translateY(-1px);
 }
 

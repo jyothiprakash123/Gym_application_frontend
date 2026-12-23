@@ -39,9 +39,9 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #2563eb;
+  background-color: #faf4e3;
+  border: 1px solid #e8d595;
+  color: #9a6f0a;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,8 +105,8 @@
 
 .zoho-search-box:focus-within {
   background-color: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  border-color: #9a6f0a;
+  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
 }
 
 .zoho-search-box .search-icon {
@@ -286,7 +286,7 @@
 }
 
 .zoho-sidebar-category.active-category {
-  color: #2563eb;
+  color: #9a6f0a;
   font-weight: 600;
 }
 
@@ -328,17 +328,17 @@
 
 /* Active sub-item: Signature Zoho blue pill */
 .zoho-sidebar-subitem.active-pill {
-  background-color: #2563eb;
+  background-color: #9a6f0a;
   color: #ffffff;
   border-radius: 20px;
   margin: 2px 14px;
   padding: 7px 18px 7px 22px;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 4px rgba(184, 134, 11, 0.25);
 }
 
 .zoho-sidebar-subitem.active-pill:hover {
-  background-color: #1d4ed8;
+  background-color: #7d5907;
   color: #ffffff;
 }
 
@@ -378,7 +378,7 @@
 }
 
 .btn-new-role {
-  background-color: #2563eb;
+  background-color: #9a6f0a;
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -390,12 +390,12 @@
   align-items: center;
   gap: 6px;
   transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 1px 2px rgba(184, 134, 11, 0.2);
 }
 
 .btn-new-role:hover {
-  background-color: #1d4ed8;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  background-color: #7d5907;
+  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.3);
 }
 
 .btn-new-role:active {
@@ -429,7 +429,7 @@
 }
 
 .zoho-table-wrapper::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
+  background: #9a6f0a;
 }
 
 .zoho-roles-table {
@@ -477,7 +477,7 @@
 }
 
 .role-name-link {
-  color: #2563eb;
+  color: #9a6f0a;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -487,7 +487,7 @@
 }
 
 .role-name-link:hover {
-  color: #1d4ed8;
+  color: #7d5907;
   text-decoration: underline;
 }
 
@@ -597,8 +597,8 @@
 /* Alert Box (Screenshot 2: Default role notice) */
 .zoho-info-alert {
   background-color: #f0f7ff;
-  border: 1px solid #bfdbfe;
-  color: #1e40af;
+  border: 1px solid #e8d595;
+  color: #7d5907;
   border-radius: 4px;
   padding: 10px 14px;
   font-size: 13px;
@@ -610,7 +610,7 @@
 }
 
 .zoho-info-alert .info-icon {
-  color: #2563eb;
+  color: #9a6f0a;
   flex-shrink: 0;
 }
 
@@ -653,8 +653,8 @@
 }
 
 .form-text-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  border-color: #9a6f0a;
+  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
 }
 
 .form-textarea {
@@ -672,8 +672,8 @@
 }
 
 .form-textarea:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  border-color: #9a6f0a;
+  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
 }
 
 /* Accountant checkbox container (Screenshot 2) */
@@ -753,7 +753,7 @@
 }
 
 .matrix-table-container::-webkit-scrollbar-thumb:hover {
-  background: #2563eb !important;
+  background: #9a6f0a !important;
 }
 
 .permissions-matrix-table {
@@ -812,7 +812,7 @@
 }
 
 .link-more-permissions {
-  color: #2563eb;
+  color: #9a6f0a;
   font-size: 12px;
   font-weight: 500;
   background: none;
@@ -824,7 +824,7 @@
 
 .link-more-permissions:hover {
   text-decoration: underline;
-  color: #1d4ed8;
+  color: #7d5907;
 }
 
 /* Custom Checkbox */
@@ -833,7 +833,7 @@
   height: 16px;
   border-radius: 3px;
   border: 1px solid #94a3b8;
-  accent-color: #2563eb;
+  accent-color: #9a6f0a;
   cursor: pointer;
   vertical-align: middle;
 }
@@ -869,7 +869,7 @@
 }
 
 .btn-proceed {
-  background-color: #2563eb;
+  background-color: #9a6f0a;
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -878,11 +878,11 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 1px 2px rgba(184, 134, 11, 0.2);
 }
 
 .btn-proceed:hover {
-  background-color: #1d4ed8;
+  background-color: #7d5907;
 }
 
 .btn-cancel {
@@ -924,7 +924,7 @@
 }
 
 .btn-invite-user {
-  background-color: #2563eb;
+  background-color: #9a6f0a;
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -939,7 +939,7 @@
 }
 
 .btn-invite-user:hover {
-  background-color: #1d4ed8;
+  background-color: #7d5907;
 }
 
 .user-status-pill {
@@ -975,13 +975,26 @@
 }
 
 .zoho-modal-dialog {
+  position: relative;
   background-color: #ffffff;
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   width: 100%;
   max-width: 480px;
   overflow: hidden;
   animation: modalScale 0.18s ease-out;
+}
+
+.zoho-modal-dialog::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
+  pointer-events: none;
+  z-index: 20;
 }
 
 @keyframes modalScale {
@@ -1082,7 +1095,7 @@
 }
 
 .form-select-input:focus {
-  border-color: #2563eb;
+  border-color: #9a6f0a;
 }
 
 /* ======================================================
@@ -1125,9 +1138,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e40af;
+  background-color: #faf4e3;
+  border: 1px solid #e8d595;
+  color: #7d5907;
   font-size: 12px;
   font-weight: 600;
   padding: 6px 12px;
@@ -1170,7 +1183,7 @@
   height: 40px;
   border-radius: 8px;
   background-color: #f1f5f9;
-  color: #2563eb;
+  color: #9a6f0a;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1266,7 +1279,7 @@
 }
 
 .masters-toggle-switch input:checked+.masters-slider {
-  background-color: #2563eb;
+  background-color: #9a6f0a;
 }
 
 .masters-toggle-switch input:checked+.masters-slider:before {
@@ -1424,7 +1437,6 @@
   border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  overflow: visible;
 }
 
 .flexaura-plans-table {
@@ -1500,11 +1512,11 @@
 }
 
 .flexaura-plan-tier-dot.tier-growth {
-  background: #2563eb;
+  background: #9a6f0a;
 }
 
 .flexaura-plan-tier-dot.tier-pro {
-  background: #7c3aed;
+  background: #d4af37;
 }
 
 .flexaura-plan-tier-dot.tier-enterprise {
@@ -1553,10 +1565,10 @@
 }
 
 .flexaura-eye-btn:hover {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: #eff6ff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.14);
+  border-color: #9a6f0a;
+  color: #9a6f0a;
+  background: #faf4e3;
+  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.14);
 }
 
 .flexaura-plan-detail-card {
@@ -1690,17 +1702,17 @@
   padding: 0 16px;
   border-radius: 8px;
   border: none;
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.22);
 }
 
 .flexaura-save-perms-btn:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #7d5907;
 }
 
 .flexaura-save-perms-btn:disabled {
@@ -1777,7 +1789,7 @@
 }
 
 .flexaura-plan-perm-card:hover {
-  border-color: #93c5fd;
+  border-color: #e2c46d;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
@@ -1895,13 +1907,13 @@
 }
 
 .flexaura-type-pill.tone-module {
-  background: #eff6ff;
-  color: #2563eb;
+  background: #faf4e3;
+  color: #9a6f0a;
 }
 
 .flexaura-type-pill.tone-operational {
-  background: #f5f3ff;
-  color: #7c3aed;
+  background: var(--brand-gold-light, #faf4e3);
+  color: var(--brand-gold, #9a6f0a);
 }
 
 .flexaura-type-pill.tone-ui {
@@ -1969,8 +1981,8 @@
 }
 
 .flexaura-page-btn.active {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #9a6f0a;
+  border-color: #9a6f0a;
   color: #ffffff;
   font-weight: 600;
 }
@@ -1978,4 +1990,251 @@
 .flexaura-page-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Dark Theme Overrides for Settings Tables, Plans, Roles & Pagination
+   ========================================================================== */
+[data-theme="dark"] .flexaura-plans-title,
+[data-theme="dark"] .flexaura-plan-name,
+[data-theme="dark"] .flexaura-plans-table td {
+  color: var(--text-primary, #e6edf3) !important;
+}
+
+[data-theme="dark"] .flexaura-plans-count,
+[data-theme="dark"] .flexaura-plans-sno,
+[data-theme="dark"] .flexaura-plans-empty {
+  color: var(--text-secondary, #adbbc8) !important;
+}
+
+[data-theme="dark"] .flexaura-plans-count {
+  background: var(--bg-subtle, #22272b) !important;
+}
+
+[data-theme="dark"] .flexaura-plans-card,
+[data-theme="dark"] .flexaura-plans-table {
+  background: var(--bg-surface, #1d2125) !important;
+  border-color: var(--border-subtle, #2e353d) !important;
+}
+
+[data-theme="dark"] .flexaura-plans-table th {
+  background: var(--bg-subtle, #22272b) !important;
+  color: var(--text-secondary, #adbbc8) !important;
+  border-bottom-color: var(--border-subtle, #2e353d) !important;
+}
+
+[data-theme="dark"] .flexaura-plans-table td {
+  border-bottom-color: var(--border-subtle, #2e353d) !important;
+}
+
+[data-theme="dark"] .flexaura-plans-row:hover {
+  background-color: var(--bg-subtle, #22272b) !important;
+}
+
+[data-theme="dark"] .flexaura-plan-status.active {
+  background: rgba(75, 206, 151, 0.16) !important;
+  color: #7ee2b8 !important;
+}
+
+[data-theme="dark"] .flexaura-plan-status.inactive {
+  background: var(--bg-subtle, #22272b) !important;
+  color: var(--text-secondary, #adbbc8) !important;
+}
+
+[data-theme="dark"] .flexaura-eye-btn,
+[data-theme="dark"] .flexaura-page-btn {
+  background: var(--bg-subtle, #22272b) !important;
+  border-color: var(--border-subtle, #3e4854) !important;
+  color: var(--text-primary, #e6edf3) !important;
+}
+
+[data-theme="dark"] .flexaura-eye-btn:hover,
+[data-theme="dark"] .flexaura-page-btn:hover:not(:disabled):not(.active) {
+  background: var(--bg-neutral, #2c333a) !important;
+  border-color: var(--accent-blue, #d4af37) !important;
+  color: #e5c453 !important;
+}
+
+[data-theme="dark"] .flexaura-page-btn.active {
+  background: var(--accent-blue, #d4af37) !important;
+  border-color: var(--accent-blue, #d4af37) !important;
+  color: #0f172a !important;
+}
+
+[data-theme="dark"] .settings-container,
+[data-theme="dark"] .settings-main-content,
+[data-theme="dark"] .settings-card {
+  color: var(--text-primary, #e6edf3);
+}
+
+[data-theme="dark"] .settings-container h1,
+[data-theme="dark"] .settings-container h2,
+[data-theme="dark"] .settings-container h3,
+[data-theme="dark"] .settings-container h4,
+[data-theme="dark"] .settings-container th,
+[data-theme="dark"] .settings-container td {
+  color: var(--text-primary, #e6edf3);
+}
+
+/* ==========================================================================
+   Comprehensive Royal Gold Dark Mode Fixes (Topbar, Search, Sidebar, Matrix)
+   ========================================================================== */
+[data-theme="dark"] .zoho-topbar-title {
+  color: var(--text-heading, #e4dfd4) !important;
+}
+
+[data-theme="dark"] .zoho-topbar-subtitle,
+[data-theme="dark"] .zoho-sidebar-header {
+  color: var(--text-muted, #787266) !important;
+}
+
+[data-theme="dark"] .zoho-search-box {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+}
+
+[data-theme="dark"] .zoho-search-box:focus-within {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--brand-gold) !important;
+  box-shadow: 0 0 0 2px var(--brand-gold-light) !important;
+}
+
+[data-theme="dark"] .zoho-search-box input {
+  background-color: transparent !important;
+  color: var(--text-primary) !important;
+  border: none !important;
+}
+
+[data-theme="dark"] .zoho-search-shortcut,
+[data-theme="dark"] .zoho-kbd,
+[data-theme="dark"] .search-shortcut-hint {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .zoho-btn-close,
+[data-theme="dark"] .zoho-close-btn {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .zoho-btn-close:hover,
+[data-theme="dark"] .zoho-close-btn:hover {
+  background-color: var(--bg-neutral) !important;
+  border-color: var(--brand-gold-border) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar-category {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar-category:hover,
+[data-theme="dark"] .zoho-sidebar-subitem:hover {
+  background-color: var(--bg-subtle) !important;
+  color: var(--text-heading, #e4dfd4) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar-category.active-category {
+  color: var(--brand-gold, #d4af37) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar-subitem {
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar-subitem.active-pill {
+  background-color: var(--brand-gold, #d4af37) !important;
+  color: var(--brand-on-primary, #12110e) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(212, 175, 55, 0.25) !important;
+}
+
+[data-theme="dark"] .zoho-sidebar-subitem.active-pill:hover {
+  background-color: var(--brand-gold-hover, #e5c453) !important;
+  color: var(--brand-on-primary, #12110e) !important;
+}
+
+[data-theme="dark"] .roles-title,
+[data-theme="dark"] .role-name-link,
+[data-theme="dark"] .permission-section-title,
+[data-theme="dark"] .cell-particulars,
+[data-theme="dark"] .flexaura-plan-detail-head h1,
+[data-theme="dark"] .flexaura-plan-section-title {
+  color: var(--text-heading, #e4dfd4) !important;
+}
+
+[data-theme="dark"] .role-desc-cell,
+[data-theme="dark"] .flexaura-plan-desc,
+[data-theme="dark"] .flexaura-plan-inline-meta,
+[data-theme="dark"] .flexaura-plan-section-sub,
+[data-theme="dark"] .flexaura-entitlements-label {
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .flexaura-plan-detail-card,
+[data-theme="dark"] .matrix-table-container,
+[data-theme="dark"] .role-edit-view,
+[data-theme="dark"] .zoho-modal-dialog {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .flexaura-plan-detail-head,
+[data-theme="dark"] .flexaura-plan-section-head,
+[data-theme="dark"] .flexaura-entitlements-strip,
+[data-theme="dark"] .role-edit-actions-bar,
+[data-theme="dark"] .permissions-matrix-table thead,
+[data-theme="dark"] .permissions-matrix-table th,
+[data-theme="dark"] .matrix-suboption-row {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .permissions-matrix-table td {
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .flexaura-entitlement-chip,
+[data-theme="dark"] .flexaura-back-pill-btn {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .flexaura-back-pill-btn:hover {
+  background-color: var(--bg-neutral) !important;
+  border-color: var(--brand-gold-border) !important;
+}
+
+[data-theme="dark"] .flexaura-save-perms-btn,
+[data-theme="dark"] .btn-proceed,
+[data-theme="dark"] .btn-new-role {
+  background-color: var(--brand-gold, #d4af37) !important;
+  border-color: var(--brand-gold, #d4af37) !important;
+  color: var(--brand-on-primary, #12110e) !important;
+  font-weight: 600 !important;
+}
+
+[data-theme="dark"] .flexaura-save-perms-btn:disabled {
+  background-color: var(--bg-neutral) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-muted) !important;
+  opacity: 0.75 !important;
+}
+
+[data-theme="dark"] .form-field-label,
+[data-theme="dark"] .suboption-label {
+  color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .form-text-input,
+[data-theme="dark"] .form-select-input {
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
 }

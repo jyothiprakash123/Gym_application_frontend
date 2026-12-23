@@ -2,16 +2,40 @@ import { useState, useEffect, useContext, useMemo } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import { Trash2, Ban, CheckCircle } from "lucide-react";
+import {
+  Trash2,
+  Ban,
+  CheckCircle,
+  Plus,
+  Search,
+  Filter,
+  Download,
+  X,
+} from "lucide-react";
 import "../Members/Members.css";
 import "./Users.css";
 import EmptyState from "../../components/EmptyState";
 import CreateUser from "./CreateUser";
 import EditUser from "./EditUser";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
-import ActionMenu, { ActionMenuItem } from "../../components/ActionMenu";
-import DatePicker from "../../components/ui/DatePicker";
+import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import CreatedAtCell from "../../components/CreatedAtCell";
+import {
+  Button,
+  Badge,
+  Card,
+  Field,
+  Input,
+  Select,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { matchesDateFilter } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 
@@ -26,14 +50,12 @@ const Users = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Pagination & Search & Sorting State
   const [currentPage, setCurrentPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
-  // Filter Panel State
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filters, setFilters] = useState({
     status: "all",
@@ -42,11 +64,9 @@ const Users = () => {
     createdDate: null,
   });
 
-  // Action Dropdown & Selection State
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [selectedUserIds, setSelectedUserIds] = useState([]);
 
-  // Modal States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState(null);
   const [confirmModal, setConfirmModal] = useState({
@@ -59,7 +79,6 @@ const Users = () => {
     onConfirm: null,
   });
 
-  // Search Debounce
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
@@ -67,12 +86,10 @@ const Users = () => {
     return () => clearTimeout(handler);
   }, [search]);
 
-  // Reset to first page when search or filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearch, filters, limit]);
 
-  // Click outside to close action dropdown
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (!e.target.closest(".action-menu-container")) {
@@ -83,7 +100,6 @@ const Users = () => {
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
 
-  // Initial Data Fetch
   useEffect(() => {
     fetchUsers();
     fetchRoles();
@@ -122,7 +138,11 @@ const Users = () => {
           setGyms(gymRes.data.data.gyms || gymRes.data.data || []);
         }
       }
-      if (userRole === "system-admin" || userRole === "super-admin" || userRole === "admin") {
+      if (
+        userRole === "system-admin" ||
+        userRole === "super-admin" ||
+        userRole === "admin"
+      ) {
         const branchRes = await api.get("/branches").catch(() => null);
         if (branchRes && branchRes.data?.data) {
           setBranches(branchRes.data.data.branches || branchRes.data.data || []);
@@ -133,7 +153,6 @@ const Users = () => {
     }
   };
 
-  // Status Toggle
   const handleToggleStatus = (targetUser) => {
     const nextStatus = !targetUser.is_active;
     const actionLabel = nextStatus ? "activate" : "deactivate";
@@ -159,12 +178,12 @@ const Users = () => {
     });
   };
 
-  // Delete User
   const handleDelete = (id) => {
     setConfirmModal({
       isOpen: true,
       title: "Delete User",
-      message: "Are you sure you want to delete this user? This action cannot be undone.",
+      message:
+        "Are you sure you want to delete this user? This action cannot be undone.",
       confirmText: "Delete",
       variant: "danger",
       isLoading: false,
@@ -184,35 +203,17 @@ const Users = () => {
     });
   };
 
-  // Sorting
   const handleSort = (key) => {
-    let direction = "asc";
-    if (sortConfig.key === key && sortConfig.direction === "asc") {
-      direction = "desc";
-    }
+    const direction =
+      sortConfig.key === key && sortConfig.direction === "asc" ? "desc" : "asc";
     setSortConfig({ key, direction });
   };
 
-  const SortableHeader = ({ label, sortKey }) => (
-    <th className="sortable" onClick={() => handleSort(sortKey)}>
-      {label}
-      <i
-        className={`fa-solid ${
-          sortConfig.key === sortKey
-            ? sortConfig.direction === "asc"
-              ? "fa-sort-up"
-              : "fa-sort-down"
-            : "fa-sort"
-        } sort-icon`}
-      ></i>
-    </th>
-  );
+  const getSortDir = (key) => (sortConfig.key === key ? sortConfig.direction : null);
 
-  // Filtered & Sorted Users
   const filteredUsers = useMemo(() => {
     let result = [...users];
 
-    // Search query filter
     if (debouncedSearch.trim()) {
       const q = debouncedSearch.toLowerCase().trim();
       result = result.filter((u) => {
@@ -220,8 +221,12 @@ const Users = () => {
         const email = (u.email || "").toLowerCase();
         const phone = (u.phone || "").toLowerCase();
         const role = (u.role_name || "").toLowerCase();
-        const gymName = (u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || "").toLowerCase();
-        const branchName = (u.branch_name || branches.find((b) => b.id === u.branch_id)?.name || "").toLowerCase();
+        const gymName = (
+          u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || ""
+        ).toLowerCase();
+        const branchName = (
+          u.branch_name || branches.find((b) => b.id === u.branch_id)?.name || ""
+        ).toLowerCase();
         return (
           name.includes(q) ||
           email.includes(q) ||
@@ -233,35 +238,27 @@ const Users = () => {
       });
     }
 
-    // Status filter
-    if (filters.status === "active") {
-      result = result.filter((u) => u.is_active);
-    } else if (filters.status === "inactive") {
-      result = result.filter((u) => !u.is_active);
-    }
+    if (filters.status === "active") result = result.filter((u) => u.is_active);
+    else if (filters.status === "inactive") result = result.filter((u) => !u.is_active);
 
-    // Role filter
     if (filters.role !== "all") {
-      result = result.filter((u) => u.role_name === filters.role || u.role_id === filters.role);
+      result = result.filter(
+        (u) => u.role_name === filters.role || u.role_id === filters.role
+      );
     }
 
-    // Gym filter
     if (filters.gymId !== "all") {
       result = result.filter((u) => u.gym_id === filters.gymId);
     }
 
-    // Created Date filter
     if (filters.createdDate) {
       result = result.filter((u) => matchesDateFilter(u.created_at, filters.createdDate));
     }
 
-    // Sorting
     if (sortConfig.key) {
       result.sort((a, b) => {
         let valA = a[sortConfig.key];
         let valB = b[sortConfig.key];
-
-        // Custom resolution for gym/branch sorting
         if (sortConfig.key === "gym_name") {
           valA = valA || gyms.find((g) => g.id === a.gym_id)?.name || "";
           valB = valB || gyms.find((g) => g.id === b.gym_id)?.name || "";
@@ -270,10 +267,8 @@ const Users = () => {
           valA = valA || branches.find((b) => b.id === a.branch_id)?.name || "";
           valB = valB || branches.find((b) => b.id === b.branch_id)?.name || "";
         }
-
         if (typeof valA === "string") valA = valA.toLowerCase();
         if (typeof valB === "string") valB = valB.toLowerCase();
-
         if (valA < valB) return sortConfig.direction === "asc" ? -1 : 1;
         if (valA > valB) return sortConfig.direction === "asc" ? 1 : -1;
         return 0;
@@ -283,39 +278,13 @@ const Users = () => {
     return result;
   }, [users, debouncedSearch, filters, sortConfig, gyms, branches]);
 
-  // Pagination calculation
   const totalItems = filteredUsers.length;
   const totalPages = Math.ceil(totalItems / limit) || 1;
-  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const endEntry = Math.min(currentPage * limit, totalItems);
   const paginatedUsers = useMemo(() => {
     const start = (currentPage - 1) * limit;
     return filteredUsers.slice(start, start + limit);
   }, [filteredUsers, currentPage, limit]);
 
-  const handlePageChange = (page) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
-  };
-
-  const getPageNumbers = () => {
-    const pages = [];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      if (currentPage <= 3) {
-        pages.push(1, 2, 3, 4, "...", totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
-      }
-    }
-    return pages;
-  };
-
-  // Selection handlers
   const handleSelectAll = (e) => {
     if (e.target.checked) {
       const pageIds = paginatedUsers.map((u) => u.id);
@@ -333,9 +302,9 @@ const Users = () => {
   };
 
   const isAllPageSelected =
-    paginatedUsers.length > 0 && paginatedUsers.every((u) => selectedUserIds.includes(u.id));
+    paginatedUsers.length > 0 &&
+    paginatedUsers.every((u) => selectedUserIds.includes(u.id));
 
-  // Excel Export
   const handleExportCSV = () => {
     const baseData = filteredUsers.length > 0 ? filteredUsers : users;
     const exportData =
@@ -387,37 +356,39 @@ const Users = () => {
     }
   };
 
-  // Avatar Color Rotation
   const getAvatarColorClass = (index) => {
     const colors = ["av-blue", "av-amber", "av-green"];
     return colors[index % colors.length];
   };
 
-  // Role Badge Class
-  const getRoleBadgeClass = (roleName) => {
-    if (!roleName) return "role-default";
-    const normalized = roleName.toLowerCase().replace(/[\s_]+/g, "-");
-    return `role-${normalized}`;
+  const getRoleBadgeVariant = (roleName) => {
+    const n = (roleName || "").toLowerCase();
+    if (n === "system-admin") return "danger";
+    if (n === "super-admin") return "warning";
+    if (n === "admin") return "info";
+    return "neutral";
   };
 
   const activeUsersCount = users.filter((u) => u.is_active).length;
   const inactiveUsersCount = users.filter((u) => !u.is_active).length;
-  const isAnyFilterActive = filters.status !== "all" || filters.role !== "all" || filters.gymId !== "all";
+  const isAnyFilterActive =
+    filters.status !== "all" ||
+    filters.role !== "all" ||
+    filters.gymId !== "all" ||
+    Boolean(filters.createdDate);
 
   return (
     <div className="members-page">
-      {/* Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Manage Users</h1>
           <div className="page-sub">{users.length} total users</div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-          <i className="fa-solid fa-plus"></i> Add user
-        </button>
+        <Button icon={<Plus size={15} />} onClick={() => setIsCreateOpen(true)}>
+          Add user
+        </Button>
       </div>
 
-      {/* Stats Summary Bar */}
       <div className="stats">
         <div className="stat-card">
           <div className="stat-label">Total users</div>
@@ -433,50 +404,41 @@ const Users = () => {
         </div>
       </div>
 
-      {/* Main Content & Side Panel Layout */}
       <div style={{ display: "flex", gap: "20px", alignItems: "flex-start" }}>
         <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
-          {/* Action Toolbar */}
-          <div className="toolbar" style={{ justifyContent: "space-between" }}>
-            <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
-              <div className="search-bar">
-                <i className="fa-solid fa-magnifying-glass"></i>
-                <input
+          <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+            <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center", flexWrap: "wrap" }}>
+              <div style={{ minWidth: 220, flex: "0 1 280px" }}>
+                <Input
                   type="text"
+                  size="sm"
+                  leftIcon={<Search size={14} />}
                   placeholder="Search by name, email or phone…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
 
-              <div className="filter-container">
-                <button
-                  className={`tool-btn ${isFilterOpen || isAnyFilterActive ? "active" : ""}`}
-                  onClick={() => setIsFilterOpen(!isFilterOpen)}
-                >
-                  <i className="fa-solid fa-filter"></i> Filter
-                  {isAnyFilterActive && (
-                    <span
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: "50%",
-                        background: "var(--accent, #0176d3)",
-                        display: "inline-block",
-                        marginLeft: 4,
-                      }}
-                    />
-                  )}
-                </button>
-              </div>
+              <Button
+                size="sm"
+                variant={isFilterOpen || isAnyFilterActive ? "primary" : "secondary"}
+                icon={<Filter size={13} />}
+                onClick={() => setIsFilterOpen(!isFilterOpen)}
+              >
+                Filter
+              </Button>
             </div>
 
-            <button className="tool-btn" onClick={handleExportCSV}>
-              <i className="fa-solid fa-download"></i> Export
-            </button>
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<Download size={14} />}
+              onClick={handleExportCSV}
+            >
+              Export
+            </Button>
           </div>
 
-          {/* Table / Messages */}
           {loading ? (
             <div className="gyms-message">Loading users...</div>
           ) : error ? (
@@ -485,7 +447,11 @@ const Users = () => {
             <EmptyState
               icon="fa-users"
               searchQuery={search}
-              title={search || isAnyFilterActive ? "No matching users found" : "No users yet"}
+              title={
+                search || isAnyFilterActive
+                  ? "No matching users found"
+                  : "No users yet"
+              }
               message={
                 search || isAnyFilterActive
                   ? "Try clearing filters or searching with different keywords."
@@ -495,11 +461,11 @@ const Users = () => {
               onButtonClick={() => setIsCreateOpen(true)}
             />
           ) : (
-            <div className="table-wrapper">
-              <table className="table-users">
-                <thead>
-                  <tr>
-                    <th style={{ width: "40px" }}>
+            <>
+              <Table className="table-users" cardClassName="ui-table-embedded">
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>
                       <input
                         type="checkbox"
                         className="cb"
@@ -507,47 +473,67 @@ const Users = () => {
                         checked={isAllPageSelected}
                         onChange={handleSelectAll}
                       />
-                    </th>
-                    <SortableHeader label="Name" sortKey="full_name" />
-                    <SortableHeader label="Contact" sortKey="phone" />
-                    <SortableHeader label="Role" sortKey="role_name" />
+                    </TableHeaderCell>
+                    <TableHeaderCell sortable sortDirection={getSortDir("full_name")} onSort={() => handleSort("full_name")}>
+                      Name
+                    </TableHeaderCell>
+                    <TableHeaderCell sortable sortDirection={getSortDir("phone")} onSort={() => handleSort("phone")}>
+                      Contact
+                    </TableHeaderCell>
+                    <TableHeaderCell sortable sortDirection={getSortDir("role_name")} onSort={() => handleSort("role_name")}>
+                      Role
+                    </TableHeaderCell>
                     {userRole === "system-admin" && (
-                      <SortableHeader label="Gym" sortKey="gym_name" />
+                      <TableHeaderCell sortable sortDirection={getSortDir("gym_name")} onSort={() => handleSort("gym_name")}>
+                        Gym
+                      </TableHeaderCell>
                     )}
                     {(userRole === "system-admin" || userRole === "super-admin") && (
-                      <SortableHeader label="Branch" sortKey="branch_name" />
+                      <TableHeaderCell sortable sortDirection={getSortDir("branch_name")} onSort={() => handleSort("branch_name")}>
+                        Branch
+                      </TableHeaderCell>
                     )}
-                    <SortableHeader label="Status" sortKey="is_active" />
-                    <SortableHeader label="Created At" sortKey="created_at" />
-                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
+                    <TableHeaderCell sortable sortDirection={getSortDir("is_active")} onSort={() => handleSort("is_active")}>
+                      Status
+                    </TableHeaderCell>
+                    <TableHeaderCell sortable sortDirection={getSortDir("created_at")} onSort={() => handleSort("created_at")}>
+                      Created At
+                    </TableHeaderCell>
+                    <TableHeaderCell className="col-actions">Actions</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {paginatedUsers.map((u, index) => {
                     const gymDisplayName =
                       u.gym_name || gyms.find((g) => g.id === u.gym_id)?.name || "-";
                     const branchDisplayName =
-                      u.branch_name || branches.find((b) => b.id === u.branch_id)?.name || "-";
-                    const isSelected = selectedUserIds.includes(u.id);
+                      u.branch_name ||
+                      branches.find((b) => b.id === u.branch_id)?.name ||
+                      "-";
+                    const isRowSelected = selectedUserIds.includes(u.id);
 
                     return (
-                      <tr key={u.id} className={isSelected ? "selected-row" : ""}>
-                        <td>
+                      <TableRow
+                        key={u.id}
+                        className={isRowSelected ? "selected-row" : ""}
+                      >
+                        <TableCell>
                           <input
                             type="checkbox"
                             className="cb"
                             aria-label={`Select ${u.full_name}`}
-                            checked={isSelected}
+                            checked={isRowSelected}
                             onChange={() => handleToggleSelect(u.id)}
                           />
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <div className="member-cell">
                             <div className={`av ${getAvatarColorClass(index)}`}>
                               {u.full_name ? u.full_name.charAt(0).toUpperCase() : "U"}
                             </div>
                             <div>
                               <button
+                                type="button"
                                 className="m-name"
                                 onClick={() => setUserToEdit(u)}
                                 title="Click to edit user"
@@ -557,42 +543,38 @@ const Users = () => {
                               <div className="m-sub">{u.email || "—"}</div>
                             </div>
                           </div>
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <div className="c-phone">{u.phone || "—"}</div>
-                        </td>
-                        <td>
-                          <span className={`role-badge ${getRoleBadgeClass(u.role_name)}`}>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={getRoleBadgeVariant(u.role_name)}>
                             {u.role_name || "—"}
-                          </span>
-                        </td>
+                          </Badge>
+                        </TableCell>
                         {userRole === "system-admin" && (
-                          <td>
+                          <TableCell>
                             <span className="gym-cell">{gymDisplayName}</span>
-                          </td>
+                          </TableCell>
                         )}
                         {(userRole === "system-admin" || userRole === "super-admin") && (
-                          <td>
+                          <TableCell>
                             <span className="gym-cell">{branchDisplayName}</span>
-                          </td>
+                          </TableCell>
                         )}
-                        <td>
-                          {u.is_active ? (
-                            <span className="badge b-active">
-                              <i className="fa-solid fa-circle-check" style={{ fontSize: "10px" }}></i> Active
-                            </span>
-                          ) : (
-                            <span className="badge b-inactive">
-                              <i className="fa-solid fa-circle-xmark" style={{ fontSize: "10px" }}></i> Inactive
-                            </span>
-                          )}
-                        </td>
+                        <TableCell>
+                          <Badge variant={u.is_active ? "success" : "danger"}>
+                            {u.is_active ? "Active" : "Inactive"}
+                          </Badge>
+                        </TableCell>
                         <CreatedAtCell value={u.created_at} />
-                        <td>
+                        <TableCell>
                           <ActionMenu
                             isOpen={activeDropdownId === u.id}
                             onToggle={() =>
-                              setActiveDropdownId(activeDropdownId === u.id ? null : u.id)
+                              setActiveDropdownId(
+                                activeDropdownId === u.id ? null : u.id
+                              )
                             }
                             onClose={() => setActiveDropdownId(null)}
                             rowIndex={index}
@@ -622,7 +604,7 @@ const Users = () => {
                                 Activate
                               </ActionMenuItem>
                             )}
-                            <div className="dropdown-divider"></div>
+                            <ActionMenuDivider />
                             <ActionMenuItem
                               icon={Trash2}
                               danger
@@ -634,220 +616,87 @@ const Users = () => {
                               Delete
                             </ActionMenuItem>
                           </ActionMenu>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                </TableBody>
+              </Table>
 
-          {/* Table Footer / Pagination */}
-          {!loading && !error && filteredUsers.length > 0 && (
-            <div className="table-footer">
-              <div className="footer-info">
-                Showing {startEntry}–{endEntry} of {totalItems} users
-                <select
-                  className="limit-select"
-                  value={limit}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="pagination">
-                  <button
-                    className="pg-btn"
-                    disabled={currentPage === 1}
-                    onClick={() => handlePageChange(currentPage - 1)}
-                  >
-                    <i className="fa-solid fa-chevron-left" style={{ fontSize: "10px" }}></i>
-                  </button>
-                  {getPageNumbers().map((page, index) => (
-                    <button
-                      key={index}
-                      className={`pg-btn ${page === currentPage ? "active" : ""}`}
-                      onClick={() => page !== "..." && handlePageChange(page)}
-                      disabled={page === "..."}
-                    >
-                      {page}
-                    </button>
-                  ))}
-                  <button
-                    className="pg-btn"
-                    disabled={currentPage === totalPages}
-                    onClick={() => handlePageChange(currentPage + 1)}
-                  >
-                    <i className="fa-solid fa-chevron-right" style={{ fontSize: "10px" }}></i>
-                  </button>
-                </div>
-              )}
-            </div>
+              <TablePagination
+                page={currentPage}
+                totalPages={totalPages}
+                totalItems={totalItems}
+                limit={limit}
+                onPageChange={(p) => setCurrentPage(p)}
+                onLimitChange={(n) => {
+                  setLimit(n);
+                  setCurrentPage(1);
+                }}
+              />
+            </>
           )}
         </div>
 
-        {/* Filter Side Panel */}
         {isFilterOpen && (
-          <div
-            className="filter-side-panel"
-            style={{
-              width: "280px",
-              flexShrink: 0,
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "10px",
-              padding: "20px",
-            }}
-          >
+          <Card className="filter-side-panel" style={{ width: 280, flexShrink: 0 }}>
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "20px",
+                marginBottom: 16,
               }}
             >
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "600" }}>Filters</h3>
-              <button
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Filters</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Close filters"
+                icon={<X size={14} />}
                 onClick={() => setIsFilterOpen(false)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--text-muted)",
-                  fontSize: "14px",
-                }}
-              >
-                ✕
-              </button>
+              />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              {/* Status Filter */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "12px",
-                    color: "var(--text-secondary)",
-                    marginBottom: "8px",
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Status
-                </label>
-                <select
-                  style={{
-                    width: "100%",
-                    padding: "10px",
-                    borderRadius: "6px",
-                    border: "1px solid var(--border)",
-                    fontSize: "13px",
-                    background: "var(--bg)",
-                  }}
-                  value={filters.status}
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                >
-                  <option value="all">All Users</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <Select
+                label="Status"
+                size="sm"
+                value={filters.status}
+                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                options={[
+                  { value: "all", label: "All Users" },
+                  { value: "active", label: "Active" },
+                  { value: "inactive", label: "Inactive" },
+                ]}
+              />
 
-              {/* Role Filter */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "12px",
-                    color: "var(--text-secondary)",
-                    marginBottom: "8px",
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Role
-                </label>
-                <select
-                  style={{
-                    width: "100%",
-                    padding: "10px",
-                    borderRadius: "6px",
-                    border: "1px solid var(--border)",
-                    fontSize: "13px",
-                    background: "var(--bg)",
-                  }}
-                  value={filters.role}
-                  onChange={(e) => setFilters({ ...filters, role: e.target.value })}
-                >
-                  <option value="all">All Roles</option>
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.name}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                label="Role"
+                size="sm"
+                value={filters.role}
+                onChange={(e) => setFilters({ ...filters, role: e.target.value })}
+                options={[
+                  { value: "all", label: "All Roles" },
+                  ...roles.map((r) => ({ value: r.name, label: r.name })),
+                ]}
+              />
 
-              {/* Gym Filter (for System Admin) */}
               {userRole === "system-admin" && gyms.length > 0 && (
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "12px",
-                      color: "var(--text-secondary)",
-                      marginBottom: "8px",
-                      fontWeight: "600",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Gym
-                  </label>
-                  <select
-                    style={{
-                      width: "100%",
-                      padding: "10px",
-                      borderRadius: "6px",
-                      border: "1px solid var(--border)",
-                      fontSize: "13px",
-                      background: "var(--bg)",
-                    }}
-                    value={filters.gymId}
-                    onChange={(e) => setFilters({ ...filters, gymId: e.target.value })}
-                  >
-                    <option value="all">All Gyms</option>
-                    {gyms.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  label="Gym"
+                  size="sm"
+                  value={filters.gymId}
+                  onChange={(e) => setFilters({ ...filters, gymId: e.target.value })}
+                  options={[
+                    { value: "all", label: "All Gyms" },
+                    ...gyms.map((g) => ({ value: g.id, label: g.name })),
+                  ]}
+                />
               )}
 
-              {/* Created Date Filter */}
-              <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontSize: "12px",
-                    color: "var(--text-secondary)",
-                    marginBottom: "8px",
-                    fontWeight: "600",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Created Date
-                </label>
-                <DatePicker
+              <Field label="Created Date">
+                <Calendar
                   value={filters.createdDate}
                   onChange={(val) => setFilters({ ...filters, createdDate: val })}
                   placeholder="Specific date or range"
@@ -857,33 +706,28 @@ const Users = () => {
                   fullWidth={true}
                   maxDate={new Date()}
                 />
-              </div>
+              </Field>
 
-              {/* Clear button */}
-              <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-                <button
-                  style={{
-                    flex: 1,
-                    padding: "10px",
-                    borderRadius: "6px",
-                    border: "1px solid var(--border)",
-                    background: "var(--bg)",
-                    color: "var(--text-primary)",
-                    cursor: "pointer",
-                    fontSize: "13px",
-                    fontWeight: "500",
-                  }}
-                  onClick={() => setFilters({ status: "all", role: "all", gymId: "all", createdDate: null })}
-                >
-                  Clear
-                </button>
-              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() =>
+                  setFilters({
+                    status: "all",
+                    role: "all",
+                    gymId: "all",
+                    createdDate: null,
+                  })
+                }
+              >
+                Clear Filters
+              </Button>
             </div>
-          </div>
+          </Card>
         )}
       </div>
 
-      {/* Slide-out Modals */}
       <CreateUser
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
@@ -891,7 +735,7 @@ const Users = () => {
       />
 
       <EditUser
-        isOpen={!!userToEdit}
+        isOpen={Boolean(userToEdit)}
         userToEdit={userToEdit}
         onClose={() => setUserToEdit(null)}
         onSuccess={fetchUsers}

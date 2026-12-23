@@ -184,14 +184,14 @@
 
 .notifications-refresh-btn svg {
   flex-shrink: 0;
-  color: #2563eb;
+  color: #9a6f0a;
 }
 
 .notifications-refresh-btn:hover:not(:disabled) {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: rgba(37, 99, 235, 0.06);
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.16);
+  border-color: #9a6f0a;
+  color: #9a6f0a;
+  background: rgba(184, 134, 11, 0.06);
+  box-shadow: 0 2px 8px rgba(184, 134, 11, 0.16);
 }
 
 .notifications-refresh-btn:disabled {
@@ -210,9 +210,9 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(37, 99, 235, 0.25);
-  background: rgba(37, 99, 235, 0.08);
-  color: #2563eb;
+  border: 1px solid rgba(184, 134, 11, 0.25);
+  background: rgba(184, 134, 11, 0.08);
+  color: #9a6f0a;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -221,10 +221,10 @@
 }
 
 .notif-mark-read-btn:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #9a6f0a;
+  border-color: #9a6f0a;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 8px rgba(184, 134, 11, 0.25);
   transform: translateY(-1px);
 }
 
@@ -253,19 +253,19 @@
 }
 
 [data-theme="dark"] .notifications-refresh-btn:hover:not(:disabled) {
-  border-color: #579dff;
-  color: #579dff;
-  background: rgba(87, 157, 255, 0.1);
+  border-color: #d4af37;
+  color: #d4af37;
+  background: rgba(212, 175, 55, 0.1);
 }
 
 [data-theme="dark"] .notif-mark-read-btn {
-  border-color: rgba(87, 157, 255, 0.3);
-  background: rgba(87, 157, 255, 0.12);
-  color: #579dff;
+  border-color: rgba(212, 175, 55, 0.3);
+  background: rgba(212, 175, 55, 0.12);
+  color: #d4af37;
 }
 
 [data-theme="dark"] .notif-mark-read-btn:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #9a6f0a;
+  border-color: #9a6f0a;
   color: #ffffff;
 }

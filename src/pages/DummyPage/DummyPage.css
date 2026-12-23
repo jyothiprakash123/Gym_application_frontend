@@ -33,8 +33,8 @@
 
 .dummy-badge {
   padding: 0.5rem 1rem;
-  background-color: #eff6ff;
-  color: #4338ca;
+  background-color: #faf4e3;
+  color: #7d5907;
   border-radius: 9999px;
   font-size: 0.875rem;
   font-weight: 500;
@@ -82,13 +82,13 @@
 .dummy-image-title {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--bg-main);
+  color: #ffffff;
   margin-bottom: 0.5rem;
   margin-top: 0;
 }
 
 .dummy-image-desc {
-  color: var(--bg-neutral);
+  color: rgba(255, 255, 255, 0.88);
   max-width: 600px;
   font-size: 1rem;
   line-height: 1.5;
@@ -141,7 +141,7 @@
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background-color: #eff6ff;
+  background-color: #faf4e3;
   display: flex;
   align-items: center;
   justify-content: center;

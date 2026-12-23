@@ -3,9 +3,20 @@ import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import EmptyState from "../../components/EmptyState";
-import DatePicker from "../../components/ui/DatePicker";
+import {
+  Button,
+  Badge,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { buildDateFilterParams } from "../../utils/dateUtils";
-import { RotateCw, Check } from "lucide-react";
+import { RotateCw, Check, X } from "lucide-react";
 import "../Members/Members.css";
 import "./Notifications.css";
 
@@ -23,7 +34,11 @@ const Notifications = () => {
   const [limit, setLimit] = useState(10);
   const [dateFilter, setDateFilter] = useState(null);
 
-  const fetchNotifications = async (page = currentPage, pageLimit = limit, dateVal = dateFilter) => {
+  const fetchNotifications = async (
+    page = currentPage,
+    pageLimit = limit,
+    dateVal = dateFilter
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -100,23 +115,6 @@ const Notifications = () => {
     }
   };
 
-  const getPageNumbers = () => {
-    const pages = [];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else if (currentPage <= 3) {
-      pages.push(1, 2, 3, "...", totalPages);
-    } else if (currentPage >= totalPages - 2) {
-      pages.push(1, "...", totalPages - 2, totalPages - 1, totalPages);
-    } else {
-      pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
-    }
-    return pages;
-  };
-
-  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const endEntry = Math.min(currentPage * limit, totalItems);
-
   return (
     <div className="members-page">
       <div className="page-header">
@@ -126,20 +124,19 @@ const Notifications = () => {
             View and manage your alerts &nbsp;·&nbsp; {totalItems} total alerts
           </p>
         </div>
-        <button
-          type="button"
-          className="notifications-refresh-btn"
+        <Button
+          variant="secondary"
+          icon={<RotateCw size={15} className={isRefreshing ? "spin" : ""} />}
           onClick={handleRefresh}
           disabled={loading || isRefreshing}
         >
-          <RotateCw size={15} className={isRefreshing ? "spin" : ""} />
-          <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
-        </button>
+          {isRefreshing ? "Refreshing..." : "Refresh"}
+        </Button>
       </div>
 
       <div className="table-card">
-        <div className="toolbar">
-          <DatePicker
+        <div className="toolbar" style={{ gap: 10, flexWrap: "wrap" }}>
+          <Calendar
             value={dateFilter}
             onChange={(val) => {
               setDateFilter(val);
@@ -151,21 +148,22 @@ const Notifications = () => {
             maxDate={new Date()}
           />
           {dateFilter && (
-            <button
-              type="button"
-              className="tool-btn"
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<X size={14} />}
               onClick={() => {
                 setDateFilter(null);
                 setCurrentPage(1);
               }}
             >
-              <i className="fa-solid fa-xmark"></i> Clear Date
-            </button>
+              Clear Date
+            </Button>
           )}
         </div>
 
         {error && (
-          <div className="error-message" style={{ padding: "16px", color: "red" }}>
+          <div className="error-message" style={{ padding: "16px", color: "var(--accent-red)" }}>
             {error}
           </div>
         )}
@@ -176,104 +174,83 @@ const Notifications = () => {
           <EmptyState icon="fa-bell-slash" />
         ) : (
           <>
-            <div className="table-wrapper">
-              <table className="table-notifications">
-                <thead>
-                  <tr>
-                    <th style={{ width: "60px" }}>S.No</th>
-                    <th>Title</th>
-                    <th>Message</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {notifications.map((notif, index) => (
-                    <tr key={notif.id} className={notif.status === "unread" ? "unread-row" : ""}>
-                      <td>{(currentPage - 1) * limit + index + 1}</td>
-                      <td>
-                        <div className="m-name" style={{ fontWeight: notif.status === "unread" ? "600" : "400" }}>
-                          {notif.title}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="c-default" style={{ maxWidth: "400px", whiteSpace: "normal" }}>
-                          {notif.body}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="c-default">
-                          {new Date(notif.created_at).toLocaleDateString()} {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </div>
-                      </td>
-                      <td>
-                        <span className={`badge ${notif.status === 'unread' ? 'b-active' : 'b-inactive'}`}>
-                          {notif.status}
-                        </span>
-                      </td>
-                      <td>
-                        {notif.status === "unread" && (
-                          <button
-                            type="button"
-                            className="notif-mark-read-btn"
-                            disabled={markingId === notif.id}
-                            onClick={() => markAsRead(notif.id)}
-                          >
-                            <Check size={13} />
-                            <span>{markingId === notif.id ? "Marking..." : "Mark as read"}</span>
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table className="table-notifications" cardClassName="ui-table-embedded">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>S.No</TableHeaderCell>
+                  <TableHeaderCell>Title</TableHeaderCell>
+                  <TableHeaderCell>Message</TableHeaderCell>
+                  <TableHeaderCell>Date</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
+                  <TableHeaderCell className="col-actions">Actions</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {notifications.map((notif, index) => (
+                  <TableRow
+                    key={notif.id}
+                    className={notif.status === "unread" ? "unread-row" : ""}
+                  >
+                    <TableCell>{(currentPage - 1) * limit + index + 1}</TableCell>
+                    <TableCell>
+                      <div
+                        className="m-name"
+                        style={{ fontWeight: notif.status === "unread" ? 600 : 400 }}
+                      >
+                        {notif.title}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div
+                        className="c-default"
+                        style={{ maxWidth: "400px", whiteSpace: "normal" }}
+                      >
+                        {notif.body}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="c-default">
+                        {new Date(notif.created_at).toLocaleDateString()}{" "}
+                        {new Date(notif.created_at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={notif.status === "unread" ? "info" : "neutral"}>
+                        {notif.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {notif.status === "unread" && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          icon={<Check size={13} />}
+                          loading={markingId === notif.id}
+                          onClick={() => markAsRead(notif.id)}
+                        >
+                          {markingId === notif.id ? "Marking..." : "Mark as read"}
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
 
-            <div className="table-footer">
-              <div className="footer-info">
-                Showing {startEntry}–{endEntry} of {totalItems} entries
-                <select
-                  className="limit-select"
-                  value={limit}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-              </div>
-              {totalPages > 1 && (
-                <div className="pagination">
-                  <button
-                    className="pg-btn"
-                    disabled={currentPage === 1}
-                    onClick={() => handlePageChange(currentPage - 1)}
-                  >
-                    <i className="fa-solid fa-chevron-left" style={{ fontSize: "10px" }}></i>
-                  </button>
-                  {getPageNumbers().map((page, index) => (
-                    <button
-                      key={index}
-                      className={`pg-btn ${page === currentPage ? "active" : ""}`}
-                      onClick={() => page !== "..." && handlePageChange(page)}
-                      disabled={page === "..."}
-                    >
-                      {page}
-                    </button>
-                  ))}
-                  <button
-                    className="pg-btn"
-                    disabled={currentPage === totalPages}
-                    onClick={() => handlePageChange(currentPage + 1)}
-                  >
-                    <i className="fa-solid fa-chevron-right" style={{ fontSize: "10px" }}></i>
-                  </button>
-                </div>
-              )}
-            </div>
+            <TablePagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              limit={limit}
+              onPageChange={handlePageChange}
+              onLimitChange={(n) => {
+                setLimit(n);
+                setCurrentPage(1);
+              }}
+            />
           </>
         )}
       </div>

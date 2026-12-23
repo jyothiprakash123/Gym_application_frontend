@@ -1,69 +1,75 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
 import { validateEmail, validatePhone } from "../../utils/validation";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import SearchableSelect from "../../components/ui/SearchableSelect";
+import {
+  FormPage,
+  FormSection,
+  Field,
+  FieldRow,
+  Input,
+  TextArea,
+  Select,
+  SearchableSelect,
+  Button,
+} from "../../components/ui";
 import GymLogoField from "./GymLogoField";
-import "./CreateGym.css";
+
+const EMPTY_FORM = {
+  name: "",
+  logoUrl: "",
+  email: "",
+  phone: "",
+  address: "",
+  city: "",
+  state: "",
+  country: "India",
+  pincode: "",
+  billingPlanId: "",
+};
 
 const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
-  useEscapeKey(onClose, isOpen);
-  const [formData, setFormData] = useState({
-    name: "",
-    logoUrl: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-    state: "",
-    country: "India",
-    pincode: "",
-    billingPlanId: "",
-  });
-
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [billingPlans, setBillingPlans] = useState([]);
   const [countries, setCountries] = useState([]);
   const [states, setStates] = useState([]);
-
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
 
-  // Reset or prefill form when panel opens
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        setFormData({
-          name: initialData.name ? `${initialData.name} (Copy)` : "",
-          logoUrl: initialData.logo_url || "",
-          email: initialData.email || "",
-          phone: initialData.phone || "",
-          address: initialData.address || "",
-          city: initialData.city || "",
-          state: initialData.state || "",
-          country: initialData.country || "India",
-          pincode: initialData.pincode || "",
-          billingPlanId: initialData.billing_plan_id || "",
-        });
-      } else {
-        setFormData({
-          name: "",
-          logoUrl: "",
-          email: "",
-          phone: "",
-          address: "",
-          city: "",
-          state: "",
-          country: "India",
-          pincode: "",
-          billingPlanId: "",
-        });
-      }
-      setErrors({});
-      setServerError("");
-      fetchBillingPlans();
-      fetchCountries();
+    if (!isOpen) return;
+    if (initialData) {
+      setFormData({
+        name: initialData.name ? `${initialData.name} (Copy)` : "",
+        logoUrl: initialData.logo_url || "",
+        email: initialData.email || "",
+        phone: initialData.phone || "",
+        address: initialData.address || "",
+        city: initialData.city || "",
+        state: initialData.state || "",
+        country: initialData.country || "India",
+        pincode: initialData.pincode || "",
+        billingPlanId: initialData.billing_plan_id || "",
+      });
+    } else {
+      setFormData(EMPTY_FORM);
     }
+    setErrors({});
+    setServerError("");
+
+    const fetchOptions = async () => {
+      try {
+        const [plansRes, countriesRes] = await Promise.all([
+          api.get("/gyms/billing-plans"),
+          api.get("/locations/countries"),
+        ]);
+        setBillingPlans(plansRes.data.data?.billingPlans || []);
+        setCountries(countriesRes.data.data?.countries || []);
+      } catch (error) {
+        console.error("Failed to fetch gym form options:", error);
+      }
+    };
+    fetchOptions();
   }, [isOpen, initialData]);
 
   useEffect(() => {
@@ -85,58 +91,27 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     fetchStates();
   }, [isOpen, formData.country]);
 
-  const fetchCountries = async () => {
-    try {
-      const response = await api.get("/locations/countries");
-      setCountries(response.data.data?.countries || []);
-    } catch (error) {
-      console.error("Failed to fetch countries:", error);
-    }
-  };
-
-  const fetchBillingPlans = async () => {
-    try {
-      const response = await api.get("/gyms/billing-plans");
-      setBillingPlans(response.data.data.billingPlans || []);
-    } catch (error) {
-      console.error("Failed to fetch billing plans:", error);
-    }
-  };
-
-  if (!isOpen) return null;
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-    
+
     if (name === "phone") {
-      const onlyNumbers = value.replace(/\D/g, '').slice(0, 15);
-      setFormData((prev) => ({
-        ...prev,
-        [name]: onlyNumbers,
-      }));
+      const onlyNumbers = value.replace(/\D/g, "").slice(0, 15);
+      setFormData((prev) => ({ ...prev, phone: onlyNumbers }));
       return;
     }
 
     if (name === "country") {
-      setFormData((prev) => ({
-        ...prev,
-        country: value,
-        state: "",
-      }));
+      setFormData((prev) => ({ ...prev, country: value, state: "" }));
       return;
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setErrors({});
     setServerError("");
-    
+
     const newErrors = {};
 
     if (!formData.name.trim()) {
@@ -196,218 +171,168 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       onClose();
     } catch (error) {
       console.error("Failed to create gym:", error);
-      setServerError(
-        error.response?.data?.message || "Failed to create gym"
-      );
+      setServerError(error.response?.data?.message || "Failed to create gym");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>Add Gym</h2>
-            <p>Create a new gym</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title="Add Gym"
+      subtitle="Create a new gym"
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      submitLabel={loading ? "Saving..." : "Save"}
+      cancelLabel="Close"
+      loading={loading}
+      error={serverError}
+      footerExtra={
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={loading}
+          onClick={() => {
+            setFormData(EMPTY_FORM);
+            setErrors({});
+            setServerError("");
+          }}
+        >
+          Reset
+        </Button>
+      }
+    >
+      <FormSection title="Gym Identity">
+        <GymLogoField
+          value={formData.logoUrl}
+          onChange={(logoUrl) => setFormData((prev) => ({ ...prev, logoUrl }))}
+          disabled={loading}
+        />
 
-        <div className="side-panel-content">
-          <form id="create-gym-form" onSubmit={handleSubmit}>
-            {serverError && <div className="form-error">{serverError}</div>}
+        <Input
+          label="Gym Name"
+          name="name"
+          required
+          value={formData.name}
+          onChange={handleChange}
+          placeholder="Enter gym name"
+          error={errors.name}
+        />
 
-            <div className="form-grid">
-              <GymLogoField
-                value={formData.logoUrl}
-                onChange={(logoUrl) =>
-                  setFormData((prev) => ({ ...prev, logoUrl }))
+        <FieldRow cols={2}>
+          <Input
+            label="Phone"
+            type="tel"
+            name="phone"
+            required
+            value={formData.phone}
+            onChange={handleChange}
+            placeholder="9876543210 (10-15 digits)"
+            maxLength={15}
+            error={errors.phone}
+          />
+          <Input
+            label="Email"
+            type="email"
+            name="email"
+            required
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="gym@example.com"
+            error={errors.email}
+          />
+        </FieldRow>
+      </FormSection>
+
+      <FormSection title="Location">
+        <FieldRow cols={2}>
+          <Field label="Country" required error={errors.country}>
+            <SearchableSelect
+              value={formData.country}
+              onChange={(val) =>
+                setFormData((prev) => ({ ...prev, country: val, state: "" }))
+              }
+              options={countries.map((c) => ({ value: c.name, label: c.name }))}
+              placeholder="Select a Country"
+              searchPlaceholder="Search country..."
+              hasError={Boolean(errors.country)}
+            />
+          </Field>
+
+          {states.length > 0 ? (
+            <Field label="State" required error={errors.state}>
+              <SearchableSelect
+                value={formData.state}
+                onChange={(val) =>
+                  setFormData((prev) => ({ ...prev, state: val }))
                 }
-                disabled={loading}
+                options={states.map((s) => ({ value: s.name, label: s.name }))}
+                placeholder="Select a State"
+                searchPlaceholder="Search state..."
+                hasError={Boolean(errors.state)}
               />
+            </Field>
+          ) : (
+            <Input
+              label="State"
+              name="state"
+              required
+              value={formData.state}
+              onChange={handleChange}
+              placeholder="Enter state / province"
+              error={errors.state}
+            />
+          )}
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Gym Name <span>*</span></label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  placeholder="Enter gym name"
-                  className={errors.name ? 'error' : ''}
-                />
-                {errors.name && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.name}
-                  </div>
-                )}
-              </div>
+        <FieldRow cols={2}>
+          <Input
+            label="City"
+            name="city"
+            required
+            value={formData.city}
+            onChange={handleChange}
+            placeholder="Madurai"
+            error={errors.city}
+          />
+          <Input
+            label="Pincode / Postal Code"
+            name="pincode"
+            value={formData.pincode}
+            onChange={handleChange}
+            placeholder="e.g. 636001"
+            maxLength={10}
+          />
+        </FieldRow>
 
-              <div className="form-group full-width">
-                <label>Phone <span>*</span></label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="9876543210 (10-15 digits)"
-                  maxLength="15"
-                  className={errors.phone ? 'error' : ''}
-                />
-                {errors.phone && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.phone}
-                  </div>
-                )}
-              </div>
+        <TextArea
+          label="Address"
+          name="address"
+          rows={2}
+          value={formData.address}
+          onChange={handleChange}
+          placeholder="Street, building, landmark..."
+        />
+      </FormSection>
 
-              <div className="form-group full-width">
-                <label>Email <span>*</span></label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="gym@example.com"
-                  className={errors.email ? 'error' : ''}
-                />
-                {errors.email && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.email}
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Country <span>*</span></label>
-                <SearchableSelect
-                  value={formData.country}
-                  onChange={(val) =>
-                    setFormData((prev) => ({ ...prev, country: val, state: "" }))
-                  }
-                  options={countries.map((c) => ({ value: c.name, label: c.name }))}
-                  placeholder="Select a Country"
-                  searchPlaceholder="Search country..."
-                  hasError={Boolean(errors.country)}
-                />
-                {errors.country && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.country}
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group full-width">
-                <label>State <span>*</span></label>
-                {states.length > 0 ? (
-                  <SearchableSelect
-                    value={formData.state}
-                    onChange={(val) =>
-                      setFormData((prev) => ({ ...prev, state: val }))
-                    }
-                    options={states.map((s) => ({ value: s.name, label: s.name }))}
-                    placeholder="Select a State"
-                    searchPlaceholder="Search state..."
-                    hasError={Boolean(errors.state)}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleChange}
-                    placeholder="Enter state / province"
-                    className={errors.state ? 'error' : ''}
-                  />
-                )}
-                {errors.state && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.state}
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group full-width">
-                <label>City <span>*</span></label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Madurai"
-                  className={errors.city ? 'error' : ''}
-                />
-                {errors.city && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.city}
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Address</label>
-                <textarea
-                  name="address"
-                  rows={2}
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="Street, building, landmark..."
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Pincode / Postal Code</label>
-                <input
-                  type="text"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="e.g. 636001"
-                  maxLength="10"
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <label>Billing Plan <span>*</span></label>
-                <select
-                  name="billingPlanId"
-                  value={formData.billingPlanId}
-                  onChange={handleChange}
-                  className={errors.billingPlanId ? 'error' : ''}
-                >
-                  <option value="">Select Plan</option>
-                  {billingPlans.map(plan => (
-                    <option key={plan.id} value={plan.id}>{plan.name} (₹{plan.price_monthly}/mo)</option>
-                  ))}
-                </select>
-                {errors.billingPlanId && (
-                  <div className="field-error-message">
-                    <i className="fa-solid fa-circle-exclamation"></i> {errors.billingPlanId}
-                  </div>
-                )}
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Close
-          </button>
-          <button type="button" className="cancel-button" onClick={() => setFormData({name:"", logoUrl:"", email:"", phone:"", address:"", city:"", state:"", country:"India", pincode:"", billingPlanId:""})} disabled={loading}>
-            Reset
-          </button>
-          <button type="submit" form="create-gym-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </div>
-    </div>
+      <FormSection title="Subscription">
+        <Select
+          label="Billing Plan"
+          name="billingPlanId"
+          required
+          value={formData.billingPlanId}
+          onChange={handleChange}
+          placeholder="Select Plan"
+          options={billingPlans.map((plan) => ({
+            value: plan.id,
+            label: `${plan.name} (₹${plan.price_monthly}/mo)`,
+          }))}
+          error={errors.billingPlanId}
+        />
+      </FormSection>
+    </FormPage>
   );
 };
 

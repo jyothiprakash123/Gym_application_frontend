@@ -4,7 +4,16 @@ import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import { Trash2, Ban, CreditCard, Copy } from "lucide-react";
+import {
+  Trash2,
+  Ban,
+  CreditCard,
+  Copy,
+  Plus,
+  Search,
+  Download,
+  Filter,
+} from "lucide-react";
 import "../Members/Members.css";
 
 import CreatePlan from "./CreatePlan";
@@ -13,8 +22,20 @@ import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
-import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
+import {
+  Button,
+  Badge,
+  Input,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { formatCurrencyINR } from "../../utils/validation";
 import { exportCsvTextToExcel } from "../../utils/excelExport";
@@ -82,7 +103,13 @@ const Plans = () => {
     };
   }, []);
 
-  const fetchPlans = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, dateFilter = createdDateFilter) => {
+  const fetchPlans = async (
+    page = 1,
+    pageLimit = 10,
+    searchQuery = "",
+    sort = sortConfig,
+    dateFilter = createdDateFilter
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -93,7 +120,7 @@ const Plans = () => {
         search: searchQuery,
         ...buildDateFilterParams(dateFilter),
       };
-      
+
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
 
@@ -107,12 +134,16 @@ const Plans = () => {
       setPlans(fetchedPlans);
       setTotalPages(response.data.data.pagination?.totalPages || 1);
 
-      const total = response.data.data.pagination?.totalItems ?? (response.data.data.stats?.totalPlans ?? 0);
+      const total =
+        response.data.data.pagination?.totalItems ??
+        response.data.data.stats?.totalPlans ??
+        0;
       setTotalItems(total);
 
-      const active = response.data.data.stats?.activePlans !== undefined
-        ? response.data.data.stats.activePlans
-        : fetchedPlans.filter((p) => p.is_active).length;
+      const active =
+        response.data.data.stats?.activePlans !== undefined
+          ? response.data.data.stats.activePlans
+          : fetchedPlans.filter((p) => p.is_active).length;
       setActivePlans(active);
     } catch (err) {
       console.error("Failed to fetch plans:", err);
@@ -143,10 +174,10 @@ const Plans = () => {
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
           toast.success("Plan deactivated successfully");
           fetchPlans(currentPage, limit, debouncedSearch);
-        } catch (error) {
-          console.error("Failed to deactivate plan:", error);
+        } catch (err) {
+          console.error("Failed to deactivate plan:", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          toast.error(error.response?.data?.message || "Failed to deactivate plan");
+          toast.error(err.response?.data?.message || "Failed to deactivate plan");
         }
       },
     });
@@ -156,7 +187,8 @@ const Plans = () => {
     setConfirmModal({
       isOpen: true,
       title: "Delete Plan",
-      message: "Are you sure you want to PERMANENTLY delete this plan? This action cannot be undone.",
+      message:
+        "Are you sure you want to PERMANENTLY delete this plan? This action cannot be undone.",
       confirmText: "Delete",
       variant: "danger",
       isLoading: false,
@@ -167,59 +199,26 @@ const Plans = () => {
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
           toast.success("Plan permanently deleted");
           fetchPlans(currentPage, limit, debouncedSearch);
-        } catch (error) {
-          console.error("Failed to delete plan:", error);
+        } catch (err) {
+          console.error("Failed to delete plan:", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          toast.error(error.response?.data?.message || "Failed to delete plan");
+          toast.error(err.response?.data?.message || "Failed to delete plan");
         }
       },
     });
   };
 
-  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const endEntry = Math.min(currentPage * limit, totalItems);
-
   const handleSort = (key) => {
-    let direction = "asc";
-    if (sortConfig.key === key && sortConfig.direction === "asc") {
-      direction = "desc";
-    }
+    const direction =
+      sortConfig.key === key && sortConfig.direction === "asc" ? "desc" : "asc";
     setSortConfig({ key, direction });
   };
 
-  const SortableHeader = ({ label, sortKey }) => (
-    <th className="sortable" onClick={() => handleSort(sortKey)}>
-      {label}
-      <i className={`fa-solid ${sortConfig.key === sortKey ? (sortConfig.direction === "asc" ? "fa-sort-up" : "fa-sort-down") : "fa-sort"} sort-icon`}></i>
-    </th>
-  );
-
-  const getPageNumbers = () => {
-    const pages = [];
-    const maxVisiblePages = 5;
-
-    if (totalPages <= maxVisiblePages) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      if (currentPage <= 3) {
-        pages.push(1, 2, 3, 4, "...", totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1, "...", totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-      } else {
-        pages.push(1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages);
-      }
-    }
-    return pages;
-  };
+  const getSortDir = (key) => (sortConfig.key === key ? sortConfig.direction : null);
 
   const handleExport = async () => {
     try {
-      const params = {
-        search: debouncedSearch,
-      };
-
+      const params = { search: debouncedSearch };
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
 
@@ -232,8 +231,8 @@ const Plans = () => {
         typeof response.data === "string"
           ? response.data
           : response.data instanceof Blob
-          ? await response.data.text()
-          : String(response.data);
+            ? await response.data.text()
+            : String(response.data);
 
       exportCsvTextToExcel({
         csvText,
@@ -253,20 +252,31 @@ const Plans = () => {
       <div className="page-header">
         <div>
           <h1 className="page-title">Membership Plans</h1>
-          <div className="page-sub">
-            {totalItems} total plans
-          </div>
+          <div className="page-sub">{totalItems} total plans</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
           <WorkflowHelpButton
             moduleKey="plans"
             ctaText={canCreatePlan ? "Create Plan" : undefined}
-            onCtaClick={canCreatePlan ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+            onCtaClick={
+              canCreatePlan
+                ? () => {
+                    setDuplicateData(null);
+                    setIsCreateOpen(true);
+                  }
+                : undefined
+            }
           />
           {canCreatePlan && (
-            <button className="btn-primary" onClick={() => { setDuplicateData(null); setIsCreateOpen(true); }}>
-              <i className="fa-solid fa-plus"></i> Create plan
-            </button>
+            <Button
+              icon={<Plus size={15} />}
+              onClick={() => {
+                setDuplicateData(null);
+                setIsCreateOpen(true);
+              }}
+            >
+              Create plan
+            </Button>
           )}
         </div>
       </div>
@@ -282,27 +292,33 @@ const Plans = () => {
         </div>
       </div>
 
-
-
       <div className="table-card">
-        <div className="toolbar" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
-            <div className="search-bar">
-              <i className="fa-solid fa-magnifying-glass"></i>
-              <input
+        <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ minWidth: 210, flex: "0 1 260px" }}>
+              <Input
                 type="text"
+                size="sm"
+                leftIcon={<Search size={14} />}
                 placeholder="Search plans..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
-            
-            <div className="filter-container">
-              <button className={`tool-btn ${isFilterOpen ? 'active' : ''}`} onClick={() => setIsFilterOpen(!isFilterOpen)}>
-                <i className="fa-solid fa-filter"></i> Filter
-              </button>
-            </div>
-            <DatePicker
+
+            <Button
+              size="sm"
+              variant={isFilterOpen ? "primary" : "secondary"}
+              icon={<Filter size={13} />}
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+            >
+              Filter
+            </Button>
+
+            <Calendar
               value={createdDateFilter}
               onChange={(val) => {
                 setCreatedDateFilter(val);
@@ -315,8 +331,16 @@ const Plans = () => {
               maxDate={new Date()}
             />
           </div>
-          
-          <button className="tool-btn" onClick={handleExport} title="Download as Excel"><i className="fa-solid fa-download"></i> Export</button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Download size={14} />}
+            onClick={handleExport}
+            title="Download as Excel"
+          >
+            Export
+          </Button>
         </div>
 
         {loading && plans.length === 0 ? (
@@ -324,200 +348,194 @@ const Plans = () => {
         ) : error ? (
           <div className="gyms-message error">{error}</div>
         ) : plans.length === 0 && !loading ? (
-          <EmptyState 
-            icon="fa-folder-open" 
+          <EmptyState
+            icon="fa-folder-open"
             title="No data found"
             message="Create your first membership plan to get started."
             buttonText={canCreatePlan ? "Create Plan" : undefined}
-            onButtonClick={canCreatePlan ? () => { setDuplicateData(null); setIsCreateOpen(true); } : undefined}
+            onButtonClick={
+              canCreatePlan
+                ? () => {
+                    setDuplicateData(null);
+                    setIsCreateOpen(true);
+                  }
+                : undefined
+            }
             searchQuery={search}
             moduleKey="plans"
             hasActiveFilters={Boolean(createdDateFilter)}
           />
         ) : (
           <>
-            <div className="table-wrapper">
-              <table className="table-plans">
-                <thead>
-                  <tr>
-                    <th>S.No</th>
-                    <SortableHeader label="Name" sortKey="name" />
-                    {userRole === "system-admin" && <SortableHeader label="Gym" sortKey="gym_name" />}
-                    {(userRole === "system-admin" || userRole === "super-admin") && (
-                      <SortableHeader label="Branch" sortKey="branch_name" />
-                    )}
-                    <SortableHeader label="Duration (Days)" sortKey="duration_days" />
-                    <SortableHeader label="Price" sortKey="price" />
-                    <SortableHeader label="Max Freeze (Days)" sortKey="max_freeze_days" />
-                    <SortableHeader label="Status" sortKey="is_active" />
-                    <SortableHeader label="Created At" sortKey="created_at" />
-                    <th>Created By</th>
-                    {hasAnyPlanAction && <th>Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {plans.map((plan, index) => {
-                    return (
-                      <tr key={plan.id}>
-                        <td>{(currentPage - 1) * limit + index + 1}</td>
-                        <td>
-                          <div className="member-cell">
-                            <div className="av av-amber">
-                              <CreditCard size={15} />
-                            </div>
-                            {canEditPlan ? (
-                              <button
-                                className="m-name"
-                                onClick={() => setEditPlanId(plan.id)}
-                              >
-                                {plan.name}
-                              </button>
-                            ) : (
-                              <span className="m-name" style={{ cursor: "default", color: "var(--text-primary)" }}>
-                                {plan.name}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        {userRole === "system-admin" && <td>{plan.gym_name || "-"}</td>}
-                        {(userRole === "system-admin" || userRole === "super-admin") && (
-                          <td>{plan.branch_name || "-"}</td>
-                        )}
-                        <td>
-                          <div className="plan-duration">
-                            <span className="duration-val">{plan.duration_days}</span>
-                            <span className="duration-unit">Days</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div className="plan-price">
-                            <span className="price-val">{formatCurrencyINR(plan.price)}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="freeze-days">{plan.max_freeze_days} days</span>
-                        </td>
-                        <td>
-                          <span className={`badge ${plan.is_active ? "b-active" : "b-inactive"}`}>
-                            {plan.is_active ? "Active" : "Inactive"}
+            <Table className="table-plans" cardClassName="ui-table-embedded">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>S.No</TableHeaderCell>
+                  <TableHeaderCell sortable sortDirection={getSortDir("name")} onSort={() => handleSort("name")}>
+                    Name
+                  </TableHeaderCell>
+                  {userRole === "system-admin" && (
+                    <TableHeaderCell sortable sortDirection={getSortDir("gym_name")} onSort={() => handleSort("gym_name")}>
+                      Gym
+                    </TableHeaderCell>
+                  )}
+                  {(userRole === "system-admin" || userRole === "super-admin") && (
+                    <TableHeaderCell sortable sortDirection={getSortDir("branch_name")} onSort={() => handleSort("branch_name")}>
+                      Branch
+                    </TableHeaderCell>
+                  )}
+                  <TableHeaderCell sortable sortDirection={getSortDir("duration_days")} onSort={() => handleSort("duration_days")}>
+                    Duration (Days)
+                  </TableHeaderCell>
+                  <TableHeaderCell sortable sortDirection={getSortDir("price")} onSort={() => handleSort("price")}>
+                    Price
+                  </TableHeaderCell>
+                  <TableHeaderCell sortable sortDirection={getSortDir("max_freeze_days")} onSort={() => handleSort("max_freeze_days")}>
+                    Max Freeze (Days)
+                  </TableHeaderCell>
+                  <TableHeaderCell sortable sortDirection={getSortDir("is_active")} onSort={() => handleSort("is_active")}>
+                    Status
+                  </TableHeaderCell>
+                  <TableHeaderCell sortable sortDirection={getSortDir("created_at")} onSort={() => handleSort("created_at")}>
+                    Created At
+                  </TableHeaderCell>
+                  <TableHeaderCell>Created By</TableHeaderCell>
+                  {hasAnyPlanAction && <TableHeaderCell className="col-actions">Actions</TableHeaderCell>}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {plans.map((plan, index) => (
+                  <TableRow key={plan.id}>
+                    <TableCell>{(currentPage - 1) * limit + index + 1}</TableCell>
+                    <TableCell>
+                      <div className="member-cell">
+                        <div className="av av-amber">
+                          <CreditCard size={15} />
+                        </div>
+                        {canEditPlan ? (
+                          <button
+                            type="button"
+                            className="m-name"
+                            onClick={() => setEditPlanId(plan.id)}
+                          >
+                            {plan.name}
+                          </button>
+                        ) : (
+                          <span
+                            className="m-name"
+                            style={{ cursor: "default", color: "var(--text-primary)" }}
+                          >
+                            {plan.name}
                           </span>
-                        </td>
-                        <CreatedAtCell value={plan.created_at} />
-                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
-                          {plan.created_by_name || "—"}
-                        </td>
-                        {hasAnyPlanAction && (
-                          <td>
-                            <ActionMenu
-                              isOpen={activeDropdownId === plan.id}
-                              onToggle={() =>
-                                setActiveDropdownId(
-                                  activeDropdownId === plan.id ? null : plan.id
-                                )
-                              }
-                              onClose={() => setActiveDropdownId(null)}
-                              rowIndex={index}
-                              rowCount={plans.length}
-                              onEdit={canEditPlan ? () => setEditPlanId(plan.id) : undefined}
-                            >
-                              {canCreatePlan && (
-                                <ActionMenuItem
-                                  icon={Copy}
-                                  onClick={() => {
-                                    setDuplicateData(plan);
-                                    setIsCreateOpen(true);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  Duplicate
-                                </ActionMenuItem>
-                              )}
-
-                              {canDeletePlan && plan.is_active && (
-                                <ActionMenuItem
-                                  icon={Ban}
-                                  onClick={() => {
-                                    handleDelete(plan.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  Deactivate
-                                </ActionMenuItem>
-                              )}
-
-                              {canDeletePlan && (
-                                <>
-                                  <ActionMenuDivider />
-                                  <ActionMenuItem
-                                    icon={Trash2}
-                                    danger
-                                    onClick={() => {
-                                      handleHardDelete(plan.id);
-                                      setActiveDropdownId(null);
-                                    }}
-                                  >
-                                    Delete
-                                  </ActionMenuItem>
-                                </>
-                              )}
-                            </ActionMenu>
-                          </td>
                         )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Controls */}
-            <div className="table-footer">
-              <div className="footer-info">
-                Showing {startEntry}–{endEntry} of {totalItems} entries
-
-                <select
-                  className="limit-select"
-                  value={limit}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="pagination">
-                  <button
-                    className="pg-btn"
-                    disabled={currentPage === 1}
-                    onClick={() => handlePageChange(currentPage - 1)}
-                  >
-                    <i className="fa-solid fa-chevron-left" style={{ fontSize: "10px" }}></i>
-                  </button>
-
-                  {getPageNumbers().map((page, index) => (
-                    <button
-                      key={index}
-                      className={`pg-btn ${page === currentPage ? "active" : ""}`}
-                      onClick={() => page !== "..." && handlePageChange(page)}
-                      disabled={page === "..."}
+                      </div>
+                    </TableCell>
+                    {userRole === "system-admin" && <TableCell>{plan.gym_name || "-"}</TableCell>}
+                    {(userRole === "system-admin" || userRole === "super-admin") && (
+                      <TableCell>{plan.branch_name || "-"}</TableCell>
+                    )}
+                    <TableCell>
+                      <div className="plan-duration">
+                        <span className="duration-val">{plan.duration_days}</span>
+                        <span className="duration-unit">Days</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="plan-price">
+                        <span className="price-val">{formatCurrencyINR(plan.price)}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="freeze-days">{plan.max_freeze_days} days</span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={plan.is_active ? "success" : "danger"}>
+                        {plan.is_active ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <CreatedAtCell value={plan.created_at} />
+                    <TableCell
+                      style={{
+                        whiteSpace: "nowrap",
+                        color: "var(--text-secondary)",
+                        fontSize: "13px",
+                      }}
                     >
-                      {page}
-                    </button>
-                  ))}
+                      {plan.created_by_name || "—"}
+                    </TableCell>
+                    {hasAnyPlanAction && (
+                      <TableCell>
+                        <ActionMenu
+                          isOpen={activeDropdownId === plan.id}
+                          onToggle={() =>
+                            setActiveDropdownId(
+                              activeDropdownId === plan.id ? null : plan.id
+                            )
+                          }
+                          onClose={() => setActiveDropdownId(null)}
+                          rowIndex={index}
+                          rowCount={plans.length}
+                          onEdit={canEditPlan ? () => setEditPlanId(plan.id) : undefined}
+                        >
+                          {canCreatePlan && (
+                            <ActionMenuItem
+                              icon={Copy}
+                              onClick={() => {
+                                setDuplicateData(plan);
+                                setIsCreateOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Duplicate
+                            </ActionMenuItem>
+                          )}
 
-                  <button
-                    className="pg-btn"
-                    disabled={currentPage === totalPages}
-                    onClick={() => handlePageChange(currentPage + 1)}
-                  >
-                    <i className="fa-solid fa-chevron-right" style={{ fontSize: "10px" }}></i>
-                  </button>
-                </div>
-              )}
-            </div>
+                          {canDeletePlan && plan.is_active && (
+                            <ActionMenuItem
+                              icon={Ban}
+                              onClick={() => {
+                                handleDelete(plan.id);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Deactivate
+                            </ActionMenuItem>
+                          )}
+
+                          {canDeletePlan && (
+                            <>
+                              <ActionMenuDivider />
+                              <ActionMenuItem
+                                icon={Trash2}
+                                danger
+                                onClick={() => {
+                                  handleHardDelete(plan.id);
+                                  setActiveDropdownId(null);
+                                }}
+                              >
+                                Delete
+                              </ActionMenuItem>
+                            </>
+                          )}
+                        </ActionMenu>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+
+            <TablePagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              limit={limit}
+              onPageChange={handlePageChange}
+              onLimitChange={(n) => {
+                setLimit(n);
+                setCurrentPage(1);
+              }}
+            />
           </>
         )}
       </div>
@@ -536,7 +554,7 @@ const Plans = () => {
       />
 
       <EditPlan
-        isOpen={!!editPlanId}
+        isOpen={Boolean(editPlanId)}
         planId={editPlanId}
         onClose={() => setEditPlanId(null)}
         onSuccess={() => fetchPlans(currentPage, limit, debouncedSearch)}

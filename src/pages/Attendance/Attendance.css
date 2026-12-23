@@ -33,8 +33,8 @@
 }
 
 .attendance-branch-filter:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  border-color: #9a6f0a;
+  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
 }
 
 .clear-filter-btn {
@@ -73,7 +73,7 @@
 [data-theme="dark"] .attendance-date-filter:hover,
 [data-theme="dark"] .attendance-date-filter:focus-within {
   background: var(--bg-surface, #1d2125);
-  border-color: var(--accent-blue, #579dff);
+  border-color: var(--accent-blue, #d4af37);
 }
 
 /* Toolbar Date Filter */
@@ -84,7 +84,7 @@
 
 .attendance-date-filter:hover,
 .attendance-date-filter:focus-within {
-  border-color: #2563eb;
+  border-color: #9a6f0a;
   background: var(--card-bg, #ffffff);
 }
 

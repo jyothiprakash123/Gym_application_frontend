@@ -1,12 +1,26 @@
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { 
-  Phone, Mail, MessageSquare, Calendar, FileText, Clock, 
-  User, Trash2, Send, AlertCircle
+import {
+  Phone,
+  Mail,
+  MessageSquare,
+  Calendar,
+  FileText,
+  Clock,
+  User,
+  Trash2,
+  Send,
 } from "lucide-react";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import {
+  FormPage,
+  FormSection,
+  Select,
+  TextArea,
+  Button,
+  Badge,
+  Skeleton,
+} from "../../components/ui";
 
 const formatDateTime = (dateStr) => {
   if (!dateStr) return "—";
@@ -59,22 +73,26 @@ const getTypeIcon = (type) => {
 const getTypeLabel = (type) => {
   const t = String(type || "note").toLowerCase();
   switch (t) {
-    case "call": return "Phone Call";
-    case "whatsapp": return "WhatsApp";
-    case "email": return "Email";
-    case "meeting": return "Meeting / Visit";
-    case "other": return "Other";
-    default: return "Note";
+    case "call":
+      return "Phone Call";
+    case "whatsapp":
+      return "WhatsApp";
+    case "email":
+      return "Email";
+    case "meeting":
+      return "Meeting / Visit";
+    case "other":
+      return "Other";
+    default:
+      return "Note";
   }
 };
 
 const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
-  useEscapeKey(onClose, isOpen);
   const [interactions, setInteractions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-
   const [formNotes, setFormNotes] = useState("");
   const [formType, setFormType] = useState("note");
 
@@ -97,14 +115,15 @@ const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
       setInteractions(res.data.data.interactions || []);
     } catch (err) {
       console.error("Failed to fetch lead interactions", err);
-      setError(err.response?.data?.message || "Failed to load interaction notes");
+      setError(
+        err.response?.data?.message || "Failed to load interaction notes"
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddNote = async (e) => {
-    e.preventDefault();
+  const handleAddNote = async () => {
     if (!formNotes.trim()) {
       setError("Please enter a note");
       return;
@@ -119,7 +138,6 @@ const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
       });
 
       if (res.data?.data?.interaction) {
-        // Prepend to show timeline newest first
         setInteractions((prev) => [res.data.data.interaction, ...prev]);
         setFormNotes("");
         setFormType("note");
@@ -133,7 +151,9 @@ const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
   };
 
   const handleDelete = async (interactionId) => {
-    if (!window.confirm("Are you sure you want to delete this interaction note?")) {
+    if (
+      !window.confirm("Are you sure you want to delete this interaction note?")
+    ) {
       return;
     }
 
@@ -147,156 +167,142 @@ const LeadInteractionsModal = ({ isOpen, lead, onClose }) => {
     }
   };
 
-  if (!isOpen || !lead) return null;
+  if (!lead) return null;
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''} lead-timeline-panel`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>Notes & Timeline</h2>
-            <p className="lead-panel-sub">
-              <strong>{lead.full_name}</strong>
-              {lead.phone && <span> · {lead.phone}</span>}
-              {lead.status && <span className="lead-panel-status">{lead.status}</span>}
-            </p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose} aria-label="Close panel">✕</button>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title="Notes & Timeline"
+      subtitle={`${lead.full_name}${lead.phone ? ` · ${lead.phone}` : ""}`}
+      badge={lead.status ? <Badge variant="info">{lead.status}</Badge> : null}
+      onSubmit={handleAddNote}
+      onCancel={onClose}
+      hideFooter={true}
+      loading={submitting}
+      error={error}
+    >
+      <FormSection title="Add Note / Activity">
+        <Select
+          label="Activity Type"
+          value={formType}
+          onChange={(e) => setFormType(e.target.value)}
+          options={[
+            { value: "note", label: "Note" },
+            { value: "call", label: "Phone Call" },
+            { value: "whatsapp", label: "WhatsApp" },
+            { value: "email", label: "Email" },
+            { value: "meeting", label: "Meeting" },
+            { value: "other", label: "Other" },
+          ]}
+        />
+
+        <TextArea
+          label="Notes"
+          placeholder="Record details about this interaction (e.g. Called lead, interested in annual membership, scheduled trial visit)..."
+          value={formNotes}
+          onChange={(e) => setFormNotes(e.target.value)}
+          rows={3}
+          disabled={submitting}
+        />
+
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          <Button variant="secondary" size="sm" onClick={onClose}>
+            Close
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            icon={<Send size={13} />}
+            loading={submitting}
+            disabled={!formNotes.trim()}
+          >
+            {submitting ? "Adding..." : "Add Note"}
+          </Button>
         </div>
+      </FormSection>
 
-        <div className="side-panel-content lead-timeline-content">
-          {error && (
-            <div className="lead-timeline-error">
-              <AlertCircle size={15} />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Add Interaction Note Form */}
-          <form className="lead-note-form" onSubmit={handleAddNote}>
-            <div className="lead-note-form-header">
-              <label htmlFor="interaction-notes-input">Add Note / Activity</label>
-              <select
-                className="lead-note-type-select"
-                value={formType}
-                onChange={(e) => setFormType(e.target.value)}
-                aria-label="Activity type"
-              >
-                <option value="note">📝 Note</option>
-                <option value="call">📞 Phone Call</option>
-                <option value="whatsapp">💬 WhatsApp</option>
-                <option value="email">✉️ Email</option>
-                <option value="meeting">🤝 Meeting</option>
-                <option value="other">📌 Other</option>
-              </select>
-            </div>
-
-            <textarea
-              id="interaction-notes-input"
-              className="lead-note-textarea"
-              placeholder="Record details about this interaction (e.g. Called lead, interested in annual membership, scheduled trial visit)..."
-              value={formNotes}
-              onChange={(e) => setFormNotes(e.target.value)}
-              rows={3}
-              disabled={submitting}
-            />
-
-            <div className="lead-note-form-footer">
-              <button
-                type="submit"
-                className="btn-primary lead-note-submit-btn"
-                disabled={submitting || !formNotes.trim()}
-              >
-                <Send size={13} />
-                <span>{submitting ? "Adding..." : "Add Note"}</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Timeline Section */}
-          <div className="lead-timeline-section">
-            <h3 className="lead-timeline-heading">
-              <Clock size={16} />
-              <span>Activity History ({interactions.length})</span>
-            </h3>
-
-            {loading ? (
-              <div className="lead-timeline-loading">
-                <div className="lead-timeline-skeleton" />
-                <div className="lead-timeline-skeleton" />
-                <div className="lead-timeline-skeleton" />
-              </div>
-            ) : interactions.length === 0 ? (
-              <div className="lead-timeline-empty">
-                <FileText size={32} />
-                <p>No interaction notes recorded yet.</p>
-                <span>Add the first phone call, meeting, or follow-up note using the form above.</span>
-              </div>
-            ) : (
-              <div className="lead-timeline-list">
-                {interactions.map((item) => (
-                  <div key={item.id} className="lead-timeline-item">
-                    <div className={`lead-timeline-badge type-${item.interaction_type || 'note'}`}>
-                      {getTypeIcon(item.interaction_type)}
+      <FormSection
+        title={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Clock size={15} /> Activity History ({interactions.length})
+          </span>
+        }
+      >
+        {loading ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <Skeleton style={{ height: 64, width: "100%" }} />
+            <Skeleton style={{ height: 64, width: "100%" }} />
+            <Skeleton style={{ height: 64, width: "100%" }} />
+          </div>
+        ) : interactions.length === 0 ? (
+          <div className="lead-timeline-empty">
+            <FileText size={32} />
+            <p>No interaction notes recorded yet.</p>
+            <span>
+              Add the first phone call, meeting, or follow-up note using the
+              form above.
+            </span>
+          </div>
+        ) : (
+          <div className="lead-timeline-list">
+            {interactions.map((item) => (
+              <div key={item.id} className="lead-timeline-item">
+                <div
+                  className={`lead-timeline-badge type-${item.interaction_type || "note"}`}
+                >
+                  {getTypeIcon(item.interaction_type)}
+                </div>
+                <div className="lead-timeline-body">
+                  <div className="lead-timeline-meta">
+                    <div className="lead-timeline-author">
+                      <span className="lead-timeline-type-tag">
+                        {getTypeLabel(item.interaction_type)}
+                      </span>
+                      <span className="lead-timeline-dot">·</span>
+                      <span className="lead-timeline-author-name">
+                        <User size={12} />
+                        {item.done_by_name || "Staff"}
+                        {item.done_by_role && (
+                          <span className="lead-timeline-author-role">
+                            ({item.done_by_role})
+                          </span>
+                        )}
+                      </span>
                     </div>
-                    <div className="lead-timeline-body">
-                      <div className="lead-timeline-meta">
-                        <div className="lead-timeline-author">
-                          <span className="lead-timeline-type-tag">
-                            {getTypeLabel(item.interaction_type)}
-                          </span>
-                          <span className="lead-timeline-dot">·</span>
-                          <span className="lead-timeline-author-name">
-                            <User size={12} />
-                            {item.done_by_name || "Staff"}
-                            {item.done_by_role && (
-                              <span className="lead-timeline-author-role">({item.done_by_role})</span>
-                            )}
-                          </span>
-                        </div>
-                        <div className="lead-timeline-time-group">
-                          <span className="lead-timeline-time" title={formatDateTime(item.interaction_date)}>
-                            {formatDateTime(item.interaction_date)}
-                          </span>
-                          {formatTimeAgo(item.interaction_date) && (
-                            <span className="lead-timeline-ago">
-                              ({formatTimeAgo(item.interaction_date)})
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            className="lead-timeline-delete-btn"
-                            title="Delete note"
-                            onClick={() => handleDelete(item.id)}
-                            aria-label="Delete note"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="lead-timeline-notes-text">
-                        {item.notes}
-                      </div>
+                    <div className="lead-timeline-time-group">
+                      <span
+                        className="lead-timeline-time"
+                        title={formatDateTime(item.interaction_date)}
+                      >
+                        {formatDateTime(item.interaction_date)}
+                      </span>
+                      {formatTimeAgo(item.interaction_date) && (
+                        <span className="lead-timeline-ago">
+                          ({formatTimeAgo(item.interaction_date)})
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="lead-timeline-delete-btn"
+                        title="Delete note"
+                        onClick={() => handleDelete(item.id)}
+                        aria-label="Delete note"
+                      >
+                        <Trash2 size={13} />
+                      </button>
                     </div>
                   </div>
-                ))}
+                  <div className="lead-timeline-notes-text">{item.notes}</div>
+                </div>
               </div>
-            )}
+            ))}
           </div>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose}>
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+        )}
+      </FormSection>
+    </FormPage>
   );
 };
 
 export default LeadInteractionsModal;
-

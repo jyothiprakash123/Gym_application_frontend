@@ -1,13 +1,19 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import { validateEmail } from "../../utils/validation";
+import {
+  FormPage,
+  FormSection,
+  FieldRow,
+  Input,
+  Select,
+  Checkbox,
+} from "../../components/ui";
 
 const CreateUser = ({ isOpen, onClose, onSuccess }) => {
-  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
-  const userRole = user?.role?.name || "";
+  const userRole = user?.role?.name || user?.role_name || "";
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -28,38 +34,37 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isOpen) {
-      const fetchData = async () => {
-        try {
-          const rolesRes = await api.get("/users/roles");
-          setRoles(rolesRes.data.data.roles || []);
+    if (!isOpen) return;
+    const fetchData = async () => {
+      try {
+        const rolesRes = await api.get("/users/roles");
+        setRoles(rolesRes.data.data.roles || []);
 
-          if (userRole === "system-admin" || userRole === "super-admin") {
-            const branchesRes = await api.get("/branches").catch(() => null);
-            if (branchesRes && branchesRes.data.data) {
-              setBranches(branchesRes.data.data.branches || branchesRes.data.data);
-            }
+        if (userRole === "system-admin" || userRole === "super-admin") {
+          const branchesRes = await api.get("/branches").catch(() => null);
+          if (branchesRes?.data?.data) {
+            setBranches(branchesRes.data.data.branches || branchesRes.data.data);
           }
-          if (userRole === "system-admin") {
-            const gymsRes = await api.get("/gyms").catch(() => null);
-            if (gymsRes && gymsRes.data.data) {
-              setGyms(gymsRes.data.data.gyms || gymsRes.data.data);
-            }
-          }
-        } catch (err) {
-          console.error("Failed to fetch data", err);
         }
-      };
-      fetchData();
-    }
+        if (userRole === "system-admin") {
+          const gymsRes = await api.get("/gyms").catch(() => null);
+          if (gymsRes?.data?.data) {
+            setGyms(gymsRes.data.data.gyms || gymsRes.data.data);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch data", err);
+      }
+    };
+    fetchData();
   }, [isOpen, userRole]);
 
   useEffect(() => {
     if (formData.gym_id && branches.length > 0) {
-      const filtered = branches.filter(b => b.gym_id === formData.gym_id);
+      const filtered = branches.filter((b) => b.gym_id === formData.gym_id);
       setFilteredBranches(filtered);
-      setFormData(prev => {
-        if (prev.branch_id && !filtered.find(b => b.id === prev.branch_id)) {
+      setFormData((prev) => {
+        if (prev.branch_id && !filtered.find((b) => b.id === prev.branch_id)) {
           return { ...prev, branch_id: filtered.length > 0 ? filtered[0].id : "" };
         }
         return prev;
@@ -70,22 +75,19 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
   }, [formData.gym_id, branches, userRole]);
 
   useEffect(() => {
-    if (isOpen) {
-      setFormData({
-        fullName: "",
-        email: "",
-        phone: "",
-        password: "",
-        role_id: "",
-        gym_id: "",
-        branch_id: "",
-        can_create_gym: false,
-      });
-      setError("");
-    }
+    if (!isOpen) return;
+    setFormData({
+      fullName: "",
+      email: "",
+      phone: "",
+      password: "",
+      role_id: "",
+      gym_id: "",
+      branch_id: "",
+      can_create_gym: false,
+    });
+    setError("");
   }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -94,32 +96,33 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
       finalValue = value.replace(/\D/g, "").slice(0, 15);
     }
     setFormData((prev) => {
-      const newData = { ...prev, [name]: finalValue };
+      const next = { ...prev, [name]: finalValue };
       if (name === "role_id") {
-        newData.gym_id = "";
-        newData.branch_id = "";
+        next.gym_id = "";
+        next.branch_id = "";
         const selectedRole = roles.find((r) => r.id === value);
         if (selectedRole?.name?.toLowerCase() !== "super-admin") {
-          newData.can_create_gym = false;
+          next.can_create_gym = false;
         }
       }
       if (name === "gym_id") {
-        newData.branch_id = "";
+        next.branch_id = "";
       }
-      return newData;
+      return next;
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError("");
 
-    if (formData.email && formData.email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
-        setError("Please enter a valid email address");
-        return;
-      }
+    if (!formData.fullName.trim() || !formData.email.trim() || !formData.role_id || !formData.password) {
+      setError("Full name, email, role, and password are required.");
+      return;
+    }
+
+    if (!validateEmail(formData.email.trim())) {
+      setError("Please enter a valid email address");
+      return;
     }
 
     if (formData.phone && formData.phone.trim()) {
@@ -142,159 +145,122 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
       await api.post("/users/manage", payload);
       onSuccess();
       onClose();
-    } catch (error) {
-      console.error("Failed to create user:", error);
-      setError(error.response?.data?.message || "Failed to create user");
+    } catch (err) {
+      console.error("Failed to create user:", err);
+      setError(err.response?.data?.message || "Failed to create user");
     } finally {
       setLoading(false);
     }
   };
 
+  const isSelectedSuperAdmin =
+    roles.find((r) => r.id === formData.role_id)?.name?.toLowerCase() === "super-admin";
+
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div className={`side-panel-container ${isOpen ? 'open' : ''}`} onClick={(e) => e.stopPropagation()}>
-        <div className="side-panel-header">
-          <div>
-            <h2>Create User</h2>
-            <p>System Administration - Create a new user</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title="Create User"
+      subtitle="System Administration — Create a new user"
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      cancelLabel="Cancel"
+      submitLabel="Save User"
+      loading={loading}
+      error={error}
+    >
+      <FormSection title="Account Details">
+        <Input
+          label="Full Name"
+          name="fullName"
+          required
+          placeholder="e.g. Jane Doe"
+          value={formData.fullName}
+          onChange={handleChange}
+        />
 
-        <div className="side-panel-content">
-          <form id="create-user-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
+        <FieldRow>
+          <Input
+            label="Email"
+            name="email"
+            type="email"
+            required
+            placeholder="jane.doe@example.com"
+            value={formData.email}
+            onChange={handleChange}
+          />
+          <Input
+            label="Phone"
+            name="phone"
+            type="tel"
+            maxLength={15}
+            placeholder="9876543210"
+            value={formData.phone}
+            onChange={handleChange}
+          />
+        </FieldRow>
 
-            <div className="form-grid">
-              <div className="form-group full-width">
-                <label>Full Name <span>*</span></label>
-                <input
-                  type="text"
-                  name="fullName"
-                  required
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="e.g. Jane Doe"
-                />
-              </div>
+        <Select
+          label="Role"
+          name="role_id"
+          required
+          placeholder="Select Role"
+          value={formData.role_id}
+          options={roles
+            .filter((r) => r.name?.toLowerCase() !== "system-admin")
+            .map((r) => ({ value: r.id, label: r.name }))}
+          onChange={handleChange}
+        />
 
-              <div className="form-group full-width">
-                <label>Email <span>*</span></label>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="jane.doe@example.com"
-                />
-              </div>
+        {userRole === "system-admin" && isSelectedSuperAdmin && (
+          <Checkbox
+            name="can_create_gym"
+            label="Allow Gym Creation"
+            description="Super Admin can create additional gyms"
+            checked={Boolean(formData.can_create_gym)}
+            onChange={handleChange}
+          />
+        )}
 
-              <div className="form-group full-width">
-                <label>Phone</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="9876543210 (10-15 digits)"
-                  maxLength={15}
-                />
-              </div>
+        {userRole === "system-admin" && (
+          <Select
+            label="Assign Gym (Optional)"
+            name="gym_id"
+            placeholder="None / All Gyms"
+            value={formData.gym_id}
+            options={Array.isArray(gyms) ? gyms.map((g) => ({ value: g.id, label: g.name })) : []}
+            onChange={handleChange}
+          />
+        )}
 
-              <div className="form-group full-width">
-                <label>Role <span>*</span></label>
-                <select
-                  name="role_id"
-                  required
-                  value={formData.role_id}
-                  onChange={handleChange}
-                  className="form-select"
-                >
-                  <option value="">Select Role</option>
-                  {roles
-                    .filter((r) => r.name?.toLowerCase() !== "system-admin")
-                    .map((r) => (
-                      <option key={r.id} value={r.id}>{r.name}</option>
-                    ))}
-                </select>
-              </div>
+        {(userRole === "system-admin" || userRole === "super-admin") && (
+          <Select
+            label="Assign Branch (Optional)"
+            name="branch_id"
+            placeholder="Select Branch"
+            disabled={userRole === "system-admin" && !formData.gym_id}
+            value={formData.branch_id}
+            options={
+              Array.isArray(filteredBranches)
+                ? filteredBranches.map((b) => ({ value: b.id, label: b.name }))
+                : []
+            }
+            onChange={handleChange}
+          />
+        )}
 
-              {userRole === "system-admin" &&
-                roles.find((r) => r.id === formData.role_id)?.name?.toLowerCase() === "super-admin" && (
-                  <div className="form-group checkbox-group full-width">
-                    <label>
-                      <input
-                        type="checkbox"
-                        name="can_create_gym"
-                        checked={Boolean(formData.can_create_gym)}
-                        onChange={handleChange}
-                      />
-                      Allow Gym Creation (Super Admin can create gyms)
-                    </label>
-                  </div>
-                )}
-
-              {userRole === "system-admin" && (
-                <div className="form-group full-width">
-                  <label>Assign Gym (Optional)</label>
-                  <select
-                    name="gym_id"
-                    value={formData.gym_id}
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="">None / All Gyms</option>
-                    {Array.isArray(gyms) && gyms.map(g => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {(userRole === "system-admin" || userRole === "super-admin") && (
-                <div className="form-group full-width">
-                  <label>Assign Branch (Optional)</label>
-                  <select
-                    name="branch_id"
-                    value={formData.branch_id}
-                    onChange={handleChange}
-                    className="form-select"
-                    disabled={userRole === "system-admin" && !formData.gym_id}
-                  >
-                    <option value="">Select Branch</option>
-                    {Array.isArray(filteredBranches) && filteredBranches.map(b => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="form-group full-width">
-                <label>Password <span>*</span></label>
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="Enter a secure password"
-                />
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Cancel
-          </button>
-          <button type="submit" form="create-user-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save User"}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Input
+          label="Password"
+          name="password"
+          type="password"
+          required
+          autoComplete="new-password"
+          placeholder="Enter a secure password"
+          value={formData.password}
+          onChange={handleChange}
+        />
+      </FormSection>
+    </FormPage>
   );
 };
 

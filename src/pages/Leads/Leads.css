@@ -20,12 +20,12 @@
 }
 
 .lead-status-select:hover {
-  border-color: var(--border-focus, #2563eb);
+  border-color: var(--border-focus, #9a6f0a);
 }
 
 .lead-status-select:focus {
-  border-color: var(--border-focus, #2563eb);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  border-color: var(--border-focus, #9a6f0a);
+  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.15);
 }
 
 [data-theme="dark"] .lead-status-select {
@@ -36,15 +36,15 @@
 
 [data-theme="dark"] .lead-status-select:hover,
 [data-theme="dark"] .lead-status-select:focus {
-  border-color: var(--accent-blue, #579dff);
-  box-shadow: 0 0 0 2px rgba(87, 157, 255, 0.2);
+  border-color: var(--accent-blue, #d4af37);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
 }
 
 /* Status Badges */
 .badge-lead-new {
   background: #E9F2FF !important;
-  color: #0052CC !important;
-  border: 1px solid rgba(0, 82, 204, 0.2) !important;
+  color: #9a6f0a !important;
+  border: 1px solid rgba(184, 134, 11, 0.2) !important;
 }
 
 .badge-lead-contacted {
@@ -85,9 +85,9 @@
 
 /* Dark Mode Status Badges */
 [data-theme="dark"] .badge-lead-new {
-  background: #1c2b41 !important;
-  color: #579dff !important;
-  border-color: rgba(87, 157, 255, 0.3) !important;
+  background: rgba(212, 175, 55, 0.14) !important;
+  color: #d4af37 !important;
+  border-color: rgba(212, 175, 55, 0.3) !important;
 }
 
 [data-theme="dark"] .badge-lead-contacted {
@@ -159,8 +159,8 @@
 
 .followup-tag.today {
   background: #E9F2FF;
-  color: #0052CC;
-  border: 1px solid rgba(0, 82, 204, 0.3);
+  color: #9a6f0a;
+  border: 1px solid rgba(184, 134, 11, 0.3);
 }
 
 [data-theme="dark"] .followup-tag.overdue {
@@ -170,9 +170,9 @@
 }
 
 [data-theme="dark"] .followup-tag.today {
-  background: #1c2b41;
-  color: #579dff;
-  border-color: rgba(87, 157, 255, 0.4);
+  background: rgba(212, 175, 55, 0.14);
+  color: #d4af37;
+  border-color: rgba(212, 175, 55, 0.4);
 }
 
 .followup-empty {
@@ -297,7 +297,7 @@
 
 .lead-note-textarea:focus {
   border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.15);
 }
 
 [data-theme="dark"] .lead-note-textarea {
@@ -412,8 +412,8 @@
 
 .lead-timeline-badge.type-call {
   background: #E9F2FF;
-  border-color: #579dff;
-  color: #0052CC;
+  border-color: #d4af37;
+  color: #9a6f0a;
 }
 
 .lead-timeline-badge.type-whatsapp {
@@ -442,8 +442,8 @@
 }
 
 [data-theme="dark"] .lead-timeline-badge.type-call {
-  background: #1c2b41;
-  color: #579dff;
+  background: rgba(212, 175, 55, 0.14);
+  color: #d4af37;
 }
 
 [data-theme="dark"] .lead-timeline-badge.type-whatsapp {

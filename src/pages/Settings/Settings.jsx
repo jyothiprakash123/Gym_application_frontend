@@ -29,6 +29,20 @@ import './Settings.css';
 import ModuleManagement from '../ModuleManagement/ModuleManagement';
 import ConfirmationPopup from '../../components/ConfirmationPopup';
 import {
+  Button,
+  Badge,
+  Input,
+  Select,
+  Modal,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from '../../components/ui';
+import {
   PLAN_ORDER,
   PLAN_MODULE_GROUPS,
   PLAN_MODULES,
@@ -1090,7 +1104,7 @@ const Settings = () => {
               <h4
                 className="zoho-sidebar-header"
                 style={{
-                  color: '#2563eb',
+                  color: '#9a6f0a',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
@@ -1110,7 +1124,7 @@ const Settings = () => {
                   <span className="zoho-category-caret">
                     {expandedGroups.masters ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   </span>
-                  <span style={{ fontWeight: 600, color: '#1d4ed8' }}>System Governance</span>
+                  <span style={{ fontWeight: 600, color: '#7d5907' }}>System Governance</span>
                 </div>
               </div>
 
@@ -1445,62 +1459,59 @@ const Settings = () => {
                     <span className="flexaura-plans-count">4 Plans</span>
                   </div>
 
-                  <div className="flexaura-plans-card">
-                    <table className="flexaura-plans-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: 80 }}>S.No</th>
-                          <th>Plan</th>
-                          <th style={{ width: 140 }}>Status</th>
-                          <th style={{ textAlign: 'right', width: 110 }}>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {isLoadingPlans ? (
-                          <tr>
-                            <td colSpan={4} className="flexaura-plans-empty">
-                              Loading plans...
-                            </td>
-                          </tr>
-                        ) : (
-                          billingPlans.map((plan, idx) => (
-                            <tr
-                              key={plan.id || plan.name}
-                              className="flexaura-plans-row"
-                              onClick={() => handleOpenPlanDetails(plan)}
-                            >
-                              <td className="flexaura-plans-sno">{idx + 1}</td>
-                              <td>
-                                <div className="flexaura-plan-name-cell">
-                                  <span className={`flexaura-plan-tier-dot tier-${String(plan.name).toLowerCase()}`} />
-                                  <span className="flexaura-plan-name">{plan.name}</span>
-                                </div>
-                              </td>
-                              <td>
-                                <span className={`flexaura-plan-status ${plan.is_active === false ? 'inactive' : 'active'}`}>
-                                  <span className="flexaura-status-dot" />
-                                  {plan.is_active === false ? 'Inactive' : 'Active'}
-                                </span>
-                              </td>
-                              <td style={{ textAlign: 'right' }}>
-                                <button
-                                  type="button"
-                                  className="flexaura-eye-btn"
-                                  title={`View ${plan.name} details & permissions`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenPlanDetails(plan);
-                                  }}
-                                >
-                                  <Eye size={15} />
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
+                  <Table className="flexaura-plans-table">
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>S.No</TableHeaderCell>
+                        <TableHeaderCell>Plan</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell align="right">Actions</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {isLoadingPlans ? (
+                        <TableRow>
+                          <TableCell colSpan={4} className="ui-table-state-cell">
+                            Loading plans...
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        billingPlans.map((plan, idx) => (
+                          <TableRow
+                            key={plan.id || plan.name}
+                            clickable
+                            onClick={() => handleOpenPlanDetails(plan)}
+                          >
+                            <TableCell className="flexaura-plans-sno">{idx + 1}</TableCell>
+                            <TableCell>
+                              <div className="flexaura-plan-name-cell">
+                                <span className={`flexaura-plan-tier-dot tier-${String(plan.name).toLowerCase()}`} />
+                                <span className="flexaura-plan-name">{plan.name}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={plan.is_active === false ? 'danger' : 'success'}>
+                                {plan.is_active === false ? 'Inactive' : 'Active'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell align="right">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                title={`View ${plan.name} details & permissions`}
+                                aria-label={`View ${plan.name} details`}
+                                icon={<Eye size={15} />}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenPlanDetails(plan);
+                                }}
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
                 </div>
               ) : (
                 <div className="flexaura-plans-shell">
@@ -1584,94 +1595,100 @@ const Settings = () => {
                           </div>
                         </div>
 
-                        <div className="flexaura-plans-card">
-                          <table className="flexaura-plans-table flexaura-compact-table">
-                            <thead>
-                              <tr>
-                                <th style={{ width: 64 }}>S.No</th>
-                                <th>Feature / Module</th>
-                                <th>Type</th>
-                                <th style={{ textAlign: 'center', width: 110 }}>Sidebar</th>
-                                <th style={{ textAlign: 'right', width: 110 }}>Access</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {[
-                                ...PLAN_MODULE_GROUPS.flatMap((g) =>
-                                  g.modules
-                                    .filter((m) => globalActiveModules[m.key] !== false)
-                                    .map((m) => ({
-                                      key: m.key,
-                                      label: m.label,
-                                      type: g.title,
-                                      badgeTone: 'module',
-                                      kind: 'module',
-                                    }))
-                                ),
-                                ...PLAN_OPERATIONAL_CONTROLS.map((c) => ({
-                                  key: c.key,
-                                  label: c.label,
-                                  type: 'Operational Capability',
-                                  badgeTone: 'operational',
-                                  kind: 'control',
-                                })),
-                                ...PLAN_UI_PREFERENCES.filter((c) => {
-                                  if (c.key === 'quick_navigation' && masterConfigs?.quick_navigation === false) return false;
-                                  if (c.key === 'color_theme' && masterConfigs?.dark_theme === false) return false;
-                                  return true;
-                                }).map((c) => ({
-                                  key: c.key,
-                                  label: c.label,
-                                  type: 'UI Preference',
-                                  badgeTone: 'ui',
-                                  kind: 'control',
-                                })),
-                              ].map((row, idx) => {
-                                const isChecked =
-                                  row.kind === 'module'
-                                    ? Boolean(planPermissions[row.key])
-                                    : Boolean(planFeatureControls[row.key]);
-                                return (
-                                  <tr key={row.key} className="flexaura-plans-row">
-                                    <td className="flexaura-plans-sno">{idx + 1}</td>
-                                    <td style={{ fontWeight: 600 }}>{row.label}</td>
-                                    <td>
-                                      <span className={`flexaura-type-pill tone-${row.badgeTone}`}>
-                                        {row.type}
-                                      </span>
-                                    </td>
-                                    <td style={{ textAlign: 'center', color: '#475569', fontSize: 12.5, fontWeight: 500 }}>
-                                      {row.kind === 'module' ? 'Sidebar' : '—'}
-                                    </td>
-                                    <td style={{ textAlign: 'right' }}>
-                                      <label className="masters-toggle-switch" style={{ verticalAlign: 'middle' }}>
-                                        <input
-                                          type="checkbox"
-                                          checked={isChecked}
-                                          onChange={(e) => {
-                                            const val = e.target.checked;
-                                            if (row.kind === 'module') {
-                                              setPlanPermissions((prev) => ({
-                                                ...prev,
-                                                [row.key]: val,
-                                              }));
-                                            } else {
-                                              setPlanFeatureControls((prev) => ({
-                                                ...prev,
-                                                [row.key]: val,
-                                              }));
-                                            }
-                                          }}
-                                        />
-                                        <span className="masters-slider" />
-                                      </label>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
+                        <Table compact className="flexaura-plans-table flexaura-compact-table">
+                          <TableHead>
+                            <TableRow>
+                              <TableHeaderCell>S.No</TableHeaderCell>
+                              <TableHeaderCell>Feature / Module</TableHeaderCell>
+                              <TableHeaderCell>Type</TableHeaderCell>
+                              <TableHeaderCell align="center">Sidebar</TableHeaderCell>
+                              <TableHeaderCell align="right">Access</TableHeaderCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {[
+                              ...PLAN_MODULE_GROUPS.flatMap((g) =>
+                                g.modules
+                                  .filter((m) => globalActiveModules[m.key] !== false)
+                                  .map((m) => ({
+                                    key: m.key,
+                                    label: m.label,
+                                    type: g.title,
+                                    badgeTone: 'module',
+                                    kind: 'module',
+                                  }))
+                              ),
+                              ...PLAN_OPERATIONAL_CONTROLS.map((c) => ({
+                                key: c.key,
+                                label: c.label,
+                                type: 'Operational Capability',
+                                badgeTone: 'operational',
+                                kind: 'control',
+                              })),
+                              ...PLAN_UI_PREFERENCES.filter((c) => {
+                                if (c.key === 'quick_navigation' && masterConfigs?.quick_navigation === false) return false;
+                                if (c.key === 'color_theme' && masterConfigs?.dark_theme === false) return false;
+                                return true;
+                              }).map((c) => ({
+                                key: c.key,
+                                label: c.label,
+                                type: 'UI Preference',
+                                badgeTone: 'ui',
+                                kind: 'control',
+                              })),
+                            ].map((row, idx) => {
+                              const isChecked =
+                                row.kind === 'module'
+                                  ? Boolean(planPermissions[row.key])
+                                  : Boolean(planFeatureControls[row.key]);
+                              return (
+                                <TableRow key={row.key}>
+                                  <TableCell className="flexaura-plans-sno">{idx + 1}</TableCell>
+                                  <TableCell style={{ fontWeight: 600 }}>{row.label}</TableCell>
+                                  <TableCell>
+                                    <Badge
+                                      variant={
+                                        row.badgeTone === 'operational'
+                                          ? 'warning'
+                                          : row.badgeTone === 'ui'
+                                            ? 'neutral'
+                                            : 'info'
+                                      }
+                                    >
+                                      {row.type}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell align="center" style={{ color: 'var(--text-secondary)', fontSize: 12.5, fontWeight: 500 }}>
+                                    {row.kind === 'module' ? 'Sidebar' : '—'}
+                                  </TableCell>
+                                  <TableCell align="right">
+                                    <label className="masters-toggle-switch" style={{ verticalAlign: 'middle' }}>
+                                      <input
+                                        type="checkbox"
+                                        checked={isChecked}
+                                        onChange={(e) => {
+                                          const val = e.target.checked;
+                                          if (row.kind === 'module') {
+                                            setPlanPermissions((prev) => ({
+                                              ...prev,
+                                              [row.key]: val,
+                                            }));
+                                          } else {
+                                            setPlanFeatureControls((prev) => ({
+                                              ...prev,
+                                              [row.key]: val,
+                                            }));
+                                          }
+                                        }}
+                                      />
+                                      <span className="masters-slider" />
+                                    </label>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
                       </div>
                     </div>
                   </div>
@@ -1692,93 +1709,81 @@ const Settings = () => {
               <div className="flexaura-plans-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <h1 className="flexaura-plans-title">Roles</h1>
-                  <span className="flexaura-plans-count">
+                  <Badge variant="info">
                     {filteredRoles.length} {filteredRoles.length === 1 ? 'Role' : 'Roles'}
-                  </span>
+                  </Badge>
                 </div>
-                <button
-                  type="button"
-                  className="flexaura-save-perms-btn"
-                  onClick={handleOpenNewRole}
-                >
-                  <Plus size={14} />
-                  <span>New Role</span>
-                </button>
+                <Button icon={<Plus size={14} />} onClick={handleOpenNewRole}>
+                  New Role
+                </Button>
               </div>
 
-              <div className="flexaura-plans-card">
-                <table className="flexaura-plans-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: 70 }}>S.No</th>
-                      <th style={{ width: '32%' }}>Role Name</th>
-                      <th>Description</th>
-                      <th style={{ width: 110, textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {isLoadingRoles ? (
-                      <tr>
-                        <td colSpan={4} className="flexaura-plans-empty">
-                          Loading roles from database...
-                        </td>
-                      </tr>
-                    ) : filteredRoles.length > 0 ? (
-                      filteredRoles.map((role, idx) => (
-                        <tr
-                          key={role.id || role.name}
-                          className="flexaura-plans-row"
-                          onClick={() => handleOpenRoleEdit(role)}
-                        >
-                          <td className="flexaura-plans-sno">{idx + 1}</td>
-                          <td>
+              <Table className="flexaura-plans-table">
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>S.No</TableHeaderCell>
+                    <TableHeaderCell>Role Name</TableHeaderCell>
+                    <TableHeaderCell>Description</TableHeaderCell>
+                    <TableHeaderCell align="right">Actions</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {isLoadingRoles ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="ui-table-state-cell">
+                        Loading roles from database...
+                      </TableCell>
+                    </TableRow>
+                  ) : filteredRoles.length > 0 ? (
+                    filteredRoles.map((role, idx) => (
+                      <TableRow
+                        key={role.id || role.name}
+                        clickable
+                        onClick={() => handleOpenRoleEdit(role)}
+                      >
+                        <TableCell className="flexaura-plans-sno">{idx + 1}</TableCell>
+                        <TableCell>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <span className="role-name-link">{role.name}</span>
-                            {role.is_default && (
-                              <span className="role-badge-tag" style={{ marginLeft: 8 }}>
-                                Default
-                              </span>
+                            {role.is_default && <Badge variant="neutral">Default</Badge>}
+                          </div>
+                        </TableCell>
+                        <TableCell className="role-desc-cell">
+                          {role.description || '—'}
+                        </TableCell>
+                        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Edit Role"
+                              aria-label="Edit Role"
+                              icon={<Edit2 size={14} />}
+                              onClick={() => handleOpenRoleEdit(role)}
+                            />
+                            {!role.is_default && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                title="Delete Role"
+                                aria-label="Delete Role"
+                                icon={<Trash2 size={14} style={{ color: 'var(--accent-red)' }} />}
+                                onClick={(e) => handleDeleteRole(role, e)}
+                              />
                             )}
-                          </td>
-                          <td className="role-desc-cell">
-                            {role.description || '—'}
-                          </td>
-                          <td
-                            style={{ textAlign: 'right' }}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                              <button
-                                type="button"
-                                className="flexaura-eye-btn"
-                                title="Edit Role"
-                                onClick={() => handleOpenRoleEdit(role)}
-                              >
-                                <Edit2 size={14} />
-                              </button>
-                              {!role.is_default && (
-                                <button
-                                  type="button"
-                                  className="flexaura-eye-btn"
-                                  title="Delete Role"
-                                  onClick={(e) => handleDeleteRole(role, e)}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={4} className="flexaura-plans-empty">
-                          No roles found matching &ldquo;{searchQuery}&rdquo;
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={4} className="ui-table-state-cell">
+                        No roles found matching &ldquo;{searchQuery}&rdquo;
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </div>
           )}
 
@@ -1808,7 +1813,7 @@ const Settings = () => {
                 </div>
               ) : (
                 <div className="zoho-info-alert" style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }}>
-                  <HelpCircle size={16} style={{ color: '#2563eb' }} />
+                  <HelpCircle size={16} style={{ color: '#9a6f0a' }} />
                   <span>Configure permissions and access control for this custom role.</span>
                 </div>
               )}
@@ -2056,122 +2061,84 @@ const Settings = () => {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <h1 className="flexaura-plans-title">Users</h1>
-                    <span className="flexaura-plans-count">
+                    <Badge variant="info">
                       {usersList.length} {usersList.length === 1 ? 'User' : 'Users'}
-                    </span>
+                    </Badge>
                   </div>
                   <p className="flexaura-plan-desc" style={{ marginTop: 3 }}>
                     Invite and manage users, assign roles and configure portal access.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="flexaura-save-perms-btn"
-                  onClick={() => setIsUserModalOpen(true)}
-                >
-                  <UserPlus size={14} />
-                  <span>Invite User</span>
-                </button>
+                <Button icon={<UserPlus size={14} />} onClick={() => setIsUserModalOpen(true)}>
+                  Invite User
+                </Button>
               </div>
 
               <div className="flexaura-plans-card">
-                <table className="flexaura-plans-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: 70 }}>S.No</th>
-                      <th style={{ width: '28%' }}>User</th>
-                      <th style={{ width: '30%' }}>Email</th>
-                      <th style={{ width: '18%' }}>Role</th>
-                      <th style={{ textAlign: 'right', width: 120 }}>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="flexaura-plans-table" cardClassName="ui-table-embedded">
+                  <TableHead>
+                    <TableRow>
+                      <TableHeaderCell>S.No</TableHeaderCell>
+                      <TableHeaderCell>User</TableHeaderCell>
+                      <TableHeaderCell>Email</TableHeaderCell>
+                      <TableHeaderCell>Role</TableHeaderCell>
+                      <TableHeaderCell align="right">Status</TableHeaderCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
                     {isLoadingUsers ? (
-                      <tr>
-                        <td colSpan={5} className="flexaura-plans-empty">
+                      <TableRow>
+                        <TableCell colSpan={5} className="ui-table-state-cell">
                           Loading users...
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ) : paginatedUsers.length > 0 ? (
                       paginatedUsers.map((u, idx) => (
-                        <tr key={u.id} className="flexaura-plans-row">
-                          <td className="flexaura-plans-sno">{(usersPage - 1) * usersLimit + idx + 1}</td>
-                          <td style={{ fontWeight: 600, color: '#0f172a' }}>
+                        <TableRow key={u.id}>
+                          <TableCell className="flexaura-plans-sno">
+                            {(usersPage - 1) * usersLimit + idx + 1}
+                          </TableCell>
+                          <TableCell style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                             {u.full_name || u.name || 'User'}
-                          </td>
-                          <td style={{ color: '#64748b' }}>{u.email}</td>
-                          <td>
-                            <span className="flexaura-type-pill tone-ui">
+                          </TableCell>
+                          <TableCell style={{ color: 'var(--text-secondary)' }}>
+                            {u.email}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="info">
                               {u.role_name || u.role?.name || 'Staff'}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <span className="flexaura-plan-status active">
-                              <span className="flexaura-status-dot" />
-                              Active
-                            </span>
-                          </td>
-                        </tr>
+                            </Badge>
+                          </TableCell>
+                          <TableCell align="right">
+                            <Badge variant="success">Active</Badge>
+                          </TableCell>
+                        </TableRow>
                       ))
                     ) : (
-                      <tr>
-                        <td colSpan={5} className="flexaura-plans-empty">
+                      <TableRow>
+                        <TableCell colSpan={5} className="ui-table-state-cell">
                           {searchQuery.trim()
                             ? `No users found matching "${searchQuery}"`
                             : 'No users found. Click "Invite User" to add one.'}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
 
                 {!isLoadingUsers && filteredUsers.length > 0 && (
-                  <div className="flexaura-table-pagination">
-                    <div className="flexaura-pagination-info">
-                      <span>
-                        Showing {(usersPage - 1) * usersLimit + 1}–{Math.min(usersPage * usersLimit, filteredUsers.length)} of {filteredUsers.length}
-                      </span>
-                      <select
-                        className="flexaura-pagination-limit"
-                        value={usersLimit}
-                        onChange={(e) => setUsersLimit(Number(e.target.value))}
-                        aria-label="Rows per page"
-                      >
-                        <option value={10}>10 / page</option>
-                        <option value={25}>25 / page</option>
-                        <option value={50}>50 / page</option>
-                      </select>
-                    </div>
-
-                    <div className="flexaura-pagination-controls">
-                      <button
-                        type="button"
-                        className="flexaura-page-btn"
-                        disabled={usersPage <= 1}
-                        onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
-                      >
-                        Prev
-                      </button>
-                      {Array.from({ length: usersTotalPages }, (_, i) => i + 1).map((pageNum) => (
-                        <button
-                          key={pageNum}
-                          type="button"
-                          className={`flexaura-page-btn ${usersPage === pageNum ? 'active' : ''}`}
-                          onClick={() => setUsersPage(pageNum)}
-                        >
-                          {pageNum}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className="flexaura-page-btn"
-                        disabled={usersPage >= usersTotalPages}
-                        onClick={() => setUsersPage((p) => Math.min(usersTotalPages, p + 1))}
-                      >
-                        Next
-                      </button>
-                    </div>
-                  </div>
+                  <TablePagination
+                    page={usersPage}
+                    totalPages={usersTotalPages}
+                    totalItems={filteredUsers.length}
+                    limit={usersLimit}
+                    limitOptions={[10, 25, 50]}
+                    onPageChange={(p) => setUsersPage(p)}
+                    onLimitChange={(n) => {
+                      setUsersLimit(n);
+                      setUsersPage(1);
+                    }}
+                  />
                 )}
               </div>
             </div>
@@ -2427,106 +2394,73 @@ const Settings = () => {
       {/* ======================================================
           MODAL: INVITE / CREATE USER
           ====================================================== */}
-      {isUserModalOpen && (
-        <div className="zoho-modal-overlay">
-          <div className="zoho-modal-dialog">
-            <div className="zoho-modal-header">
-              <h3 className="zoho-modal-title">Invite User</h3>
-              <button
-                type="button"
-                className="zoho-modal-close-btn"
-                onClick={() => setIsUserModalOpen(false)}
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleCreateUser}>
-              <div className="zoho-modal-body">
-                <div className="form-field-row">
-                  <label className="form-field-label">
-                    Full Name<span className="required-star">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="form-text-input"
-                    placeholder="e.g. Ramesh Kumar"
-                    value={userModalForm.full_name}
-                    onChange={(e) =>
-                      setUserModalForm((prev) => ({ ...prev, full_name: e.target.value }))
-                    }
-                    required
-                  />
-                </div>
+      <Modal
+        isOpen={isUserModalOpen}
+        onClose={() => setIsUserModalOpen(false)}
+        title="Invite User"
+        subtitle="Add a user and assign their portal role"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setIsUserModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="settings-invite-user-form" variant="primary">
+              Send Invitation
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="settings-invite-user-form"
+          onSubmit={handleCreateUser}
+          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <Input
+            label="Full Name"
+            required
+            placeholder="e.g. Ramesh Kumar"
+            value={userModalForm.full_name}
+            onChange={(e) =>
+              setUserModalForm((prev) => ({ ...prev, full_name: e.target.value }))
+            }
+          />
 
-                <div className="form-field-row">
-                  <label className="form-field-label">
-                    Email Address<span className="required-star">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    className="form-text-input"
-                    placeholder="user@flexaura.com"
-                    value={userModalForm.email}
-                    onChange={(e) =>
-                      setUserModalForm((prev) => ({ ...prev, email: e.target.value }))
-                    }
-                    required
-                  />
-                </div>
+          <Input
+            label="Email Address"
+            type="email"
+            required
+            placeholder="user@flexaura.com"
+            value={userModalForm.email}
+            onChange={(e) =>
+              setUserModalForm((prev) => ({ ...prev, email: e.target.value }))
+            }
+          />
 
-                <div className="form-field-row">
-                  <label className="form-field-label">Phone Number</label>
-                  <input
-                    type="tel"
-                    className="form-text-input"
-                    placeholder="+91 98765 43210"
-                    value={userModalForm.phone}
-                    onChange={(e) =>
-                      setUserModalForm((prev) => ({ ...prev, phone: e.target.value }))
-                    }
-                  />
-                </div>
+          <Input
+            label="Phone Number"
+            type="tel"
+            placeholder="+91 98765 43210"
+            value={userModalForm.phone}
+            onChange={(e) =>
+              setUserModalForm((prev) => ({ ...prev, phone: e.target.value }))
+            }
+          />
 
-                <div className="form-field-row">
-                  <label className="form-field-label">
-                    Role<span className="required-star">*</span>
-                  </label>
-                  <select
-                    className="form-select-input"
-                    value={userModalForm.role_id}
-                    onChange={(e) =>
-                      setUserModalForm((prev) => ({ ...prev, role_id: e.target.value }))
-                    }
-                    required
-                  >
-                    <option value="">Select a role</option>
-                    {rolesList
-                      .filter((r) => r.name?.toLowerCase() !== "system-admin")
-                      .map((r) => (
-                        <option key={r.id || r.name} value={r.id || r.name}>
-                          {r.name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="zoho-modal-footer">
-                <button
-                  type="button"
-                  className="btn-cancel"
-                  onClick={() => setIsUserModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-proceed">
-                  Send Invitation
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          <Select
+            label="Role"
+            required
+            placeholder="Select a role"
+            value={userModalForm.role_id}
+            onChange={(e) =>
+              setUserModalForm((prev) => ({ ...prev, role_id: e.target.value }))
+            }
+            options={rolesList
+              .filter((r) => r.name?.toLowerCase() !== 'system-admin')
+              .map((r) => ({ value: r.id || r.name, label: r.name }))}
+          />
+        </form>
+      </Modal>
 
       <ConfirmationPopup
         isOpen={Boolean(roleToDelete)}

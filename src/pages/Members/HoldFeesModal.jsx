@@ -1,29 +1,19 @@
 import React, { useState, useEffect } from "react";
 import api from "../../api/axios";
-import DatePicker from "../../components/ui/DatePicker";
-import useEscapeKey from "../../hooks/useEscapeKey";
+import {
+  FormPage,
+  FormSection,
+  Field,
+  FieldRow,
+  Input,
+  Select,
+  TextArea,
+  Calendar,
+  Button,
+  Badge,
+} from "../../components/ui";
+import { toLocalDateStr, getTodayDateStr, formatDisplayDate } from "../../utils/dateUtils";
 import "./HoldFeesModal.css";
-
-const toLocalDateStr = (dateInput) => {
-  if (!dateInput) return "";
-  const d = new Date(dateInput);
-  if (isNaN(d.getTime())) return "";
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const formatDisplayDate = (dateInput) => {
-  if (!dateInput) return "—";
-  const d = new Date(
-    dateInput.includes && !dateInput.includes("T")
-      ? dateInput + "T00:00:00"
-      : dateInput
-  );
-  if (isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("en-GB"); // DD/MM/YYYY
-};
 
 const addDaysToDateStr = (dateStr, days) => {
   if (!dateStr) return "";
@@ -48,12 +38,11 @@ const HoldFeesModal = ({
   onClose,
   onSuccess,
 }) => {
-  useEscapeKey(onClose, isOpen);
-  const todayStr = toLocalDateStr(new Date());
+  const todayStr = getTodayDateStr();
 
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState("");
-  const [preset, setPreset] = useState("15"); // '7', '15', '30', 'custom'
+  const [preset, setPreset] = useState("15");
   const [reason, setReason] = useState("Travel / Vacation");
   const [notes, setNotes] = useState("");
   const [freezeFee, setFreezeFee] = useState(0);
@@ -85,20 +74,17 @@ const HoldFeesModal = ({
     }
   }, [isOpen, isResumeMode, member, todayStr]);
 
-  // Handle Preset Change
   const handlePresetSelect = (days) => {
     setPreset(days);
     if (days !== "custom") {
-      const numDays = parseInt(days, 10);
-      setEndDate(addDaysToDateStr(startDate, numDays));
+      setEndDate(addDaysToDateStr(startDate, parseInt(days, 10)));
     }
   };
 
   const handleStartDateChange = (newStart) => {
     setStartDate(newStart);
     if (preset !== "custom") {
-      const numDays = parseInt(preset, 10);
-      setEndDate(addDaysToDateStr(newStart, numDays));
+      setEndDate(addDaysToDateStr(newStart, parseInt(preset, 10)));
     }
   };
 
@@ -108,23 +94,18 @@ const HoldFeesModal = ({
   };
 
   const durationDays = diffInDays(startDate, endDate);
-
-  // Projected New Expiry Calculation
   const currentExpiryStr = member?.expiry_date ? toLocalDateStr(member.expiry_date) : "";
   const projectedNewExpiryStr = currentExpiryStr
     ? addDaysToDateStr(currentExpiryStr, durationDays)
     : "";
 
-  // Resume Mode Calculations
   const freezeStartStr = member?.freeze_start ? toLocalDateStr(member.freeze_start) : todayStr;
-  const _freezeEndStr = member?.freeze_end ? toLocalDateStr(member.freeze_end) : todayStr;
   const actualHeldDays = Math.max(1, diffInDays(freezeStartStr, resumeDate));
   const projectedResumeExpiryStr = currentExpiryStr
     ? addDaysToDateStr(currentExpiryStr, actualHeldDays)
     : "";
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (!member) return;
 
     try {
@@ -143,19 +124,25 @@ const HoldFeesModal = ({
         }
 
         if (new Date(endDate) <= new Date(startDate)) {
-          setError("Hold end date must be after hold start date. Frozen days cannot be negative or zero.");
+          setError(
+            "Hold end date must be after hold start date. Frozen days cannot be negative or zero."
+          );
           setLoading(false);
           return;
         }
 
         if (durationDays <= 0) {
-          setError("Hold duration must be greater than 0 days. Frozen days cannot be negative or zero.");
+          setError(
+            "Hold duration must be greater than 0 days. Frozen days cannot be negative or zero."
+          );
           setLoading(false);
           return;
         }
 
         if (member.max_freeze_days > 0 && durationDays > member.max_freeze_days) {
-          setError(`Hold duration (${durationDays} days) exceeds maximum allowed freeze limit of ${member.max_freeze_days} days for this plan.`);
+          setError(
+            `Hold duration (${durationDays} days) exceeds maximum allowed freeze limit of ${member.max_freeze_days} days for this plan.`
+          );
           setLoading(false);
           return;
         }
@@ -177,338 +164,257 @@ const HoldFeesModal = ({
         });
       }
 
-      if (onSuccess) {
-        onSuccess();
-      }
+      if (onSuccess) onSuccess();
       onClose();
     } catch (err) {
       console.error("Hold/Resume action failed:", err);
-      setError(
-        err.response?.data?.message || "Failed to update membership status."
-      );
+      setError(err.response?.data?.message || "Failed to update membership status.");
     } finally {
       setLoading(false);
     }
   };
 
-  if (!isOpen || !member) return null;
+  if (!member) return null;
 
   return (
-    <div className="hold-modal-overlay" onClick={loading ? undefined : onClose}>
-      <div
-        className="hold-modal-container"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        {/* Header */}
-        <div className="hold-modal-header">
-          <div className="hold-modal-header-content">
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title={isResumeMode ? "Resume Membership Fees" : "Hold Membership Fees"}
+      subtitle={
+        isResumeMode
+          ? "Re-activate membership access and finalize extended expiry"
+          : "Pause member's plan and extend their expiry date accordingly"
+      }
+      badge={
+        <Badge variant={isResumeMode ? "success" : "warning"}>
+          {isResumeMode ? "Resume" : "Freeze"}
+        </Badge>
+      }
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      submitLabel={
+        loading
+          ? "Processing..."
+          : isResumeMode
+            ? "Resume Membership"
+            : "Hold Membership Fees"
+      }
+      cancelLabel="Cancel"
+      loading={loading}
+      error={error}
+    >
+      <FormSection>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
             <div
-              className={`hold-modal-icon-badge ${
-                isResumeMode ? "resume" : ""
-              }`}
+              style={{
+                fontWeight: 600,
+                fontSize: 15,
+                color: "var(--text-primary)",
+              }}
             >
-              <i
-                className={`fa-solid ${
-                  isResumeMode ? "fa-play" : "fa-pause"
-                }`}
-              ></i>
+              {member.full_name}
             </div>
-            <div>
-              <h2 className="hold-modal-title">
-                {isResumeMode ? "Resume Membership Fees" : "Hold Membership Fees"}
-              </h2>
-              <p className="hold-modal-sub">
-                {isResumeMode
-                  ? "Re-activate membership access and finalize extended expiry"
-                  : "Pause member's plan and extend their expiry date accordingly"}
-              </p>
+            <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 2 }}>
+              Current Expiry:{" "}
+              <strong>{formatDisplayDate(member.expiry_date) || "—"}</strong>
             </div>
           </div>
-          <button
-            className="hold-modal-close"
-            onClick={onClose}
-            disabled={loading}
-            title="Close"
-          >
-            ✕
-          </button>
+          <Badge variant="info">{member.plan_name || "Active Plan"}</Badge>
         </div>
+      </FormSection>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit}>
-          <div className="hold-modal-body">
-            {error && <div className="hold-error-message">{error}</div>}
-
-            {/* Member Info Card */}
-            <div className="hold-member-card">
-              <div>
-                <div className="hold-member-name">{member.full_name}</div>
-                <div className="hold-member-expiry">
-                  Current Expiry:{" "}
-                  <strong>{formatDisplayDate(member.expiry_date)}</strong>
-                </div>
-              </div>
-              <div>
-                <span className="hold-member-plan-badge">
-                  <i className="fa-regular fa-calendar"></i>{" "}
-                  {member.plan_name || "Active Plan"}
-                </span>
-              </div>
-            </div>
-
-            {/* HOLD MODE */}
-            {!isResumeMode && (
-              <>
-                {/* Presets */}
-                <div>
-                  <div className="hold-presets-label">Hold Duration Presets</div>
-                  <div className="hold-presets-group">
-                    <button
-                      type="button"
-                      className={`hold-preset-btn ${
-                        preset === "7" ? "active" : ""
-                      }`}
-                      onClick={() => handlePresetSelect("7")}
-                    >
-                      7 Days
-                    </button>
-                    <button
-                      type="button"
-                      className={`hold-preset-btn ${
-                        preset === "15" ? "active" : ""
-                      }`}
-                      onClick={() => handlePresetSelect("15")}
-                    >
-                      15 Days
-                    </button>
-                    <button
-                      type="button"
-                      className={`hold-preset-btn ${
-                        preset === "30" ? "active" : ""
-                      }`}
-                      onClick={() => handlePresetSelect("30")}
-                    >
-                      30 Days
-                    </button>
-                    <button
-                      type="button"
-                      className={`hold-preset-btn ${
-                        preset === "custom" ? "active" : ""
-                      }`}
-                      onClick={() => handlePresetSelect("custom")}
-                    >
-                      Custom
-                    </button>
-                  </div>
-                </div>
-
-                {/* Date Selection */}
-                <div className="hold-dates-grid">
-                  <div className="hold-form-group">
-                    <label>Hold Start Date</label>
-                    <DatePicker
-                      value={startDate}
-                      onChange={handleStartDateChange}
-                    />
-                  </div>
-                  <div className="hold-form-group">
-                    <label>Hold End Date</label>
-                    <DatePicker
-                      value={endDate}
-                      onChange={handleEndDateChange}
-                    />
-                  </div>
-                </div>
-
-                {/* Impact Calculation Preview */}
-                <div className="hold-impact-box">
-                  <div className="hold-impact-title">
-                    <i className="fa-solid fa-clock-rotate-left"></i> Extension
-                    Preview
-                  </div>
-                  <div className="hold-impact-dates">
-                    <span>
-                      {formatDisplayDate(startDate)} ➔{" "}
-                      {formatDisplayDate(endDate)}
-                    </span>
-                    <span
-                      style={{
-                        background: "rgba(217, 119, 6, 0.2)",
-                        padding: "2px 8px",
-                        borderRadius: "12px",
-                        fontSize: "11px",
-                      }}
-                    >
-                      {durationDays} Days Pause
-                    </span>
-                  </div>
-                  {projectedNewExpiryStr && (
-                    <div className="hold-impact-extension">
-                      New Extended Expiry Date:{" "}
-                      <strong>
-                        {formatDisplayDate(projectedNewExpiryStr)}
-                      </strong>{" "}
-                      (+{durationDays} days added)
-                    </div>
-                  )}
-                  {member.max_freeze_days > 0 && (
-                    <div style={{ fontSize: "11px", opacity: 0.85 }}>
-                      <i className="fa-solid fa-circle-info"></i> Plan freeze
-                      limit: {member.max_freeze_days} days.
-                    </div>
-                  )}
-                </div>
-
-                {/* Freeze Fee & Payment Mode */}
-                <div className="hold-dates-grid">
-                  <div className="hold-form-group">
-                    <label>Freeze Fee (₹)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      className="hold-input"
-                      value={freezeFee}
-                      onChange={(e) => setFreezeFee(e.target.value)}
-                      placeholder="0.00"
-                    />
-                    {member.plan_freeze_fee > 0 && (
-                      <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
-                        Standard plan freeze fee: ₹{member.plan_freeze_fee}
-                      </div>
-                    )}
-                  </div>
-                  {Number(freezeFee) > 0 && (
-                    <div className="hold-form-group">
-                      <label>Payment Mode</label>
-                      <select
-                        className="hold-select"
-                        value={paymentMode}
-                        onChange={(e) => setPaymentMode(e.target.value)}
-                      >
-                        <option value="Cash">Cash</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Card">Card</option>
-                        <option value="Net Banking">Net Banking</option>
-                      </select>
-                    </div>
-                  )}
-                </div>
-
-                {/* Reason & Notes */}
-                <div className="hold-form-group">
-                  <label>Reason for Hold</label>
-                  <select
-                    className="hold-select"
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
+      {!isResumeMode ? (
+        <>
+          <FormSection title="Hold Duration">
+            <Field label="Presets">
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[
+                  { key: "7", label: "7 Days" },
+                  { key: "15", label: "15 Days" },
+                  { key: "30", label: "30 Days" },
+                  { key: "custom", label: "Custom" },
+                ].map((item) => (
+                  <Button
+                    key={item.key}
+                    size="sm"
+                    variant={preset === item.key ? "primary" : "secondary"}
+                    onClick={() => handlePresetSelect(item.key)}
                   >
-                    <option value="Travel / Vacation">Travel / Vacation</option>
-                    <option value="Medical / Injury">Medical / Injury</option>
-                    <option value="Exams / Studies">Exams / Studies</option>
-                    <option value="Work / Out of Station">
-                      Work / Out of Station
-                    </option>
-                    <option value="Personal Reasons">Personal Reasons</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+            </Field>
 
-                <div className="hold-form-group">
-                  <label>Additional Notes (Optional)</label>
-                  <textarea
-                    className="hold-textarea"
-                    rows="2"
-                    placeholder="e.g. Member traveling abroad until end of month"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                  ></textarea>
-                </div>
-              </>
-            )}
+            <FieldRow cols={2}>
+              <Field label="Hold Start Date" required>
+                <Calendar
+                  value={startDate}
+                  onChange={handleStartDateChange}
+                  allowRange={false}
+                  allowClear={false}
+                  asString={true}
+                  fullWidth={true}
+                  displayFormat="DD-MM-YYYY"
+                />
+              </Field>
+              <Field label="Hold End Date" required>
+                <Calendar
+                  value={endDate}
+                  onChange={handleEndDateChange}
+                  allowRange={false}
+                  allowClear={false}
+                  asString={true}
+                  fullWidth={true}
+                  align="right"
+                  displayFormat="DD-MM-YYYY"
+                />
+              </Field>
+            </FieldRow>
 
-            {/* RESUME MODE */}
-            {isResumeMode && (
-              <>
-                <div className="hold-impact-box" style={{ background: "#ecfdf5", borderColor: "#a7f3d0", color: "#065f46" }}>
-                  <div className="hold-impact-title">
-                    <i className="fa-solid fa-circle-check"></i> Hold History & Resume Impact
-                  </div>
-                  <div className="hold-impact-dates">
-                    <span>
-                      Paused since:{" "}
-                      <strong>{formatDisplayDate(freezeStartStr)}</strong>
-                    </span>
-                    <span
-                      style={{
-                        background: "rgba(16, 185, 129, 0.2)",
-                        padding: "2px 8px",
-                        borderRadius: "12px",
-                        fontSize: "11px",
-                      }}
-                    >
-                      {actualHeldDays} Days Frozen
-                    </span>
-                  </div>
-                  <div className="hold-impact-extension">
-                    Original Expiry: <strong>{formatDisplayDate(currentExpiryStr)}</strong>
-                  </div>
-                  {projectedResumeExpiryStr && (
-                    <div className="hold-impact-extension" style={{ marginTop: "4px", fontWeight: "600" }}>
-                      New Resumed Expiry: <strong>{formatDisplayDate(projectedResumeExpiryStr)}</strong> (+{actualHeldDays} days extended)
-                    </div>
-                  )}
+            <div className="hold-impact-box">
+              <div className="hold-impact-title">
+                <i className="fa-solid fa-clock-rotate-left"></i> Extension Preview
+              </div>
+              <div className="hold-impact-dates">
+                <span>
+                  {formatDisplayDate(startDate) || "—"} ➔{" "}
+                  {formatDisplayDate(endDate) || "—"}
+                </span>
+                <Badge variant="warning">{durationDays} Days Pause</Badge>
+              </div>
+              {projectedNewExpiryStr && (
+                <div className="hold-impact-extension">
+                  New Extended Expiry Date:{" "}
+                  <strong>{formatDisplayDate(projectedNewExpiryStr)}</strong> (+
+                  {durationDays} days added)
                 </div>
-
-                <div className="hold-form-group">
-                  <label>Resume Date</label>
-                  <DatePicker
-                    value={resumeDate}
-                    onChange={(val) => setResumeDate(val)}
-                  />
-                  <div style={{ fontSize: "11px", color: "var(--text-secondary)", marginTop: "4px" }}>
-                    Resuming on this date unblocks attendance and extends membership by {actualHeldDays} day{actualHeldDays === 1 ? "" : "s"}.
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Footer */}
-          <div className="hold-modal-footer">
-            <button
-              type="button"
-              className="hold-btn-cancel"
-              onClick={onClose}
-              disabled={loading}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={`hold-btn-submit ${isResumeMode ? "resume" : ""}`}
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <i className="fa-solid fa-spinner fa-spin"></i> Processing...
-                </>
-              ) : isResumeMode ? (
-                <>
-                  <i className="fa-solid fa-play"></i> Resume Membership
-                </>
-              ) : (
-                <>
-                  <i className="fa-solid fa-pause"></i> Hold Membership Fees
-                </>
               )}
-            </button>
+              {member.max_freeze_days > 0 && (
+                <div style={{ fontSize: 12, opacity: 0.85 }}>
+                  Plan freeze limit: {member.max_freeze_days} days.
+                </div>
+              )}
+            </div>
+          </FormSection>
+
+          <FormSection title="Fee & Reason">
+            <FieldRow cols={Number(freezeFee) > 0 ? 2 : 1}>
+              <Input
+                label="Freeze Fee (₹)"
+                type="number"
+                min="0"
+                step="0.01"
+                value={freezeFee}
+                onChange={(e) => setFreezeFee(e.target.value)}
+                placeholder="0.00"
+                hint={
+                  member.plan_freeze_fee > 0
+                    ? `Standard plan freeze fee: ₹${member.plan_freeze_fee}`
+                    : undefined
+                }
+              />
+              {Number(freezeFee) > 0 && (
+                <Select
+                  label="Payment Mode"
+                  value={paymentMode}
+                  onChange={(e) => setPaymentMode(e.target.value)}
+                  options={[
+                    { value: "Cash", label: "Cash" },
+                    { value: "UPI", label: "UPI" },
+                    { value: "Card", label: "Card" },
+                    { value: "NetBanking", label: "Net Banking" },
+                  ]}
+                />
+              )}
+            </FieldRow>
+
+            <Select
+              label="Reason for Hold"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              options={[
+                { value: "Travel / Vacation", label: "Travel / Vacation" },
+                { value: "Medical / Injury", label: "Medical / Injury" },
+                { value: "Exams / Studies", label: "Exams / Studies" },
+                { value: "Work / Out of Station", label: "Work / Out of Station" },
+                { value: "Personal Reasons", label: "Personal Reasons" },
+                { value: "Other", label: "Other" },
+              ]}
+            />
+
+            <TextArea
+              label="Additional Notes (Optional)"
+              rows={2}
+              placeholder="e.g. Member traveling abroad until end of month"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </FormSection>
+        </>
+      ) : (
+        <FormSection title="Resume Details">
+          <div
+            className="hold-impact-box"
+            style={{
+              background: "rgba(16, 185, 129, 0.12)",
+              borderColor: "rgba(16, 185, 129, 0.35)",
+              color: "var(--text-primary)",
+            }}
+          >
+            <div className="hold-impact-title" style={{ color: "#10b981" }}>
+              <i className="fa-solid fa-circle-check"></i> Hold History & Resume Impact
+            </div>
+            <div className="hold-impact-dates">
+              <span>
+                Paused since:{" "}
+                <strong>{formatDisplayDate(freezeStartStr) || "—"}</strong>
+              </span>
+              <Badge variant="success">{actualHeldDays} Days Frozen</Badge>
+            </div>
+            <div className="hold-impact-extension">
+              Original Expiry:{" "}
+              <strong>{formatDisplayDate(currentExpiryStr) || "—"}</strong>
+            </div>
+            {projectedResumeExpiryStr && (
+              <div
+                className="hold-impact-extension"
+                style={{ marginTop: 4, fontWeight: 600 }}
+              >
+                New Resumed Expiry:{" "}
+                <strong>{formatDisplayDate(projectedResumeExpiryStr)}</strong> (+
+                {actualHeldDays} days extended)
+              </div>
+            )}
           </div>
-        </form>
-      </div>
-    </div>
+
+          <Field
+            label="Resume Date"
+            hint={`Resuming on this date unblocks attendance and extends membership by ${actualHeldDays} day${actualHeldDays === 1 ? "" : "s"}.`}
+          >
+            <Calendar
+              value={resumeDate}
+              onChange={(val) => setResumeDate(val)}
+              allowRange={false}
+              allowClear={false}
+              asString={true}
+              fullWidth={true}
+              displayFormat="DD-MM-YYYY"
+            />
+          </Field>
+        </FormSection>
+      )}
+    </FormPage>
   );
 };
 

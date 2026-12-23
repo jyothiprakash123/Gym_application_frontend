@@ -29,7 +29,7 @@
 .ss-trigger:focus {
   outline: none;
   border-color: #1b96ff;
-  box-shadow: 0 0 3px #0176d3;
+  box-shadow: 0 0 3px #9a6f0a;
 }
 
 .ss-trigger.error {
@@ -138,8 +138,8 @@
 }
 
 .ss-option.selected {
-  background: rgba(37, 99, 235, 0.1);
-  color: #2563eb;
+  background: rgba(184, 134, 11, 0.1);
+  color: #9a6f0a;
   font-weight: 600;
 }
 
@@ -177,6 +177,6 @@
 }
 
 [data-theme="dark"] .ss-option.selected {
-  background: rgba(87, 157, 255, 0.15);
-  color: #579dff;
+  background: rgba(212, 175, 55, 0.15);
+  color: #d4af37;
 }

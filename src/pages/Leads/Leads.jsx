@@ -1,10 +1,10 @@
 import { useEffect, useState, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, MessageSquareText, Copy } from "lucide-react";
+import { Pencil, Trash2, MessageSquareText, Copy, Plus, Search, Download } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
-import "../Members/Members.css"; // Reuse members design
+import "../Members/Members.css";
 import "./Leads.css";
 import CreateLead from "./CreateLead";
 import EditLead from "./EditLead";
@@ -13,8 +13,21 @@ import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
-import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
+import {
+  Button,
+  Badge,
+  Input,
+  Select,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { exportToExcel } from "../../utils/excelExport";
 import useRowSelection from "../../hooks/useRowSelection";
@@ -26,7 +39,7 @@ const formatDate = (dateStr) => {
   return d.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
-    year: "numeric"
+    year: "numeric",
   });
 };
 
@@ -42,47 +55,42 @@ const getFollowUpInfo = (dateStr, leadStatus) => {
   const target = new Date(dateStr);
   target.setHours(0, 0, 0, 0);
   const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) {
-    return { text, className: "followup-cell", tag: "overdue" };
-  }
-  if (diffDays === 0) {
-    return { text, className: "followup-cell", tag: "today" };
-  }
+  if (diffDays < 0) return { text, className: "followup-cell", tag: "overdue" };
+  if (diffDays === 0) return { text, className: "followup-cell", tag: "today" };
   return { text, className: "followup-cell", tag: null };
 };
 
-const getStatusBadgeClass = (status) => {
+const getStatusBadgeVariant = (status) => {
   const s = String(status || "").toLowerCase().replace(/[\s_]+/g, "-");
   switch (s) {
-    case "new": return "badge-lead-new";
-    case "contacted": return "badge-lead-contacted";
+    case "new":
+    case "contacted":
+      return "info";
     case "follow-up":
-    case "followup": return "badge-lead-followup";
-    case "trial": return "badge-lead-trial";
-    case "converted": return "badge-lead-converted";
-    case "lost": return "badge-lead-lost";
-    default: return "badge-lead-default";
+    case "followup":
+    case "trial":
+      return "warning";
+    case "converted":
+      return "success";
+    case "lost":
+      return "danger";
+    default:
+      return "neutral";
   }
 };
 
 const Leads = () => {
   const { selectedGym, selectedBranch } = useContext(AppContext);
-
   const [leads, setLeads] = useState([]);
-  const {
-    selectedIds,
-    isSelected,
-    isAllSelected,
-    toggleRow,
-    toggleAll,
-  } = useRowSelection(leads);
+  const { selectedIds, isSelected, isAllSelected, toggleRow, toggleAll } =
+    useRowSelection(leads);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const limit = 10;
+  const [limit, setLimit] = useState(10);
 
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -95,9 +103,7 @@ const Leads = () => {
   const [selectedLead, setSelectedLead] = useState(null);
   const [interactionsModalLead, setInteractionsModalLead] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, leadId: null });
-
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   useEffect(() => {
@@ -109,7 +115,14 @@ const Leads = () => {
     setCurrentPage(1);
   }, [debouncedSearch, selectedGym, selectedBranch, selectedStatus, createdDateFilter]);
 
-  const fetchLeads = async (page = 1, pageLimit = 10, searchQuery = "", sort = sortConfig, statusFilter = selectedStatus, dateFilter = createdDateFilter) => {
+  const fetchLeads = async (
+    page = 1,
+    pageLimit = 10,
+    searchQuery = "",
+    sort = sortConfig,
+    statusFilter = selectedStatus,
+    dateFilter = createdDateFilter
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -140,18 +153,12 @@ const Leads = () => {
     }
   };
 
-  const handleSearch = (query) => setDebouncedSearch(query);
-
   const handleSort = (key) => {
-    setSortConfig((prev) => {
-      if (prev.key === key) {
-        return { key, direction: prev.direction === "asc" ? "desc" : "asc" };
-      }
-      return { key, direction: "asc" };
-    });
+    setSortConfig((prev) => ({
+      key,
+      direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+    }));
   };
-
-  const handleDeleteClick = (id) => setDeleteModal({ isOpen: true, leadId: id });
 
   const confirmDelete = async () => {
     try {
@@ -160,16 +167,12 @@ const Leads = () => {
       setDeleteModal({ isOpen: false, leadId: null });
       toast.success("Lead deleted successfully");
       fetchLeads(currentPage, limit, debouncedSearch, sortConfig);
-    } catch (error) {
-      console.error("Failed to delete lead", error);
-      toast.error(error.response?.data?.message || "Failed to delete lead");
+    } catch (err) {
+      console.error("Failed to delete lead", err);
+      toast.error(err.response?.data?.message || "Failed to delete lead");
     } finally {
       setIsDeleting(false);
     }
-  };
-
-  const toggleDropdown = (id) => {
-    setActiveDropdownId(prev => prev === id ? null : id);
   };
 
   const handleExport = async () => {
@@ -226,6 +229,8 @@ const Leads = () => {
   const canEditLead = hasPermission("leads:edit");
   const canDeleteLead = hasPermission("leads:delete");
 
+  const getSortDir = (key) => (sortConfig.key === key ? sortConfig.direction : null);
+
   return (
     <div className="members-page">
       <div className="page-header">
@@ -240,9 +245,9 @@ const Leads = () => {
             onCtaClick={canCreateLead ? () => setIsCreateModalOpen(true) : undefined}
           />
           {canCreateLead && (
-            <button className="btn-primary" onClick={() => setIsCreateModalOpen(true)}>
-              <i className="fa-solid fa-plus"></i> Add lead
-            </button>
+            <Button icon={<Plus size={15} />} onClick={() => setIsCreateModalOpen(true)}>
+              Add lead
+            </Button>
           )}
         </div>
       </div>
@@ -255,245 +260,270 @@ const Leads = () => {
       </div>
 
       <div className="table-card">
-        <div className="toolbar" style={{ justifyContent: "space-between" }}>
+        <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center", flexWrap: "wrap" }}>
-            <div className="search-bar">
-              <i className="fa-solid fa-magnifying-glass"></i>
-              <input
+            <div style={{ minWidth: 210, flex: "0 1 260px" }}>
+              <Input
                 type="text"
+                size="sm"
+                leftIcon={<Search size={14} />}
                 placeholder="Search leads..."
                 value={debouncedSearch}
-                onChange={(e) => handleSearch(e.target.value)}
+                onChange={(e) => setDebouncedSearch(e.target.value)}
               />
             </div>
-            <div className="lead-status-filter-wrap">
-              <select
-                className="lead-status-select"
+            <div style={{ minWidth: 160 }}>
+              <Select
+                size="sm"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
                 aria-label="Filter leads by status"
-              >
-                <option value="">All Statuses</option>
-                <option value="New">New</option>
-                <option value="Contacted">Contacted</option>
-                <option value="Follow-up">Follow-up</option>
-                <option value="Trial">Trial</option>
-                <option value="Converted">Converted</option>
-                <option value="Lost">Lost</option>
-              </select>
-              <DatePicker
-                value={createdDateFilter}
-                onChange={(val) => setCreatedDateFilter(val)}
-                placeholder="Created date"
-                allowRange={true}
-                allowClear={true}
-                maxDate={new Date()}
+                options={[
+                  { value: "", label: "All Statuses" },
+                  { value: "New", label: "New" },
+                  { value: "Contacted", label: "Contacted" },
+                  { value: "Follow-up", label: "Follow-up" },
+                  { value: "Trial", label: "Trial" },
+                  { value: "Converted", label: "Converted" },
+                  { value: "Lost", label: "Lost" },
+                ]}
               />
             </div>
+            <Calendar
+              value={createdDateFilter}
+              onChange={(val) => setCreatedDateFilter(val)}
+              placeholder="Created date"
+              allowRange={true}
+              allowClear={true}
+              maxDate={new Date()}
+            />
           </div>
-          <button className="tool-btn" onClick={handleExport} title="Download as Excel">
-            <i className="fa-solid fa-download"></i> Export
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Download size={14} />}
+            onClick={handleExport}
+            title="Download as Excel"
+          >
+            Export
+          </Button>
         </div>
 
-        {error && <div className="error-message" style={{padding: '16px', color: 'red'}}>{error}</div>}
+        {error && (
+          <div className="error-message" style={{ padding: "16px", color: "var(--accent-red)" }}>
+            {error}
+          </div>
+        )}
 
         {loading ? (
           <div className="loading-state gyms-message">Loading...</div>
         ) : leads.length === 0 ? (
-          <EmptyState 
-            icon="fa-folder-open" 
-            message={selectedStatus ? `No leads found with status "${selectedStatus}".` : "Add your first lead to get started."} 
-            buttonText={selectedStatus ? "" : "Add Lead"} 
-            onButtonClick={() => setIsCreateModalOpen(true)} 
+          <EmptyState
+            icon="fa-folder-open"
+            message={
+              selectedStatus
+                ? `No leads found with status "${selectedStatus}".`
+                : "Add your first lead to get started."
+            }
+            buttonText={selectedStatus ? "" : "Add Lead"}
+            onButtonClick={() => setIsCreateModalOpen(true)}
             searchQuery={debouncedSearch}
             moduleKey="leads"
             hasActiveFilters={Boolean(selectedStatus || createdDateFilter)}
           />
         ) : (
-          <div className="table-wrapper">
-            <table className="table-leads">
-              <thead>
-                <tr>
-                  <th style={{ width: 40 }}>
-                    <input type="checkbox" className="cb" aria-label="Select all" checked={isAllSelected} onChange={toggleAll} />
-                  </th>
-                  <th onClick={() => handleSort("full_name")} className="sortable">
-                    Name <span className="sort-icon">{sortConfig.key === "full_name" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("email")} className="sortable">
-                    Contact <span className="sort-icon">{sortConfig.key === "email" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("gym_name")} className="sortable">
-                    Gym / Branch <span className="sort-icon">{sortConfig.key === "gym_name" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("status")} className="sortable">
-                    Status <span className="sort-icon">{sortConfig.key === "status" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("follow_up_date")} className="sortable">
-                    Follow-up <span className="sort-icon">{sortConfig.key === "follow_up_date" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("source")} className="sortable">
-                    Source <span className="sort-icon">{sortConfig.key === "source" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th onClick={() => handleSort("created_at")} className="sortable">
-                    Created At <span className="sort-icon">{sortConfig.key === "created_at" && (sortConfig.direction === "asc" ? "↑" : "↓")}</span>
-                  </th>
-                  <th>Created By</th>
-                  <th className="col-actions" style={{ width: "80px" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                  {leads.map((lead, index) => {
-                    const followUp = getFollowUpInfo(lead.follow_up_date, lead.status);
-                    return (
-                      <tr key={lead.id}>
-                        <td>
-                          <input type="checkbox" className="cb" aria-label={`Select ${lead.full_name}`} checked={isSelected(lead.id)} onChange={() => toggleRow(lead.id)} />
-                        </td>
-                        <td>
-                          <div className="member-cell">
-                            <div className="av av-blue">{lead.full_name ? lead.full_name.charAt(0).toUpperCase() : "?"}</div>
-                            <div>
-                              <button
-                                type="button"
-                                className="m-name"
-                                onClick={() => setInteractionsModalLead(lead)}
-                                title="Click to view notes & activity timeline"
-                              >
-                                {lead.full_name}
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div>
-                            <div className="c-email">{lead.email || "—"}</div>
-                            <div className="c-phone">{lead.phone || "—"}</div>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="gym-cell">
-                            {lead.gym_name || "-"} {lead.branch_name ? `· ${lead.branch_name}` : ""}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`badge ${getStatusBadgeClass(lead.status)}`}>{lead.status || "New"}</span>
-                        </td>
-                        <td>
-                          <div className={followUp.className}>
-                            <span className="followup-date-text">{followUp.text}</span>
-                            {followUp.tag && (
-                              <span className={`followup-tag ${followUp.tag}`}>
-                                {followUp.tag === "overdue" ? "Overdue" : "Today"}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                           <div className="c-email muted">{lead.source || "—"}</div>
-                        </td>
-                        <CreatedAtCell value={lead.created_at} />
-                        <td style={{ whiteSpace: "nowrap", color: "var(--text-secondary)", fontSize: "13px" }}>
-                          {lead.created_by_name || "—"}
-                        </td>
-                        <td className="col-actions">
-                          <ActionMenu
-                            isOpen={activeDropdownId === lead.id}
-                            onToggle={() => toggleDropdown(lead.id)}
-                            onClose={() => setActiveDropdownId(null)}
-                            rowIndex={index}
-                            rowCount={leads.length}
+          <Table className="table-leads" cardClassName="ui-table-embedded">
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>
+                  <input
+                    type="checkbox"
+                    className="cb"
+                    aria-label="Select all"
+                    checked={isAllSelected}
+                    onChange={toggleAll}
+                  />
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("full_name")} onSort={() => handleSort("full_name")}>
+                  Name
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("email")} onSort={() => handleSort("email")}>
+                  Contact
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("gym_name")} onSort={() => handleSort("gym_name")}>
+                  Gym / Branch
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("status")} onSort={() => handleSort("status")}>
+                  Status
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("follow_up_date")} onSort={() => handleSort("follow_up_date")}>
+                  Follow-up
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("source")} onSort={() => handleSort("source")}>
+                  Source
+                </TableHeaderCell>
+                <TableHeaderCell sortable sortDirection={getSortDir("created_at")} onSort={() => handleSort("created_at")}>
+                  Created At
+                </TableHeaderCell>
+                <TableHeaderCell>Created By</TableHeaderCell>
+                <TableHeaderCell className="col-actions">Actions</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {leads.map((lead, index) => {
+                const followUp = getFollowUpInfo(lead.follow_up_date, lead.status);
+                return (
+                  <TableRow key={lead.id}>
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        className="cb"
+                        aria-label={`Select ${lead.full_name}`}
+                        checked={isSelected(lead.id)}
+                        onChange={() => toggleRow(lead.id)}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="member-cell">
+                        <div className="av av-blue">
+                          {lead.full_name ? lead.full_name.charAt(0).toUpperCase() : "?"}
+                        </div>
+                        <button
+                          type="button"
+                          className="m-name"
+                          onClick={() => setInteractionsModalLead(lead)}
+                          title="Click to view notes & activity timeline"
+                        >
+                          {lead.full_name}
+                        </button>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        <div className="c-email">{lead.email || "—"}</div>
+                        <div className="c-phone">{lead.phone || "—"}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="gym-cell">
+                        {lead.gym_name || "-"}{" "}
+                        {lead.branch_name ? `· ${lead.branch_name}` : ""}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusBadgeVariant(lead.status)}>
+                        {lead.status || "New"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className={followUp.className}>
+                        <span className="followup-date-text">{followUp.text}</span>
+                        {followUp.tag && (
+                          <Badge
+                            variant={followUp.tag === "overdue" ? "danger" : "warning"}
                           >
+                            {followUp.tag === "overdue" ? "Overdue" : "Today"}
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="c-email muted">{lead.source || "—"}</div>
+                    </TableCell>
+                    <CreatedAtCell value={lead.created_at} />
+                    <TableCell
+                      style={{
+                        whiteSpace: "nowrap",
+                        color: "var(--text-secondary)",
+                        fontSize: "13px",
+                      }}
+                    >
+                      {lead.created_by_name || "—"}
+                    </TableCell>
+                    <TableCell className="col-actions">
+                      <ActionMenu
+                        isOpen={activeDropdownId === lead.id}
+                        onToggle={() =>
+                          setActiveDropdownId((prev) => (prev === lead.id ? null : lead.id))
+                        }
+                        onClose={() => setActiveDropdownId(null)}
+                        rowIndex={index}
+                        rowCount={leads.length}
+                      >
+                        <ActionMenuItem
+                          icon={MessageSquareText}
+                          onClick={() => {
+                            setInteractionsModalLead(lead);
+                            setActiveDropdownId(null);
+                          }}
+                        >
+                          Notes & Timeline
+                        </ActionMenuItem>
+                        {canCreateLead && (
+                          <>
+                            <ActionMenuDivider />
                             <ActionMenuItem
-                              icon={MessageSquareText}
+                              icon={Copy}
                               onClick={() => {
-                                setInteractionsModalLead(lead);
+                                setDuplicateData(lead);
+                                setIsCreateModalOpen(true);
                                 setActiveDropdownId(null);
                               }}
                             >
-                              Notes & Timeline
+                              Duplicate
                             </ActionMenuItem>
-                            {canCreateLead && (
-                              <>
-                                <ActionMenuDivider />
-                                <ActionMenuItem
-                                  icon={Copy}
-                                  onClick={() => {
-                                    setDuplicateData(lead);
-                                    setIsCreateModalOpen(true);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  Duplicate
-                                </ActionMenuItem>
-                              </>
-                            )}
-                            {canEditLead && (
-                              <>
-                                <ActionMenuDivider />
-                                <ActionMenuItem
-                                  icon={Pencil}
-                                  onClick={() => {
-                                    setSelectedLead(lead);
-                                    setIsEditModalOpen(true);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  Edit
-                                </ActionMenuItem>
-                              </>
-                            )}
-                            {canDeleteLead && (
-                              <>
-                                <ActionMenuDivider />
-                                <ActionMenuItem
-                                  icon={Trash2}
-                                  danger
-                                  onClick={() => {
-                                    handleDeleteClick(lead.id);
-                                    setActiveDropdownId(null);
-                                  }}
-                                >
-                                  Delete
-                                </ActionMenuItem>
-                              </>
-                            )}
-                          </ActionMenu>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
+                          </>
+                        )}
+                        {canEditLead && (
+                          <>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Pencil}
+                              onClick={() => {
+                                setSelectedLead(lead);
+                                setIsEditModalOpen(true);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Edit
+                            </ActionMenuItem>
+                          </>
+                        )}
+                        {canDeleteLead && (
+                          <>
+                            <ActionMenuDivider />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              danger
+                              onClick={() => {
+                                setDeleteModal({ isOpen: true, leadId: lead.id });
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Delete
+                            </ActionMenuItem>
+                          </>
+                        )}
+                      </ActionMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
 
-        {/* Pagination */}
-        <div className="table-footer">
-          <div className="footer-info">
-            Showing {(currentPage - 1) * limit + 1}–{Math.min(currentPage * limit, totalItems)} of {totalItems} leads
-            <select className="limit-select" disabled>
-              <option>10</option>
-            </select>
-          </div>
-          <div className="pagination">
-            <button
-              className="pg-btn"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-            >
-              Prev
-            </button>
-            <button
-              className="pg-btn"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages || totalPages === 0}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          limit={limit}
+          onPageChange={(p) => setCurrentPage(p)}
+          onLimitChange={(n) => {
+            setLimit(n);
+            setCurrentPage(1);
+          }}
+        />
       </div>
 
       <ConfirmationPopup

@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
-import useEscapeKey from "../../hooks/useEscapeKey";
+import {
+  FormPage,
+  FormSection,
+  FieldRow,
+  Input,
+  Checkbox,
+} from "../../components/ui";
 
 const CreateBillingPlan = ({ isOpen, onClose, onSuccess }) => {
-  useEscapeKey(onClose, isOpen);
   const [formData, setFormData] = useState({
     name: "",
     price_monthly: "",
@@ -21,95 +26,159 @@ const CreateBillingPlan = ({ isOpen, onClose, onSuccess }) => {
   useEffect(() => {
     if (isOpen) {
       setFormData({
-        name: "", price_monthly: "", price_yearly: "", max_gyms: "1", max_branches: "-1", max_members: "-1", is_active: true
+        name: "",
+        price_monthly: "",
+        price_yearly: "",
+        max_gyms: "1",
+        max_branches: "-1",
+        max_members: "-1",
+        is_active: true,
       });
       setErrors({});
       setServerError("");
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+    if (errors[name]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
+    }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setErrors({});
     setServerError("");
-    
-    if (!formData.name.trim()) return setErrors({ name: "Name is required" });
-    if (!formData.price_monthly) return setErrors({ price_monthly: "Monthly price required" });
+
+    const nextErrors = {};
+    if (!formData.name.trim()) nextErrors.name = "Name is required";
+    const monthly = parseFloat(formData.price_monthly);
+    if (formData.price_monthly === "" || isNaN(monthly) || monthly < 0) {
+      nextErrors.price_monthly = "Enter a valid non-negative monthly price";
+    }
+    const yearly = formData.price_yearly === "" ? null : parseFloat(formData.price_yearly);
+    if (yearly !== null && (isNaN(yearly) || yearly < 0)) {
+      nextErrors.price_yearly = "Enter a valid non-negative yearly price";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
 
     try {
       setLoading(true);
       await api.post("/billing-plans", {
         name: formData.name.trim(),
-        price_monthly: parseFloat(formData.price_monthly),
-        price_yearly: formData.price_yearly ? parseFloat(formData.price_yearly) : null,
-        max_gyms: parseInt(formData.max_gyms, 10),
-        max_branches: parseInt(formData.max_branches),
-        max_members: parseInt(formData.max_members),
-        is_active: formData.is_active
+        price_monthly: monthly,
+        price_yearly: yearly,
+        max_gyms: Number.isNaN(parseInt(formData.max_gyms, 10)) ? 1 : parseInt(formData.max_gyms, 10),
+        max_branches: Number.isNaN(parseInt(formData.max_branches, 10)) ? -1 : parseInt(formData.max_branches, 10),
+        max_members: Number.isNaN(parseInt(formData.max_members, 10)) ? -1 : parseInt(formData.max_members, 10),
+        is_active: formData.is_active,
       });
       onSuccess();
       onClose();
     } catch (error) {
-      setServerError(error.response?.data?.message || "Failed to create");
+      setServerError(error.response?.data?.message || "Failed to create billing plan");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div className={`side-panel-container ${isOpen ? 'open' : ''}`} onClick={(e) => e.stopPropagation()}>
-        <div className="side-panel-header">
-          <div><h2>Add Billing Plan</h2><p>Create a new subscription tier</p></div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="side-panel-content">
-          <form id="create-plan-form" onSubmit={handleSubmit}>
-            {serverError && <div className="form-error">{serverError}</div>}
-            <div className="form-grid">
-              <div className="form-group full-width">
-                <label>Plan Name <span>*</span></label>
-                <input type="text" name="name" value={formData.name} onChange={handleChange} className={errors.name ? 'error' : ''} />
-              </div>
-              <div className="form-group full-width">
-                <label>Monthly Price (₹) <span>*</span></label>
-                <input type="number" name="price_monthly" value={formData.price_monthly} onChange={handleChange} className={errors.price_monthly ? 'error' : ''} />
-              </div>
-              <div className="form-group full-width">
-                <label>Yearly Price (₹)</label>
-                <input type="number" name="price_yearly" value={formData.price_yearly} onChange={handleChange} />
-              </div>
-              <div className="form-group full-width">
-                <label>Max Gyms (-1 for unlimited)</label>
-                <input type="number" name="max_gyms" value={formData.max_gyms} onChange={handleChange} />
-              </div>
-              <div className="form-group full-width">
-                <label>Max Branches (-1 for unlimited)</label>
-                <input type="number" name="max_branches" value={formData.max_branches} onChange={handleChange} />
-              </div>
-              <div className="form-group full-width">
-                <label>Max Members (-1 for unlimited)</label>
-                <input type="number" name="max_members" value={formData.max_members} onChange={handleChange} />
-              </div>
-              <div className="form-group checkbox-group full-width">
-                <label><input type="checkbox" name="is_active" checked={formData.is_active} onChange={handleChange} /> Is Active</label>
-              </div>
-            </div>
-          </form>
-        </div>
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>Close</button>
-          <button type="submit" form="create-plan-form" className="submit-button" disabled={loading}>{loading ? "Saving..." : "Save"}</button>
-        </div>
-      </div>
-    </div>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title="Add Billing Plan"
+      subtitle="Create a new subscription tier"
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      cancelLabel="Close"
+      submitLabel="Save"
+      loading={loading}
+      error={serverError}
+    >
+      <FormSection title="Plan Pricing & Limits">
+        <Input
+          label="Plan Name"
+          name="name"
+          required
+          placeholder="e.g. Growth"
+          value={formData.name}
+          error={errors.name}
+          onChange={handleChange}
+        />
+
+        <FieldRow>
+          <Input
+            label="Monthly Price (₹)"
+            name="price_monthly"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            value={formData.price_monthly}
+            error={errors.price_monthly}
+            onChange={handleChange}
+          />
+          <Input
+            label="Yearly Price (₹)"
+            name="price_yearly"
+            type="number"
+            min="0"
+            step="0.01"
+            value={formData.price_yearly}
+            error={errors.price_yearly}
+            onChange={handleChange}
+          />
+        </FieldRow>
+
+        <FieldRow cols={3}>
+          <Input
+            label="Max Gyms"
+            name="max_gyms"
+            type="number"
+            hint="-1 = unlimited"
+            value={formData.max_gyms}
+            onChange={handleChange}
+          />
+          <Input
+            label="Max Branches"
+            name="max_branches"
+            type="number"
+            hint="-1 = unlimited"
+            value={formData.max_branches}
+            onChange={handleChange}
+          />
+          <Input
+            label="Max Members"
+            name="max_members"
+            type="number"
+            hint="-1 = unlimited"
+            value={formData.max_members}
+            onChange={handleChange}
+          />
+        </FieldRow>
+
+        <Checkbox
+          name="is_active"
+          label="Is Active"
+          description="Show this billing plan for tenant assignment"
+          checked={Boolean(formData.is_active)}
+          onChange={handleChange}
+        />
+      </FormSection>
+    </FormPage>
   );
 };
+
 export default CreateBillingPlan;

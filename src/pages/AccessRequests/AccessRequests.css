@@ -31,9 +31,9 @@
 }
 
 .ar-kpi-card.active {
-  border-color: #2563eb;
+  border-color: #9a6f0a;
   background: #f0f7ff;
-  box-shadow: 0 0 0 1px #2563eb;
+  box-shadow: 0 0 0 1px #9a6f0a;
 }
 
 .ar-kpi-label {
@@ -90,7 +90,7 @@
 
 .ar-status-tab.active {
   background: var(--bg-card, #ffffff);
-  color: #2563eb;
+  color: #9a6f0a;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -104,8 +104,8 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: #faf4e3;
+  color: #9a6f0a;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -133,7 +133,7 @@
 
 /* Action Buttons */
 .ar-btn-action-primary {
-  background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  background: linear-gradient(135deg, #7d5907, #9a6f0a);
   color: #ffffff;
   border: none;
   padding: 6px 12px;
@@ -144,13 +144,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 1px 3px rgba(184, 134, 11, 0.25);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
 
 .ar-btn-action-primary:hover {
-  background: linear-gradient(135deg, #1e40af, #1d4ed8);
+  background: linear-gradient(135deg, #7d5907, #7d5907);
   transform: translateY(-1px);
 }
 

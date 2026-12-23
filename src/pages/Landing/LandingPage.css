@@ -20,7 +20,7 @@
   top: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(90deg, #ff9900, #2563eb, #10b981);
+  background: linear-gradient(90deg, #ff9900, #9a6f0a, #10b981);
   z-index: 9999;
   transition: width 0.1s ease-out;
 }
@@ -62,7 +62,7 @@
 .landing-logo-icon {
   width: 42px;
   height: 42px;
-  background: linear-gradient(135deg, #1d4ed8, #2563eb, #3b82f6);
+  background: linear-gradient(135deg, #7d5907, #9a6f0a, #b8860b);
   color: #ffffff;
   border-radius: 10px;
   display: flex;
@@ -70,7 +70,7 @@
   justify-content: center;
   font-size: 20px;
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  box-shadow: 0 4px 12px rgba(184, 134, 11, 0.28);
 }
 
 .landing-logo-text {
@@ -89,7 +89,7 @@
 .landing-logo-sub {
   font-size: 11px;
   font-weight: 700;
-  color: #2563eb;
+  color: #9a6f0a;
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
@@ -117,7 +117,7 @@
 }
 
 .landing-nav-link:hover {
-  color: #2563eb;
+  color: #9a6f0a;
 }
 
 .landing-nav-link::after {
@@ -127,7 +127,7 @@
   bottom: -2px;
   width: 0;
   height: 2px;
-  background: #2563eb;
+  background: #9a6f0a;
   transition: width 0.2s ease;
   border-radius: 2px;
 }
@@ -168,7 +168,7 @@
 
 .btn-signin:hover {
   background: #f1f5f9;
-  color: #2563eb;
+  color: #9a6f0a;
 }
 
 .btn-trial {
@@ -195,7 +195,7 @@
 }
 
 .btn-dashboard-nav {
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -210,7 +210,7 @@
 }
 
 .btn-dashboard-nav:hover {
-  background: #1d4ed8;
+  background: #7d5907;
 }
 
 /* --------------------------------------------------------------------------
@@ -233,7 +233,7 @@
   transform: translateX(-50%);
   width: 800px;
   height: 500px;
-  background: radial-gradient(circle, rgba(37, 99, 235, 0.22) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(184, 134, 11, 0.22) 0%, transparent 70%);
   pointer-events: none;
 }
 
@@ -248,9 +248,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(37, 99, 235, 0.2);
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  color: #93c5fd;
+  background: rgba(184, 134, 11, 0.2);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: #e2c46d;
   padding: 6px 16px;
   border-radius: 30px;
   font-size: 13px;
@@ -268,7 +268,7 @@
 }
 
 .gradient-word {
-  background: linear-gradient(135deg, #60a5fa, #38bdf8, #818cf8);
+  background: linear-gradient(135deg, #f1d06e, #d4af37, #9a6f0a);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -398,7 +398,7 @@
 .toggle-track {
   width: 48px;
   height: 26px;
-  background: #2563eb;
+  background: #9a6f0a;
   border-radius: 14px;
   position: relative;
   cursor: pointer;
@@ -585,7 +585,7 @@
 
 .compare-link {
   font-size: 12px;
-  color: #2563eb;
+  color: #9a6f0a;
   font-weight: 600;
   text-align: center;
   display: block;
@@ -636,15 +636,15 @@
 
 /* 4th Card: FitZone ERP Card */
 .pricing-card.erp-card {
-  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
-  border: 1.5px solid #bfdbfe;
+  background: linear-gradient(180deg, #faf4e3 0%, #f3e7c2 100%);
+  border: 1.5px solid #e8d595;
   text-align: center;
 }
 
 .erp-icon-box {
   width: 56px;
   height: 56px;
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
   border-radius: 14px;
   display: flex;
@@ -652,13 +652,13 @@
   justify-content: center;
   margin: 0 auto 16px;
   font-size: 26px;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 4px 12px rgba(184, 134, 11, 0.25);
 }
 
 .erp-title {
   font-size: 20px;
   font-weight: 800;
-  color: #1d4ed8;
+  color: #7d5907;
   margin: 0 0 10px;
 }
 
@@ -671,8 +671,8 @@
 
 .erp-cta-btn {
   background: #ffffff;
-  color: #2563eb;
-  border: 1.5px solid #2563eb;
+  color: #9a6f0a;
+  border: 1.5px solid #9a6f0a;
   font-size: 14px;
   font-weight: 700;
   padding: 11px 18px;
@@ -684,14 +684,14 @@
 }
 
 .erp-cta-btn:hover {
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
 }
 
 .erp-modules-title {
   font-size: 12px;
   font-weight: 700;
-  color: #1e3a8a;
+  color: #6b4c06;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   margin-bottom: 12px;
@@ -714,7 +714,7 @@
 }
 
 .section-tag {
-  color: #2563eb;
+  color: #9a6f0a;
   font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
@@ -770,11 +770,11 @@
   margin-bottom: 20px;
 }
 
-.feature-icon-blue { background: #eff6ff; color: #2563eb; }
+.feature-icon-blue { background: #faf4e3; color: #9a6f0a; }
 .feature-icon-green { background: #f0fdf4; color: #16a34a; }
 .feature-icon-purple { background: #faf5ff; color: #9333ea; }
 .feature-icon-amber { background: #fffbeb; color: #d97706; }
-.feature-icon-indigo { background: #eef2ff; color: #4f46e5; }
+.feature-icon-indigo { background: #faf5e6; color: #9a6f0a; }
 .feature-icon-red { background: #fef2f2; color: #dc2626; }
 
 .feature-box-title {
@@ -934,7 +934,7 @@
    Bottom Call to Action Banner
    -------------------------------------------------------------------------- */
 .bottom-cta-banner {
-  background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+  background: linear-gradient(135deg, #7d5907 0%, #0f172a 100%);
   color: #ffffff;
   padding: 75px 24px;
   text-align: center;

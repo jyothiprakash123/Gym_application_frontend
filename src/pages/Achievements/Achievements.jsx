@@ -2,13 +2,24 @@ import { useState, useEffect, useContext } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import { Trophy } from "lucide-react";
+import { Trophy, Plus, Search, Pencil, Trash2 } from "lucide-react";
 import CreateAchievement from "./CreateAchievement";
 import EditAchievement from "./EditAchievement";
 import EmptyState from "../../components/EmptyState";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
-import DatePicker from "../../components/ui/DatePicker";
 import CreatedAtCell from "../../components/CreatedAtCell";
+import {
+  Button,
+  Input,
+  Calendar,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+} from "../../components/ui";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import "../Members/Members.css";
 
@@ -49,19 +60,15 @@ const Achievements = () => {
 
   useEffect(() => {
     fetchAchievements(currentPage, limit, debouncedSearch, createdDateFilter);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, limit, debouncedSearch, createdDateFilter]);
 
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (!e.target.closest(".action-menu-container")) {
-        setActiveDropdownId(null);
-      }
-    };
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, []);
-
-  const fetchAchievements = async (page = 1, pageLimit = 10, searchQuery = "", dateFilter = createdDateFilter) => {
+  const fetchAchievements = async (
+    page = 1,
+    pageLimit = 10,
+    searchQuery = "",
+    dateFilter = createdDateFilter
+  ) => {
     try {
       setLoading(true);
       setError("");
@@ -87,7 +94,8 @@ const Achievements = () => {
     setConfirmModal({
       isOpen: true,
       title: "Delete Achievement",
-      message: "Are you sure you want to delete this achievement? This action cannot be undone.",
+      message:
+        "Are you sure you want to delete this achievement? This action cannot be undone.",
       confirmText: "Delete",
       variant: "danger",
       isLoading: false,
@@ -98,10 +106,10 @@ const Achievements = () => {
           setConfirmModal((prev) => ({ ...prev, isOpen: false, isLoading: false }));
           toast.success("Achievement deleted successfully");
           fetchAchievements(currentPage, limit, debouncedSearch);
-        } catch (error) {
-          console.error("Failed to delete achievement:", error);
+        } catch (err) {
+          console.error("Failed to delete achievement:", err);
           setConfirmModal((prev) => ({ ...prev, isLoading: false }));
-          toast.error(error.response?.data?.message || "Failed to delete achievement");
+          toast.error(err.response?.data?.message || "Failed to delete achievement");
         }
       },
     });
@@ -113,37 +121,35 @@ const Achievements = () => {
     }
   };
 
-  const startEntry = totalItems === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const endEntry = Math.min(currentPage * limit, totalItems);
-
   return (
     <div className="members-page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Achievements</h1>
-          <div className="page-sub">
-            {totalItems} total achievements
-          </div>
+          <div className="page-sub">{totalItems} total achievements</div>
         </div>
-        <button className="btn-primary" onClick={() => setIsCreateOpen(true)}>
-          <i className="fa-solid fa-plus" style={{ fontSize: "11px", fontWeight: "bold" }}></i> New Achievement
-        </button>
+        <Button icon={<Plus size={15} />} onClick={() => setIsCreateOpen(true)}>
+          New Achievement
+        </Button>
       </div>
 
       <div className="table-card" style={{ flex: 1, minWidth: 0 }}>
-        {/* Toolbar */}
-        <div className="toolbar" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center" }}>
-            <div className="search-bar">
-              <i className="fa-solid fa-magnifying-glass"></i>
-              <input
+        <div className="toolbar" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", gap: "10px", flex: 1, alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ minWidth: 220, flex: "0 1 280px" }}>
+              <Input
                 type="text"
+                size="sm"
+                leftIcon={<Search size={14} />}
                 placeholder="Search achievements..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
-            <DatePicker
+            <Calendar
               value={createdDateFilter}
               onChange={(val) => {
                 setCreatedDateFilter(val);
@@ -162,116 +168,113 @@ const Achievements = () => {
         ) : error ? (
           <div className="gyms-message error">{error}</div>
         ) : achievements.length === 0 && !loading ? (
-          <EmptyState 
-            icon="fa-folder-open" 
-            message="Assign an achievement to a member to get started." 
-            buttonText="Add Achievement" 
-            onButtonClick={() => setIsCreateOpen(true)} 
-            searchQuery={search} 
+          <EmptyState
+            icon="fa-folder-open"
+            message="Assign an achievement to a member to get started."
+            buttonText="Add Achievement"
+            onButtonClick={() => setIsCreateOpen(true)}
+            searchQuery={search}
           />
         ) : (
           <>
-            <div className="table-wrapper">
-              <table className="table-achievements">
-                <thead>
-                  <tr>
-                    <th style={{width: "40px", paddingLeft: "16px"}}>S.No</th>
-                    <th>Member</th>
-                    {userRole === "system-admin" && <th>Gym</th>}
-                    {(userRole === "system-admin" || userRole === "super-admin") && (
-                      <th>Branch</th>
+            <Table className="table-achievements" cardClassName="ui-table-embedded">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>S.No</TableHeaderCell>
+                  <TableHeaderCell>Member</TableHeaderCell>
+                  {userRole === "system-admin" && <TableHeaderCell>Gym</TableHeaderCell>}
+                  {(userRole === "system-admin" || userRole === "super-admin") && (
+                    <TableHeaderCell>Branch</TableHeaderCell>
+                  )}
+                  <TableHeaderCell>Title</TableHeaderCell>
+                  <TableHeaderCell>Date Earned</TableHeaderCell>
+                  <TableHeaderCell>Created At</TableHeaderCell>
+                  <TableHeaderCell className="col-actions">Actions</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {achievements.map((achievement, index) => (
+                  <TableRow key={achievement.id}>
+                    <TableCell>
+                      <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>
+                        {(currentPage - 1) * limit + index + 1}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="member-cell">
+                        <div className="av av-amber">
+                          {achievement.member_name
+                            ? achievement.member_name.charAt(0).toUpperCase()
+                            : "M"}
+                        </div>
+                        <div>
+                          <span className="m-name">{achievement.member_name}</span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    {userRole === "system-admin" && (
+                      <TableCell>
+                        <span className="gym-cell">{achievement.gym_name || "-"}</span>
+                      </TableCell>
                     )}
-                    <th>Title</th>
-                    <th>Date Earned</th>
-                    <th>Created At</th>
-                    <th className="col-actions" style={{ width: "80px" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {achievements.map((achievement, index) => (
-                    <tr key={achievement.id}>
-                      <td style={{paddingLeft: "16px"}}>
-                        <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>{(currentPage - 1) * limit + index + 1}</span>
-                      </td>
-                      <td>
-                        <div className="member-cell">
-                          <div className="av av-amber">
-                            {achievement.member_name ? achievement.member_name.charAt(0).toUpperCase() : 'M'}
-                          </div>
-                          <div>
-                            <span className="m-name">{achievement.member_name}</span>
-                          </div>
-                        </div>
-                      </td>
-                      {userRole === "system-admin" && <td><span className="gym-cell">{achievement.gym_name || "-"}</span></td>}
-                      {(userRole === "system-admin" || userRole === "super-admin") && (
-                        <td><span className="gym-cell">{achievement.branch_name || "-"}</span></td>
-                      )}
-                      <td>
-                        <button className="m-name" onClick={() => setEditAchievementId(achievement.id)} style={{ border: "none", background: "none", cursor: "pointer", padding: 0, color: "var(--text-primary)", display: "flex", alignItems: "center" }}>
-                          <Trophy size={14} style={{ marginRight: 6, color: '#FFC400' }}/>
-                          {achievement.title}
-                        </button>
-                      </td>
-                      <td>
-                        <span className="expiry-text">{new Date(achievement.date_earned).toLocaleDateString()}</span>
-                      </td>
-                      <CreatedAtCell value={achievement.created_at} />
-                      <td>
-                        <div className="row-actions">
-                          <button className="ra-btn" title="Edit" onClick={() => setEditAchievementId(achievement.id)}>
-                            <i className="fa-solid fa-pen"></i>
-                          </button>
-                          <button 
-                            className="ra-btn" 
-                            title="Delete"
-                            onClick={() => handleDelete(achievement.id)}
-                            style={{ color: "var(--accent-red)" }}
-                          >
-                            <i className="fa-solid fa-trash"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    {(userRole === "system-admin" || userRole === "super-admin") && (
+                      <TableCell>
+                        <span className="gym-cell">{achievement.branch_name || "-"}</span>
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Trophy size={14} style={{ color: "#FFC400" }} />}
+                        onClick={() => setEditAchievementId(achievement.id)}
+                      >
+                        {achievement.title}
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <span className="expiry-text">
+                        {new Date(achievement.date_earned).toLocaleDateString()}
+                      </span>
+                    </TableCell>
+                    <CreatedAtCell value={achievement.created_at} />
+                    <TableCell>
+                      <div className="row-actions">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Edit"
+                          aria-label="Edit achievement"
+                          icon={<Pencil size={14} />}
+                          onClick={() => setEditAchievementId(achievement.id)}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="Delete"
+                          aria-label="Delete achievement"
+                          icon={<Trash2 size={14} style={{ color: "var(--accent-red)" }} />}
+                          onClick={() => handleDelete(achievement.id)}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
 
-            <div className="toolbar" style={{ borderTop: "1px solid var(--border-subtle)", borderBottom: "none", marginTop: "auto", padding: "10px 16px" }}>
-              <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                Showing {startEntry}-{endEntry} of {totalItems} entries
-                <select 
-                  className="cb" 
-                  style={{ marginLeft: "10px", padding: "2px 6px", borderRadius: "4px", border: "1px solid var(--border-subtle)", fontSize: "12px", outline: "none" }}
-                  value={limit} 
-                  onChange={(e) => { setLimit(Number(e.target.value)); setCurrentPage(1); }}
-                >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-              
-              <div style={{ display: "flex", gap: "4px" }}>
-                <button 
-                  className="tool-btn" 
-                  style={{ padding: "4px 8px", fontSize: "12px", opacity: currentPage === 1 ? 0.5 : 1, cursor: currentPage === 1 ? "not-allowed" : "pointer" }} 
-                  disabled={currentPage === 1} 
-                  onClick={() => handlePageChange(currentPage - 1)}
-                >
-                  Prev
-                </button>
-                <button 
-                  className="tool-btn" 
-                  style={{ padding: "4px 8px", fontSize: "12px", opacity: currentPage === totalPages ? 0.5 : 1, cursor: currentPage === totalPages ? "not-allowed" : "pointer" }} 
-                  disabled={currentPage === totalPages} 
-                  onClick={() => handlePageChange(currentPage + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <TablePagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              limit={limit}
+              limitOptions={[10, 25, 50]}
+              onPageChange={handlePageChange}
+              onLimitChange={(n) => {
+                setLimit(n);
+                setCurrentPage(1);
+              }}
+            />
           </>
         )}
       </div>

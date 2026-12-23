@@ -59,15 +59,15 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  color: white;
+  background: linear-gradient(135deg, #b8860b, #d4af37);
+  color: #12110e;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28px;
   font-weight: 600;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
 }
 
 .md-avatar img {
@@ -138,7 +138,7 @@
 }
 
 .md-icon {
-  color: #6366f1;
+  color: var(--brand-gold, #9a6f0a);
   margin-top: 2px;
   width: 16px;
   height: 16px;
@@ -342,7 +342,7 @@
 }
 
 .md-payments-table-wrap::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
+  background: #9a6f0a;
 }
 
 [data-theme="dark"] .md-payments-table-wrap {
@@ -466,10 +466,10 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: rgba(37, 99, 235, 0.08);
-  border: 1px solid rgba(37, 99, 235, 0.2);
+  background: rgba(184, 134, 11, 0.08);
+  border: 1px solid rgba(184, 134, 11, 0.2);
   border-radius: 6px;
-  color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #9a6f0a);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -477,19 +477,19 @@
 }
 
 .md-receipt-btn:hover {
-  background: var(--accent-blue, #2563eb);
+  background: var(--accent-blue, #9a6f0a);
   color: #ffffff;
-  border-color: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #9a6f0a);
 }
 
 [data-theme="dark"] .md-receipt-btn {
   background: rgba(96, 165, 250, 0.15);
   border-color: rgba(96, 165, 250, 0.3);
-  color: #93c5fd;
+  color: #e2c46d;
 }
 
 [data-theme="dark"] .md-receipt-btn:hover {
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
 }
 
@@ -502,8 +502,8 @@
 
 [data-theme="dark"] .md-back-btn:hover {
   background: var(--bg-subtle, #22272b);
-  color: var(--accent-blue, #579dff);
-  border-color: var(--accent-blue, #579dff);
+  color: var(--accent-blue, #d4af37);
+  border-color: var(--accent-blue, #d4af37);
 }
 
 [data-theme="dark"] .md-profile-card {
@@ -539,7 +539,7 @@
 }
 
 [data-theme="dark"] .md-icon {
-  color: #818cf8;
+  color: var(--brand-gold, #d4af37);
 }
 
 [data-theme="dark"] .md-label {
@@ -638,4 +638,53 @@
 
 .md-photo-lightbox-close:hover {
   background: var(--bg-subtle, #f3f4f6);
+}
+
+/* Royal Gold Dark Mode Support for Member Details */
+[data-theme="dark"] .md-back-btn {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .md-back-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-heading, #e4dfd4);
+  border-color: var(--brand-gold-border);
+}
+
+[data-theme="dark"] .md-profile-card,
+[data-theme="dark"] .md-card,
+[data-theme="dark"] .md-section-card,
+[data-theme="dark"] .md-stat-card,
+[data-theme="dark"] .md-table-card {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .md-profile-header {
+  background: linear-gradient(to right, var(--bg-subtle), var(--bg-surface));
+  border-bottom-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .md-profile-title h1,
+[data-theme="dark"] .md-card h2,
+[data-theme="dark"] .md-card h3 {
+  color: var(--text-heading, #e4dfd4);
+}
+
+[data-theme="dark"] .md-sub-text {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .md-table th {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .md-table td {
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
 }

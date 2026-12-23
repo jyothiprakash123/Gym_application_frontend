@@ -1,16 +1,28 @@
 import { useState, useEffect, useContext } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
-import DatePicker from "../../components/ui/DatePicker";
-import { sanitizePhone, isValidPhone } from "../../utils/validation";
+import { sanitizePhone, isValidPhone, validateEmail } from "../../utils/validation";
+import { toLocalDateStr } from "../../utils/dateUtils";
 import { Eye, EyeOff } from "lucide-react";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import {
+  FormPage,
+  FormSection,
+  Field,
+  FieldRow,
+  Input,
+  Select,
+  Calendar,
+} from "../../components/ui";
+
+const STAFF_ROLES = [
+  { value: "trainer", label: "Trainer" },
+  { value: "front-desk", label: "Front-desk" },
+  { value: "admin", label: "Admin" },
+];
 
 const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
-  useEscapeKey(onClose, isOpen);
   const { user } = useContext(AuthContext);
-  const userRole = user?.role?.name || "";
+  const userRole = user?.role?.name || user?.role_name || "";
 
   const [formData, setFormData] = useState({
     gymId: "",
@@ -32,104 +44,89 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
 
-  // Fetch Gyms & Branches when modal opens based on user role
   useEffect(() => {
-    if (isOpen) {
-      const fetchData = async () => {
-        try {
-          if (userRole === "system-admin") {
-            const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
-            const gymList = resGyms.data.data.gyms || [];
-            setGyms(gymList);
-            if (gymList.length > 0) {
-              setFormData((prev) => ({ ...prev, gymId: prev.gymId || gymList[0].id }));
-            }
+    if (!isOpen) return;
+    const fetchData = async () => {
+      try {
+        if (userRole === "system-admin") {
+          const resGyms = await api.get("/gyms", { params: { limit: 1000 } });
+          const gymList = resGyms.data.data.gyms || [];
+          setGyms(gymList);
+          if (gymList.length > 0) {
+            setFormData((prev) => ({ ...prev, gymId: prev.gymId || gymList[0].id }));
           }
-
-          if (userRole === "system-admin" || userRole === "super-admin") {
-            const resBranches = await api.get("/branches", { params: { limit: 1000 } });
-            const branchList = resBranches.data.data.branches || [];
-            setBranches(branchList);
-            if (branchList.length > 0) {
-              setFormData((prev) => ({ ...prev, branchId: prev.branchId || branchList[0].id }));
-            }
-          }
-        } catch (err) {
-          console.error("Failed to fetch initial gyms/branches", err);
         }
-      };
-      fetchData();
-    }
-  }, [isOpen, userRole]);
 
-  // Fetch branches when Gym is selected (system-admin)
-  useEffect(() => {
-    if (isOpen && userRole === "system-admin" && formData.gymId) {
-      const fetchBranches = async () => {
-        try {
-          const res = await api.get("/branches", { 
-            params: { limit: 1000, gymId: formData.gymId } 
-          });
-          const branchList = res.data.data.branches || [];
+        if (userRole === "system-admin" || userRole === "super-admin") {
+          const resBranches = await api.get("/branches", { params: { limit: 1000 } });
+          const branchList = resBranches.data.data.branches || [];
           setBranches(branchList);
           if (branchList.length > 0) {
-            setFormData((prev) => ({ ...prev, branchId: branchList[0].id }));
+            setFormData((prev) => ({ ...prev, branchId: prev.branchId || branchList[0].id }));
           }
-        } catch (err) {
-          console.error("Failed to fetch branches", err);
         }
-      };
-      fetchBranches();
-    }
+      } catch (err) {
+        console.error("Failed to fetch initial gyms/branches", err);
+      }
+    };
+    fetchData();
+  }, [isOpen, userRole]);
+
+  useEffect(() => {
+    if (!isOpen || userRole !== "system-admin" || !formData.gymId) return;
+    api
+      .get("/branches", { params: { limit: 1000, gymId: formData.gymId } })
+      .then((res) => {
+        const branchList = res.data.data.branches || [];
+        setBranches(branchList);
+        if (branchList.length > 0) {
+          setFormData((prev) => ({ ...prev, branchId: branchList[0].id }));
+        }
+      })
+      .catch((err) => console.error("Failed to fetch branches", err));
   }, [formData.gymId, isOpen, userRole]);
 
-  // Reset or prefill form when panel opens
   useEffect(() => {
-    if (isOpen) {
-      if (initialData) {
-        const rawJoin = initialData.joining_date || "";
-        const formattedJoin = rawJoin.includes("T") ? rawJoin.split("T")[0] : rawJoin;
-        setFormData({
-          gymId: initialData.gym_id || "",
-          branchId: initialData.branch_id || user?.branch_id || "",
-          fullName: initialData.full_name ? `${initialData.full_name} (Copy)` : "",
-          email: "",
-          phone: "",
-          role: initialData.role_name || "trainer",
-          password: "",
-          designation: initialData.designation || "",
-          salary: initialData.salary ? String(initialData.salary) : "",
-          joiningDate: formattedJoin,
-        });
-      } else {
-        setFormData({
-          gymId: "",
-          branchId: user?.branch_id || "",
-          fullName: "",
-          email: "",
-          phone: "",
-          role: "trainer",
-          password: "",
-          designation: "",
-          salary: "",
-          joiningDate: "",
-        });
-      }
-      setShowPassword(false);
-      setError("");
-      setErrors({});
+    if (!isOpen) return;
+    if (initialData) {
+      setFormData({
+        gymId: initialData.gym_id || "",
+        branchId: initialData.branch_id || user?.branch_id || "",
+        fullName: initialData.full_name ? `${initialData.full_name} (Copy)` : "",
+        email: "",
+        phone: "",
+        role: initialData.role_name || "trainer",
+        password: "",
+        designation: initialData.designation || "",
+        salary: initialData.salary ? String(initialData.salary) : "",
+        joiningDate: initialData.joining_date ? toLocalDateStr(initialData.joining_date) : "",
+      });
+    } else {
+      setFormData({
+        gymId: "",
+        branchId: user?.branch_id || "",
+        fullName: "",
+        email: "",
+        phone: "",
+        role: "trainer",
+        password: "",
+        designation: "",
+        salary: "",
+        joiningDate: "",
+      });
     }
+    setShowPassword(false);
+    setError("");
+    setErrors({});
   }, [isOpen, initialData, user?.branch_id]);
-
-  if (!isOpen) return null;
 
   const validatePassword = (pwd) => {
     if (!pwd) return "Password is required";
     if (pwd.length < 8) return "Password must be at least 8 characters long";
-    if (!/[A-Z]/.test(pwd)) return "Password must contain at least one uppercase letter (A-Z)";
-    if (!/[a-z]/.test(pwd)) return "Password must contain at least one lowercase letter (a-z)";
-    if (!/[0-9]/.test(pwd)) return "Password must contain at least one number (0-9)";
-    if (!/[^A-Za-z0-9]/.test(pwd)) return "Password must contain at least one special character (!@#$%^&*)";
+    if (!/[A-Z]/.test(pwd)) return "Must contain at least one uppercase letter (A-Z)";
+    if (!/[a-z]/.test(pwd)) return "Must contain at least one lowercase letter (a-z)";
+    if (!/[0-9]/.test(pwd)) return "Must contain at least one number (0-9)";
+    if (!/[^A-Za-z0-9]/.test(pwd)) return "Must contain at least one special character (!@#$%^&*)";
     return null;
   };
 
@@ -152,81 +149,41 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           return next;
         });
       }
-    }
-
-    if (name === "password") {
+    } else if (name === "password") {
       const pwdError = validatePassword(value);
-      if (pwdError) {
-        setErrors((prev) => ({ ...prev, password: pwdError }));
-      } else {
-        setErrors((prev) => {
-          const next = { ...prev };
-          delete next.password;
-          return next;
-        });
-      }
+      setErrors((prev) => {
+        const next = { ...prev };
+        if (pwdError) next.password = pwdError;
+        else delete next.password;
+        return next;
+      });
+    } else if (errors[name]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
     }
 
     setFormData((prev) => ({
       ...prev,
       [name]: finalValue,
-      ...(name === "gymId" ? { branchId: "" } : {})
+      ...(name === "gymId" ? { branchId: "" } : {}),
     }));
   };
 
-  const handleBlur = (e) => {
-    const { name, value } = e.target;
-    if (name === "phone") {
-      if (!value) {
-        setErrors((prev) => ({ ...prev, phone: "Phone number is required" }));
-      } else if (value.length < 10) {
-        setErrors((prev) => ({ ...prev, phone: "Phone number must be exactly 10 digits" }));
-      } else if (!isValidPhone(value)) {
-        setErrors((prev) => ({ ...prev, phone: "Phone number must start with 6, 7, 8, or 9" }));
-      }
-    } else if (name === "password") {
-      const pwdErr = validatePassword(value);
-      if (pwdErr) {
-        setErrors((prev) => ({ ...prev, password: pwdErr }));
-      }
-    } else if (name === "email") {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!value.trim()) {
-        setErrors((prev) => ({ ...prev, email: "Email is required" }));
-      } else if (!emailRegex.test(value.trim())) {
-        setErrors((prev) => ({ ...prev, email: "Please enter a valid email address" }));
-      } else {
-        setErrors((prev) => {
-          const next = { ...prev };
-          delete next.email;
-          return next;
-        });
-      }
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError("");
-
     const newErrors = {};
 
     const targetBranchId = formData.branchId || user?.branch_id;
-    if (!targetBranchId) {
-      newErrors.branchId = "Please select a branch";
-    }
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required";
-    }
+    if (!targetBranchId) newErrors.branchId = "Please select a branch";
+    if (!formData.fullName.trim()) newErrors.fullName = "Full name is required";
 
     if (!formData.email.trim()) {
       newErrors.email = "Email is required";
-    } else {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
-        newErrors.email = "Please enter a valid email address";
-      }
+    } else if (!validateEmail(formData.email.trim())) {
+      newErrors.email = "Please enter a valid email address";
     }
 
     const cleanPhone = sanitizePhone(formData.phone);
@@ -238,14 +195,10 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
       newErrors.phone = "Phone number must start with 6, 7, 8, or 9";
     }
 
-    if (!formData.role) {
-      newErrors.role = "Role is required";
-    }
+    if (!formData.role) newErrors.role = "Role is required";
 
     const pwdError = validatePassword(formData.password);
-    if (pwdError) {
-      newErrors.password = pwdError;
-    }
+    if (pwdError) newErrors.password = pwdError;
 
     if (formData.salary !== "" && formData.salary !== null && formData.salary !== undefined) {
       const numSalary = Number(formData.salary);
@@ -262,7 +215,6 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
     try {
       setLoading(true);
-
       await api.post("/staff", {
         gymId: userRole === "system-admin" ? formData.gymId : undefined,
         branchId: targetBranchId,
@@ -278,228 +230,176 @@ const CreateStaff = ({ isOpen, onClose, onSuccess, initialData = null }) => {
 
       onSuccess();
       onClose();
-    } catch (error) {
-      console.error("Failed to create staff:", error);
-      setError(
-        error.response?.data?.message || "Failed to create staff"
-      );
+    } catch (err) {
+      console.error("Failed to create staff:", err);
+      setError(err.response?.data?.message || "Failed to create staff");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className={`side-panel-container ${isOpen ? 'open' : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>Add Staff</h2>
-            <p>Create staff and configure login credentials</p>
+    <FormPage
+      mode="drawer"
+      isOpen={isOpen}
+      title="Add Staff"
+      subtitle="Create staff and configure login credentials"
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      cancelLabel="Close"
+      submitLabel="Save Staff"
+      loading={loading}
+      error={error}
+    >
+      <FormSection title="Staff Profile & Login">
+        {userRole === "system-admin" && (
+          <Select
+            label="Gym"
+            name="gymId"
+            required
+            placeholder="Select a Gym"
+            value={formData.gymId}
+            options={gyms.map((g) => ({ value: g.id, label: g.name }))}
+            onChange={handleChange}
+          />
+        )}
+
+        {(userRole === "system-admin" || userRole === "super-admin") && (
+          <Select
+            label="Branch"
+            name="branchId"
+            required
+            placeholder="Select a Branch"
+            disabled={userRole === "system-admin" && !formData.gymId}
+            value={formData.branchId}
+            error={errors.branchId}
+            options={branches
+              .filter((b) => (userRole === "system-admin" ? b.gym_id === formData.gymId : true))
+              .map((b) => ({ value: b.id, label: b.name }))}
+            onChange={handleChange}
+          />
+        )}
+
+        <Input
+          label="Full Name"
+          name="fullName"
+          required
+          placeholder="Enter full name"
+          value={formData.fullName}
+          error={errors.fullName}
+          onChange={handleChange}
+        />
+
+        <FieldRow>
+          <Input
+            label="Email (Login ID)"
+            name="email"
+            type="email"
+            required
+            placeholder="staff@example.com"
+            value={formData.email}
+            error={errors.email}
+            onChange={handleChange}
+          />
+          <Input
+            label="Phone"
+            name="phone"
+            type="tel"
+            required
+            maxLength={10}
+            placeholder="10-digit mobile number"
+            value={formData.phone}
+            error={errors.phone}
+            onChange={handleChange}
+          />
+        </FieldRow>
+
+        <FieldRow>
+          <Select
+            label="Role"
+            name="role"
+            required
+            value={formData.role}
+            error={errors.role}
+            options={STAFF_ROLES}
+            onChange={handleChange}
+          />
+          <Input
+            label="Designation"
+            name="designation"
+            placeholder="e.g. Senior Trainer"
+            value={formData.designation}
+            onChange={handleChange}
+          />
+        </FieldRow>
+
+        <Field
+          label="Password (Login Credentials)"
+          htmlFor="create-staff-password"
+          required
+          error={errors.password}
+          hint="Min 8 chars with uppercase, lowercase, number, and symbol."
+        >
+          <div style={{ position: "relative" }}>
+            <input
+              id="create-staff-password"
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="new-password"
+              placeholder="Enter strong password"
+              value={formData.password}
+              onChange={handleChange}
+              className={`ui-input ${errors.password ? "is-error" : ""}`}
+              style={{ paddingRight: "40px" }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              style={{
+                position: "absolute",
+                right: "10px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "var(--text-secondary)",
+                padding: "4px",
+              }}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
+        </Field>
 
-        <div className="side-panel-content">
-          <form id="create-staff-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
-
-            <div className="form-grid">
-              
-              {userRole === "system-admin" && (
-                <div className="form-group full-width">
-                  <label>Gym <span>*</span></label>
-                  <select 
-                    name="gymId" 
-                    value={formData.gymId} 
-                    onChange={handleChange}
-                    className="form-select"
-                  >
-                    <option value="">Select a Gym</option>
-                    {gyms.map(g => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {(userRole === "system-admin" || userRole === "super-admin") && (
-                <div className="form-group full-width">
-                  <label>Branch <span>*</span></label>
-                  <select 
-                    name="branchId" 
-                    value={formData.branchId} 
-                    onChange={handleChange}
-                    className={`form-select ${errors.branchId ? "error" : ""}`}
-                    disabled={userRole === "system-admin" && !formData.gymId}
-                  >
-                    <option value="">Select a Branch</option>
-                    {branches
-                      .filter(b => userRole === "system-admin" ? b.gym_id === formData.gymId : true)
-                      .map(b => (
-                        <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                  {errors.branchId && <span className="field-error-message">{errors.branchId}</span>}
-                </div>
-              )}
-
-              <div className="form-group full-width">
-                <label>Full Name <span>*</span></label>
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="Enter full name"
-                  className={errors.fullName ? "error" : ""}
-                />
-                {errors.fullName && <span className="field-error-message">{errors.fullName}</span>}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Email (Login ID) <span>*</span></label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="staff@example.com"
-                  className={errors.email ? "error" : ""}
-                />
-                {errors.email && <span className="field-error-message">{errors.email}</span>}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Phone <span>*</span></label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="10-digit mobile number (e.g. 9876543210)"
-                  className={errors.phone ? "error" : ""}
-                />
-                {errors.phone && <span className="field-error-message">{errors.phone}</span>}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Role <span>*</span></label>
-                <select
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  className={`form-select ${errors.role ? "error" : ""}`}
-                >
-                  <option value="trainer">Trainer</option>
-                  <option value="front-desk">Front-desk</option>
-                  <option value="admin">Admin</option>
-                </select>
-                {errors.role && <span className="field-error-message">{errors.role}</span>}
-              </div>
-
-              <div className="form-group full-width">
-                <label>Password (Login Credentials) <span>*</span></label>
-                <div style={{ position: "relative" }}>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    placeholder="Enter strong password"
-                    className={errors.password ? "error" : ""}
-                    autoComplete="new-password"
-                    style={{ paddingRight: "40px" }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: "absolute",
-                      right: "10px",
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      color: "var(--text-secondary, #64748b)",
-                      padding: "4px",
-                    }}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                </div>
-                {errors.password ? (
-                  <span className="field-error-message">{errors.password}</span>
-                ) : (
-                  <span style={{ fontSize: "11px", color: "var(--text-secondary, #64748b)", marginTop: "4px", display: "block" }}>
-                    Must be at least 8 characters with uppercase, lowercase, number, and special character.
-                  </span>
-                )}
-              </div>
-              
-              <div className="form-group full-width">
-                <label>Designation</label>
-                <input
-                  type="text"
-                  name="designation"
-                  value={formData.designation}
-                  onChange={handleChange}
-                  placeholder="e.g. Senior Trainer, Receptionist, Branch Manager"
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '15px' }}>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Salary</label>
-                  <input
-                    type="number"
-                    name="salary"
-                    min="0"
-                    value={formData.salary}
-                    onChange={handleChange}
-                    placeholder="Monthly Salary"
-                    className={errors.salary ? "error" : ""}
-                    style={{ width: '100%', padding: '11px 13px', border: '1px solid #d1d5db', borderRadius: '7px', boxSizing: 'border-box' }}
-                  />
-                  {errors.salary && <span className="field-error-message">{errors.salary}</span>}
-                </div>
-                <div className="form-group" style={{ flex: 1 }}>
-                  <label>Joining Date</label>
-                  <DatePicker
-                    value={formData.joiningDate}
-                    onChange={(val) => setFormData((prev) => ({ ...prev, joiningDate: val }))}
-                    allowRange={false}
-                    allowClear={true}
-                    asString={true}
-                    fullWidth={true}
-                    align="right"
-                    displayFormat="DD-MM-YYYY"
-                    placeholder="dd-mm-yyyy"
-                  />
-                </div>
-              </div>
-
-            </div>
-          </form>
-        </div>
-
-        <div className="side-panel-footer">
-          <button type="button" className="cancel-button" onClick={onClose} disabled={loading}>
-            Close
-          </button>
-          <button type="submit" form="create-staff-form" className="submit-button" disabled={loading}>
-            {loading ? "Saving..." : "Save Staff"}
-          </button>
-        </div>
-      </div>
-    </div>
+        <FieldRow>
+          <Input
+            label="Salary (₹)"
+            name="salary"
+            type="number"
+            min="0"
+            placeholder="Monthly Salary"
+            value={formData.salary}
+            error={errors.salary}
+            onChange={handleChange}
+          />
+          <Field label="Joining Date">
+            <Calendar
+              value={formData.joiningDate}
+              onChange={(val) => setFormData((prev) => ({ ...prev, joiningDate: val }))}
+              allowRange={false}
+              allowClear={true}
+              asString={true}
+              fullWidth={true}
+              align="right"
+              displayFormat="DD-MM-YYYY"
+              placeholder="dd-mm-yyyy"
+            />
+          </Field>
+        </FieldRow>
+      </FormSection>
+    </FormPage>
   );
 };
 
