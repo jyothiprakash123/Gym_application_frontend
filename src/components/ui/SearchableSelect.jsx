@@ -65,9 +65,14 @@ export default function SearchableSelect({
       ? [{ value, label: value }, ...normalizedOptions]
       : normalizedOptions;
 
-  const filteredOptions = allOptions.filter((opt) =>
-    opt.label.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const filteredOptions = allOptions.filter((opt) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      opt.label.toLowerCase().includes(q) ||
+      (opt.group && opt.group.toLowerCase().includes(q))
+    );
+  });
 
   const selectedOption = allOptions.find((o) => o.value === value);
 
@@ -103,21 +108,27 @@ export default function SearchableSelect({
             {filteredOptions.length === 0 ? (
               <div className="ss-empty">No matches found</div>
             ) : (
-              filteredOptions.map((opt) => {
+              filteredOptions.map((opt, idx) => {
                 const isSelected = opt.value === value;
+                const prevGroup = idx > 0 ? filteredOptions[idx - 1].group : null;
+                const showGroupHeader = opt.group && opt.group !== prevGroup;
                 return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`ss-option ${isSelected ? "selected" : ""}`}
-                    onClick={() => {
-                      onChange(opt.value);
-                      setIsOpen(false);
-                    }}
-                  >
-                    <span>{opt.label}</span>
-                    {isSelected && <Check size={14} />}
-                  </button>
+                  <React.Fragment key={opt.value}>
+                    {showGroupHeader && (
+                      <div className="ss-group-label">{opt.group}</div>
+                    )}
+                    <button
+                      type="button"
+                      className={`ss-option ${isSelected ? "selected" : ""}`}
+                      onClick={() => {
+                        onChange(opt.value);
+                        setIsOpen(false);
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      {isSelected && <Check size={14} />}
+                    </button>
+                  </React.Fragment>
                 );
               })
             )}

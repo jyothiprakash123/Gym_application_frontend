@@ -1,7 +1,8 @@
 import { useEffect, useState, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Pencil, Trash2, MessageSquareText, Copy, Plus, Search, Download } from "lucide-react";
+import { Pencil, Trash2, MessageSquareText, Copy, Plus, Search, Download, BarChart3, List, UserPlus, UserCheck } from "lucide-react";
 import { AppContext } from "../../context/AppContext";
 import { usePermissions } from "../../context/PermissionContext";
 import "../Members/Members.css";
@@ -9,6 +10,9 @@ import "./Leads.css";
 import CreateLead from "./CreateLead";
 import EditLead from "./EditLead";
 import LeadInteractionsModal from "./LeadInteractionsModal";
+import LeadAnalyticsView from "./LeadAnalyticsView";
+import ConvertLeadModal from "./ConvertLeadModal";
+import { SOURCE_CATEGORY_OPTIONS, classifyLeadSource, getCategoryMeta } from "../../utils/leadSources";
 import EmptyState from "../../components/EmptyState";
 import { WorkflowHelpButton } from "../../components/ModuleWorkflowGuide";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
@@ -80,6 +84,7 @@ const getStatusBadgeVariant = (status) => {
 };
 
 const Leads = () => {
+  const navigate = useNavigate();
   const { selectedGym, selectedBranch } = useContext(AppContext);
   const [leads, setLeads] = useState([]);
   const { selectedIds, isSelected, isAllSelected, toggleRow, toggleAll } =
@@ -92,8 +97,11 @@ const Leads = () => {
   const [totalItems, setTotalItems] = useState(0);
   const [limit, setLimit] = useState(10);
 
+  const [activeTab, setActiveTab] = useState("pipeline");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [selectedSourceCategory, setSelectedSourceCategory] = useState("");
+  const [selectedMonth, setSelectedMonth] = useState("");
   const [createdDateFilter, setCreatedDateFilter] = useState(null);
   const [sortConfig, setSortConfig] = useState({ key: "created_at", direction: "desc" });
 
@@ -101,19 +109,20 @@ const Leads = () => {
   const [duplicateData, setDuplicateData] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedLead, setSelectedLead] = useState(null);
+  const [convertModalLead, setConvertModalLead] = useState(null);
   const [interactionsModalLead, setInteractionsModalLead] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, leadId: null });
   const [activeDropdownId, setActiveDropdownId] = useState(null);
 
   useEffect(() => {
-    fetchLeads(currentPage, limit, debouncedSearch, sortConfig, selectedStatus, createdDateFilter);
+    fetchLeads(currentPage, limit, debouncedSearch, sortConfig, selectedStatus, createdDateFilter, selectedSourceCategory, selectedMonth);
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedStatus, createdDateFilter]);
+  }, [currentPage, limit, debouncedSearch, sortConfig, selectedGym, selectedBranch, selectedStatus, createdDateFilter, selectedSourceCategory, selectedMonth]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, selectedGym, selectedBranch, selectedStatus, createdDateFilter]);
+  }, [debouncedSearch, selectedGym, selectedBranch, selectedStatus, createdDateFilter, selectedSourceCategory, selectedMonth]);
 
   const fetchLeads = async (
     page = 1,
@@ -121,7 +130,9 @@ const Leads = () => {
     searchQuery = "",
     sort = sortConfig,
     statusFilter = selectedStatus,
-    dateFilter = createdDateFilter
+    dateFilter = createdDateFilter,
+    sourceCat = selectedSourceCategory,
+    monthFilter = selectedMonth
   ) => {
     try {
       setLoading(true);
@@ -136,6 +147,8 @@ const Leads = () => {
       if (selectedGym) params.gymId = selectedGym;
       if (selectedBranch) params.branchId = selectedBranch;
       if (statusFilter) params.status = statusFilter;
+      if (sourceCat) params.sourceCategory = sourceCat;
+      if (monthFilter) params.month = monthFilter;
       if (sort.key) {
         params.sort_by = sort.key;
         params.sort_dir = sort.direction;
@@ -181,6 +194,8 @@ const Leads = () => {
       if (selectedGym && selectedGym !== "all") url += `&gymId=${selectedGym}`;
       if (selectedBranch && selectedBranch !== "all") url += `&branchId=${selectedBranch}`;
       if (selectedStatus) url += `&status=${encodeURIComponent(selectedStatus)}`;
+      if (selectedSourceCategory) url += `&sourceCategory=${encodeURIComponent(selectedSourceCategory)}`;
+      if (selectedMonth) url += `&month=${encodeURIComponent(selectedMonth)}`;
       if (sortConfig.key) url += `&sort_by=${sortConfig.key}&sort_dir=${sortConfig.direction}`;
 
       const response = await api.get(url);
@@ -200,13 +215,18 @@ const Leads = () => {
         fileName: "FlexAura_Leads_Export",
         sheetName: "Leads",
         columns: [
-          { header: "Lead Name", key: "name" },
+          { header: "Lead Name", key: "full_name" },
           { header: "Email", key: "email" },
           { header: "Phone", key: "phone" },
           { header: "Status", key: "status" },
+          {
+            header: "Source Category",
+            key: "source_category",
+            formatter: (val, item) => getCategoryMeta(classifyLeadSource(item.source, val)).shortLabel,
+          },
           { header: "Source", key: "source" },
-          { header: "Interested Plan", key: "interested_plan" },
-          { header: "Assigned To", key: "assigned_to_name" },
+          { header: "Campaign", key: "campaign_name" },
+          { header: "Interest In", key: "interest_in" },
           { header: "Gym", key: "gym_name" },
           { header: "Branch", key: "branch_name" },
           {
@@ -252,6 +272,31 @@ const Leads = () => {
         </div>
       </div>
 
+      <div className="lead-tabs-bar">
+        <button
+          type="button"
+          className={`lead-tab-btn ${activeTab === "pipeline" ? "active" : ""}`}
+          onClick={() => setActiveTab("pipeline")}
+        >
+          <List size={15} /> Leads Pipeline
+        </button>
+        <button
+          type="button"
+          className={`lead-tab-btn ${activeTab === "analytics" ? "active" : ""}`}
+          onClick={() => setActiveTab("analytics")}
+        >
+          <BarChart3 size={15} /> Analytics & ROI Reports
+        </button>
+      </div>
+
+      {activeTab === "analytics" ? (
+        <LeadAnalyticsView
+          canCreate={canCreateLead}
+          canEdit={canEditLead}
+          canDelete={canDeleteLead}
+        />
+      ) : (
+      <>
       <div className="stats">
         <div className="stat-card">
           <div className="stat-label">Total leads</div>
@@ -272,7 +317,7 @@ const Leads = () => {
                 onChange={(e) => setDebouncedSearch(e.target.value)}
               />
             </div>
-            <div style={{ minWidth: 160 }}>
+            <div style={{ minWidth: 150 }}>
               <Select
                 size="sm"
                 value={selectedStatus}
@@ -289,6 +334,34 @@ const Leads = () => {
                 ]}
               />
             </div>
+            <div style={{ minWidth: 170 }}>
+              <Select
+                size="sm"
+                value={selectedSourceCategory}
+                onChange={(e) => setSelectedSourceCategory(e.target.value)}
+                aria-label="Filter leads by source category"
+                options={[
+                  { value: "", label: "All Source Categories" },
+                  ...SOURCE_CATEGORY_OPTIONS.map((cat) => ({
+                    value: cat.key,
+                    label: cat.shortLabel,
+                  })),
+                ]}
+              />
+            </div>
+            <input
+              type="month"
+              className="lead-month-input"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              aria-label="Filter leads by month"
+              title="Filter by month"
+            />
+            {selectedMonth && (
+              <Button variant="secondary" size="sm" onClick={() => setSelectedMonth("")}>
+                Clear Month
+              </Button>
+            )}
             <Calendar
               value={createdDateFilter}
               onChange={(val) => setCreatedDateFilter(val)}
@@ -329,7 +402,7 @@ const Leads = () => {
             onButtonClick={() => setIsCreateModalOpen(true)}
             searchQuery={debouncedSearch}
             moduleKey="leads"
-            hasActiveFilters={Boolean(selectedStatus || createdDateFilter)}
+            hasActiveFilters={Boolean(selectedStatus || selectedSourceCategory || selectedMonth || createdDateFilter)}
           />
         ) : (
           <Table className="table-leads" cardClassName="ui-table-embedded">
@@ -411,9 +484,48 @@ const Leads = () => {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getStatusBadgeVariant(lead.status)}>
-                        {lead.status || "New"}
-                      </Badge>
+                      <div>
+                        <Badge variant={getStatusBadgeVariant(lead.status)}>
+                          {lead.status || "New"}
+                        </Badge>
+                        {lead.converted_member_id ? (
+                          <div style={{ marginTop: "4px" }}>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/members-details/${lead.converted_member_id}`)}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                padding: 0,
+                                fontSize: "11px",
+                                color: "var(--accent-green, #15803d)",
+                                cursor: "pointer",
+                                textDecoration: "underline",
+                              }}
+                            >
+                              View Member →
+                            </button>
+                          </div>
+                        ) : String(lead.status || "").toLowerCase() === "converted" && canEditLead ? (
+                          <div style={{ marginTop: "4px" }}>
+                            <button
+                              type="button"
+                              onClick={() => setConvertModalLead(lead)}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                padding: 0,
+                                fontSize: "11px",
+                                color: "var(--accent-primary, #9a6f0a)",
+                                cursor: "pointer",
+                                textDecoration: "underline",
+                              }}
+                            >
+                              + Create Member Profile
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className={followUp.className}>
@@ -428,7 +540,13 @@ const Leads = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="c-email muted">{lead.source || "—"}</div>
+                      <div>
+                        <div className="c-email muted">{lead.source || "—"}</div>
+                        <div style={{ fontSize: "11px", color: "var(--text-secondary)", marginTop: "2px" }}>
+                          {getCategoryMeta(classifyLeadSource(lead.source, lead.source_category)).shortLabel}
+                          {lead.campaign_name ? ` · ${lead.campaign_name}` : ""}
+                        </div>
+                      </div>
                     </TableCell>
                     <CreatedAtCell value={lead.created_at} />
                     <TableCell
@@ -450,6 +568,34 @@ const Leads = () => {
                         rowIndex={index}
                         rowCount={leads.length}
                       >
+                        {!lead.converted_member_id && canEditLead && (
+                          <>
+                            <ActionMenuItem
+                              icon={UserPlus}
+                              onClick={() => {
+                                setConvertModalLead(lead);
+                                setActiveDropdownId(null);
+                              }}
+                            >
+                              Convert to Member
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                          </>
+                        )}
+                        {lead.converted_member_id && (
+                          <>
+                            <ActionMenuItem
+                              icon={UserCheck}
+                              onClick={() => {
+                                setActiveDropdownId(null);
+                                navigate(`/members-details/${lead.converted_member_id}`);
+                              }}
+                            >
+                              View Member Profile
+                            </ActionMenuItem>
+                            <ActionMenuDivider />
+                          </>
+                        )}
                         <ActionMenuItem
                           icon={MessageSquareText}
                           onClick={() => {
@@ -525,6 +671,8 @@ const Leads = () => {
           }}
         />
       </div>
+      </>
+      )}
 
       <ConfirmationPopup
         isOpen={deleteModal.isOpen}
@@ -564,6 +712,15 @@ const Leads = () => {
           isOpen={Boolean(interactionsModalLead)}
           lead={interactionsModalLead}
           onClose={() => setInteractionsModalLead(null)}
+        />
+      )}
+
+      {convertModalLead && (
+        <ConvertLeadModal
+          isOpen={Boolean(convertModalLead)}
+          lead={convertModalLead}
+          onClose={() => setConvertModalLead(null)}
+          onSuccess={() => fetchLeads(currentPage, limit, debouncedSearch, sortConfig)}
         />
       )}
     </div>

@@ -1,8 +1,11 @@
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useCallback } from "react";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
+import { AppContext } from "../../context/AppContext";
 import { sanitizePhone, isValidPhone, validateEmail } from "../../utils/validation";
 import { toLocalDateStr } from "../../utils/dateUtils";
+import SearchableSelect from "../../components/ui/SearchableSelect";
+import { SOURCE_CATEGORY_OPTIONS, classifyLeadSource } from "../../utils/leadSources";
 import {
   FormPage,
   FormSection,
@@ -25,20 +28,15 @@ const VALID_TRANSITIONS = {
 
 const ALL_STATUSES = ["New", "Contacted", "Follow-up", "Trial", "Converted", "Lost"];
 
-const LEAD_SOURCE_OPTIONS = [
-  { value: "Website", label: "Website" },
-  { value: "Walk-in", label: "Walk-in" },
-  { value: "Referral", label: "Referral" },
-  { value: "Social Media", label: "Social Media" },
-];
-
 const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
   const { user } = useContext(AuthContext);
+  const { selectedGym } = useContext(AppContext);
   const userRole = user?.role?.name || user?.role_name || "";
 
   const [gyms, setGyms] = useState([]);
   const [branches, setBranches] = useState([]);
-  const [selectedGymForBranch, setSelectedGymForBranch] = useState(lead?.gym_id || "");
+  const [campaigns, setCampaigns] = useState([]);
+  const [selectedGymForBranch, setSelectedGymForBranch] = useState(lead?.gym_id || selectedGym || "");
 
   const [formData, setFormData] = useState({
     branch_id: "",
@@ -46,7 +44,9 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
     email: "",
     phone: "",
     status: "New",
+    source_category: "organic_external",
     source: "Website",
+    campaign_id: "",
     interest_in: "",
     notes: "",
     follow_up_date: "",
@@ -56,20 +56,33 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
 
+  const fetchCampaigns = useCallback(async () => {
+    try {
+      const res = await api.get("/leads/campaigns");
+      setCampaigns(res.data.data?.campaigns || []);
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isOpen || !lead) return;
+    const initSource = lead.source || "Website";
+    const initCat = classifyLeadSource(initSource, lead.source_category);
     setFormData({
       branch_id: lead.branch_id || "",
       full_name: lead.full_name || "",
       email: lead.email || "",
       phone: lead.phone || "",
       status: lead.status || "New",
-      source: lead.source || "Website",
+      source_category: initCat,
+      source: initSource,
+      campaign_id: lead.campaign_id || "",
       interest_in: lead.interest_in || "",
       notes: lead.notes || "",
       follow_up_date: lead.follow_up_date ? toLocalDateStr(lead.follow_up_date) : "",
     });
-    setSelectedGymForBranch(lead.gym_id || "");
+    setSelectedGymForBranch(lead.gym_id || selectedGym || "");
     setError("");
     setErrors({});
     if (userRole === "system-admin" || userRole === "super-admin") {
@@ -78,7 +91,8 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
         .then((res) => setGyms(res.data.data.gyms || []))
         .catch((err) => console.error(err));
     }
-  }, [isOpen, lead, userRole]);
+    fetchCampaigns();
+  }, [isOpen, lead, userRole, selectedGym, fetchCampaigns]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,6 +108,16 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === "source") {
+      const nextCat = classifyLeadSource(value);
+      setFormData((prev) => ({
+        ...prev,
+        source: value,
+        source_category: nextCat,
+        campaign_id: nextCat === "paid_marketing" ? prev.campaign_id : "",
+      }));
+      return;
+    }
     let finalValue = value;
     if (name === "phone") {
       finalValue = sanitizePhone(value);
@@ -151,6 +175,7 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
       await api.put(`/leads/${lead.id}`, {
         ...formData,
         phone: cleanPhone || null,
+        campaign_id: formData.source_category === "paid_marketing" && formData.campaign_id ? formData.campaign_id : null,
         follow_up_date: formData.follow_up_date || null,
       });
       onSuccess();
@@ -242,18 +267,50 @@ const EditLead = ({ isOpen, onClose, lead, onSuccess }) => {
             name="status"
             value={formData.status}
             disabled={lead?.status === "Converted"}
-            hint={lead?.status === "Converted" ? "Locked (Converted)" : undefined}
+            hint={
+              lead?.status === "Converted"
+                ? "Locked (Converted)"
+                : formData.status === "Converted" && !lead?.converted_member_id
+                ? 'Tip: Use "Convert to Member" in Actions to create Member profile & link payments.'
+                : undefined
+            }
             options={statusOptions}
             onChange={handleChange}
           />
-          <Select
-            label="Source"
-            name="source"
-            value={formData.source}
-            options={LEAD_SOURCE_OPTIONS}
-            onChange={handleChange}
-          />
+          <Field label="Source">
+            <SearchableSelect
+              value={formData.source}
+              onChange={(val) => handleChange({ target: { name: "source", value: val } })}
+              options={SOURCE_CATEGORY_OPTIONS.flatMap((cat) =>
+                cat.sources.map((src) => ({
+                  value: src,
+                  label: src,
+                  group: cat.shortLabel,
+                }))
+              )}
+              placeholder="Select source"
+              searchPlaceholder="Search source..."
+            />
+          </Field>
         </FieldRow>
+
+        {classifyLeadSource(formData.source, formData.source_category) === "paid_marketing" && (
+          <Field label="Paid Marketing Campaign">
+            <SearchableSelect
+              value={formData.campaign_id}
+              onChange={(val) => setFormData((prev) => ({ ...prev, campaign_id: val }))}
+              options={[
+                { value: "", label: "Unassigned / General Paid Campaign" },
+                ...campaigns.map((c) => ({
+                  value: c.id,
+                  label: `${c.name} (${c.channel} · ${c.campaign_month})`,
+                })),
+              ]}
+              placeholder="Select campaign"
+              searchPlaceholder="Search campaign..."
+            />
+          </Field>
+        )}
 
         <Field label="Follow-up Date">
           <Calendar

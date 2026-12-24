@@ -78,9 +78,15 @@ const SelectPaymentModal = ({
     const fetchPlans = async () => {
       try {
         setLoading(true);
-        const res = await api.get("/plans", { params: { limit: 100 } });
+        const params = { limit: 100 };
+        if (gymId) params.gymId = gymId;
+        const res = await api.get("/plans", { params });
         const plansData = res.data.data?.plans || [];
         setPlans(plansData);
+
+        if (plansData.length === 0) {
+          setError("No membership plans found for this gym. Please create a plan in Membership Plans first.");
+        }
 
         if (activePlanId) {
           setSelectedPlanId(activePlanId);
