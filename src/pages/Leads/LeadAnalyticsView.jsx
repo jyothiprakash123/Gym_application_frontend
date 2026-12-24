@@ -1,10 +1,9 @@
-import { useEffect, useState, useContext, useCallback } from "react";
+import { useEffect, useState, useContext, useCallback, Fragment } from "react";
 import toast from "react-hot-toast";
 import XLSX from "xlsx-js-style";
 import {
   ResponsiveContainer,
   ComposedChart,
-  BarChart,
   Bar,
   Line,
   XAxis,
@@ -13,7 +12,19 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { Plus, Download, Pencil, Trash2, TrendingUp, IndianRupee, Users, Target } from "lucide-react";
+import {
+  Plus,
+  Download,
+  Pencil,
+  Trash2,
+  TrendingUp,
+  IndianRupee,
+  Users,
+  CheckCircle2,
+  Clock,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import api from "../../api/axios";
 import { AppContext } from "../../context/AppContext";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
@@ -31,6 +42,8 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
   const [selectedMonth, setSelectedMonth] = useState(() => getCurrentMonthKey());
   const [monthsWindow, setMonthsWindow] = useState(6);
   const [sourceCategory, setSourceCategory] = useState("");
+  const [detailTab, setDetailTab] = useState("monthly"); // 'monthly' | 'campaigns'
+  const [expandedCat, setExpandedCat] = useState(null);
 
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -169,47 +182,45 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
 
       const monthRows = (analytics.monthWise || []).map((m) => ({
         Month: m.label,
-        "Month Key": m.month,
         "Total Leads": m.total,
-        Converted: m.converted,
+        Joined: m.converted,
         Pending: m.pending,
         Lost: m.lost,
         "Conversion Rate (%)": m.conversionRate,
         "Internal & Direct": m.internalLeads,
         "Paid Marketing": m.paidLeads,
         "Organic & External": m.organicLeads,
-        "Marketing Spend (INR)": m.expenditure,
-        "Attributed Revenue (INR)": m.revenue,
+        "Ad Spend (INR)": m.expenditure,
+        "Revenue (INR)": m.revenue,
         "Paid ROI (%)": m.roi !== null ? m.roi : "N/A",
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(monthRows), "Month-Wise Records");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(monthRows), "Monthly Summary");
 
       const sourceRows = (analytics.sourceCategoryBreakdown || []).map((s) => ({
-        "Source Category": s.label,
-        "Total Leads": s.total,
-        Converted: s.converted,
+        "Source Group": s.label,
+        Leads: s.total,
+        Joined: s.converted,
         Pending: s.pending,
         Lost: s.lost,
         "Conversion Rate (%)": s.conversionRate,
         "Share (%)": s.sharePercent,
-        "Attributed Revenue (INR)": s.revenue,
+        "Revenue (INR)": s.revenue,
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sourceRows), "Source Categories");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sourceRows), "Source Breakdown");
 
       const campRows = (analytics.campaignPerformance || []).map((c) => ({
         Campaign: c.name,
         Channel: c.channel,
         Month: c.campaign_month,
         Branch: c.branch_name,
-        "Expenditure (INR)": c.expenditure,
+        "Spend (INR)": c.expenditure,
         Leads: c.total,
-        Converted: c.converted,
+        Joined: c.converted,
         Pending: c.pending,
         Lost: c.lost,
         "Conversion Rate (%)": c.conversionRate,
         "Cost Per Lead (INR)": c.costPerLead ?? "N/A",
-        "Cost Per Conversion (INR)": c.costPerConversion ?? "N/A",
-        "Attributed Revenue (INR)": c.revenue,
+        "Revenue (INR)": c.revenue,
         "ROI (%)": c.roi !== null ? c.roi : "N/A",
       }));
       XLSX.utils.book_append_sheet(
@@ -218,8 +229,8 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
         "Campaign ROI"
       );
 
-      XLSX.writeFile(wb, `FlexAura_Lead_Analytics_${selectedMonth}.xlsx`);
-      toast.success("Analytics report exported");
+      XLSX.writeFile(wb, `FlexAura_Lead_Report_${selectedMonth}.xlsx`);
+      toast.success("Report exported to Excel");
     } catch (err) {
       console.error(err);
       toast.error("Failed to export report");
@@ -236,76 +247,59 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
 
   return (
     <div className="lead-analytics-wrap">
-      {/* Analytics Filter Toolbar */}
-      <div className="table-card" style={{ padding: "16px 20px", marginBottom: "18px" }}>
+      {/* Compact Filter & Action Bar */}
+      <div className="table-card analytics-bar-card">
         <div className="analytics-toolbar">
           <div className="analytics-filters">
-            <div className="analytics-filter-item">
-              <label htmlFor="analytics-month">Report Month</label>
-              <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-                <input
-                  id="analytics-month"
-                  type="month"
-                  className="lead-status-select"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value || currMonthKey)}
-                />
-                <button
-                  type="button"
-                  className={`tool-btn ${selectedMonth === prevMonthKey ? "active-month-btn" : ""}`}
-                  onClick={() => setSelectedMonth(prevMonthKey)}
-                >
-                  Previous Month
-                </button>
-                <button
-                  type="button"
-                  className={`tool-btn ${selectedMonth === currMonthKey ? "active-month-btn" : ""}`}
-                  onClick={() => setSelectedMonth(currMonthKey)}
-                >
-                  Current Month
-                </button>
-              </div>
+            <div className="analytics-filter-inline">
+              <input
+                id="analytics-month"
+                type="month"
+                className="lead-month-input"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value || currMonthKey)}
+                aria-label="Report month"
+              />
+              <button
+                type="button"
+                className={`tool-btn ${selectedMonth === prevMonthKey ? "active-month-btn" : ""}`}
+                onClick={() => setSelectedMonth(prevMonthKey)}
+              >
+                Last Month
+              </button>
+              <button
+                type="button"
+                className={`tool-btn ${selectedMonth === currMonthKey ? "active-month-btn" : ""}`}
+                onClick={() => setSelectedMonth(currMonthKey)}
+              >
+                This Month
+              </button>
             </div>
 
-            <div className="analytics-filter-item">
-              <label htmlFor="analytics-window">Trend Window</label>
-              <select
-                id="analytics-window"
-                className="lead-status-select"
-                value={monthsWindow}
-                onChange={(e) => setMonthsWindow(Number(e.target.value))}
-              >
-                <option value={6}>Last 6 Months</option>
-                <option value={12}>Last 12 Months</option>
-              </select>
-            </div>
-
-            <div className="analytics-filter-item">
-              <label htmlFor="analytics-source-cat">Source Category</label>
-              <select
-                id="analytics-source-cat"
-                className="lead-status-select"
-                value={sourceCategory}
-                onChange={(e) => setSourceCategory(e.target.value)}
-              >
-                <option value="">All Source Categories</option>
-                {SOURCE_CATEGORY_OPTIONS.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.shortLabel}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              id="analytics-source-cat"
+              className="lead-status-select"
+              value={sourceCategory}
+              onChange={(e) => setSourceCategory(e.target.value)}
+              aria-label="Filter by source"
+            >
+              <option value="">All Lead Sources</option>
+              {SOURCE_CATEGORY_OPTIONS.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.shortLabel}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
             {canCreate && (
               <button type="button" className="btn-primary" onClick={openCreateCampaign}>
-                <Plus size={15} /> Add Paid Campaign
+                <Plus size={15} /> Add Ad Spend
               </button>
             )}
             <button type="button" className="tool-btn" onClick={handleExportReport} disabled={!analytics}>
-              <Download size={15} /> Export Report
+              <Download size={15} /> Export Excel
             </button>
           </div>
         </div>
@@ -319,333 +313,339 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
 
       {loading ? (
         <div className="table-card" style={{ padding: "40px", textAlign: "center" }}>
-          Loading lead analytics & ROI reports...
+          Loading lead report...
         </div>
       ) : (
         <>
-          {/* KPI Summary for Focus Month */}
+          {/* 4 Simple KPI Cards */}
           <div className="analytics-kpi-grid">
             <div className="stat-card analytics-kpi-card">
               <div className="stat-label">
-                <Users size={14} /> Total Leads ({focus?.label})
+                <Users size={14} /> Leads ({focus?.label})
               </div>
               <div className="stat-val c-default">{focus?.total ?? 0}</div>
               <div className="kpi-sub">
-                Internal: {focus?.internalLeads ?? 0} · Paid: {focus?.paidLeads ?? 0} · Organic: {focus?.organicLeads ?? 0}
+                {focus?.internalLeads ?? 0} Direct · {focus?.paidLeads ?? 0} Paid · {focus?.organicLeads ?? 0} Organic
               </div>
             </div>
 
             <div className="stat-card analytics-kpi-card">
               <div className="stat-label">
-                <Target size={14} /> Converted Leads
+                <CheckCircle2 size={14} /> Joined Members
               </div>
               <div className="stat-val" style={{ color: "#15803d" }}>{focus?.converted ?? 0}</div>
               <div className="kpi-sub">
-                Conversion Rate: <strong>{focus?.conversionRate ?? 0}%</strong>
+                <strong>{focus?.conversionRate ?? 0}%</strong> of leads joined
               </div>
-            </div>
-
-            <div className="stat-card analytics-kpi-card">
-              <div className="stat-label">Pending / Active Leads</div>
-              <div className="stat-val" style={{ color: "#b45309" }}>{focus?.pending ?? 0}</div>
-              <div className="kpi-sub">Lost Leads: <strong>{focus?.lost ?? 0}</strong></div>
             </div>
 
             <div className="stat-card analytics-kpi-card">
               <div className="stat-label">
-                <IndianRupee size={14} /> Paid Spend & ROI
+                <Clock size={14} /> Pending &amp; Lost
+              </div>
+              <div className="stat-val" style={{ color: "#b45309" }}>{focus?.pending ?? 0}</div>
+              <div className="kpi-sub">
+                In follow-up · <strong>{focus?.lost ?? 0}</strong> lost
+              </div>
+            </div>
+
+            <div className="stat-card analytics-kpi-card">
+              <div className="stat-label">
+                <IndianRupee size={14} /> Ad Spend &amp; Return
               </div>
               <div className="stat-val c-default">{formatCurrencyINR(focus?.expenditure ?? 0)}</div>
               <div className="kpi-sub">
-                Revenue: {formatCurrencyINR(focus?.revenue ?? 0)} ·{" "}
+                Earned {formatCurrencyINR(focus?.revenue ?? 0)} ·{" "}
                 <TrendingUp size={12} style={{ verticalAlign: "middle" }} />{" "}
-                ROI: <strong>{focus?.roi !== null && focus?.roi !== undefined ? `${focus.roi}%` : "N/A"}</strong>
+                ROI: <strong>{focus?.roi !== null && focus?.roi !== undefined ? `${focus.roi}%` : "—"}</strong>
               </div>
             </div>
           </div>
 
-          {/* Charts Row */}
+          {/* 2-Column Core View: Monthly Trend Chart + Unified Source Breakdown */}
           <div className="analytics-charts-grid">
             <div className="table-card analytics-chart-card">
               <div className="analytics-card-header">
-                <h3>Month-wise Lead Generation & Conversion</h3>
-                <span>{monthsWindow}-month comparison</span>
+                <div>
+                  <h3>Monthly Trend</h3>
+                  <span>Leads vs members joined</span>
+                </div>
+                <div className="analytics-window-pills">
+                  <button
+                    type="button"
+                    className={`tool-btn ${monthsWindow === 6 ? "active-month-btn" : ""}`}
+                    onClick={() => setMonthsWindow(6)}
+                  >
+                    6M
+                  </button>
+                  <button
+                    type="button"
+                    className={`tool-btn ${monthsWindow === 12 ? "active-month-btn" : ""}`}
+                    onClick={() => setMonthsWindow(12)}
+                  >
+                    12M
+                  </button>
+                </div>
               </div>
-              <div style={{ width: "100%", height: 290 }}>
+              <div style={{ width: "100%", height: 270 }}>
                 <ResponsiveContainer>
-                  <ComposedChart data={monthWise} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+                  <ComposedChart data={monthWise} margin={{ top: 10, right: 10, left: -12, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.25)" />
                     <XAxis dataKey="label" tick={{ fontSize: 12 }} />
                     <YAxis yAxisId="left" allowDecimals={false} tick={{ fontSize: 12 }} />
                     <YAxis yAxisId="right" orientation="right" unit="%" tick={{ fontSize: 12 }} domain={[0, 100]} />
                     <Tooltip />
                     <Legend />
-                    <Bar yAxisId="left" dataKey="converted" name="Converted" stackId="a" fill="#16a34a" radius={[0, 0, 0, 0]} />
+                    <Bar yAxisId="left" dataKey="converted" name="Joined" stackId="a" fill="#16a34a" />
                     <Bar yAxisId="left" dataKey="pending" name="Pending" stackId="a" fill="#f59e0b" />
                     <Bar yAxisId="left" dataKey="lost" name="Lost" stackId="a" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                    <Line yAxisId="right" type="monotone" dataKey="conversionRate" name="Conversion Rate (%)" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
+                    <Line yAxisId="right" type="monotone" dataKey="conversionRate" name="Join Rate (%)" stroke="#9a6f0a" strokeWidth={2.5} dot={{ r: 3 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
+            {/* Unified Source Breakdown (merges Source Category + Channel Breakdown) */}
             <div className="table-card analytics-chart-card">
               <div className="analytics-card-header">
-                <h3>Source Category Performance ({focus?.label})</h3>
-                <span>Internal vs Paid vs Organic</span>
-              </div>
-              <div style={{ width: "100%", height: 290 }}>
-                <ResponsiveContainer>
-                  <BarChart data={categoryBreakdown} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.25)" />
-                    <XAxis dataKey="shortLabel" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="total" name="Total Leads" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="converted" name="Converted" fill="#16a34a" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="pending" name="Pending" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="lost" name="Lost" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* Month-wise Lead Records Table */}
-          <div className="table-card" style={{ marginBottom: "18px" }}>
-            <div className="analytics-card-header" style={{ padding: "16px 20px 8px" }}>
-              <h3>Month-wise Lead Records & Conversion Summary</h3>
-              <span>Click any month to inspect</span>
-            </div>
-            <div className="table-wrapper">
-              <table className="table-leads">
-                <thead>
-                  <tr>
-                    <th>Month</th>
-                    <th>Total Leads</th>
-                    <th>Converted</th>
-                    <th>Pending</th>
-                    <th>Lost</th>
-                    <th>Conv. Rate</th>
-                    <th>Internal & Direct</th>
-                    <th>Paid Marketing</th>
-                    <th>Organic & External</th>
-                    <th>Paid Spend</th>
-                    <th>Revenue</th>
-                    <th>Paid ROI</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...monthWise].reverse().map((m) => (
-                    <tr
-                      key={m.month}
-                      onClick={() => setSelectedMonth(m.month)}
-                      style={{
-                        cursor: "pointer",
-                        background: m.month === selectedMonth ? "rgba(37, 99, 235, 0.06)" : undefined,
-                      }}
-                    >
-                      <td><strong>{m.label}</strong></td>
-                      <td>{m.total}</td>
-                      <td style={{ color: "#15803d", fontWeight: 600 }}>{m.converted}</td>
-                      <td style={{ color: "#b45309" }}>{m.pending}</td>
-                      <td style={{ color: "#b91c1c" }}>{m.lost}</td>
-                      <td><strong>{m.conversionRate}%</strong></td>
-                      <td>{m.internalLeads}</td>
-                      <td>{m.paidLeads}</td>
-                      <td>{m.organicLeads}</td>
-                      <td>{formatCurrencyINR(m.expenditure)}</td>
-                      <td>{formatCurrencyINR(m.revenue)}</td>
-                      <td>
-                        {m.roi !== null ? (
-                          <span className={`badge ${m.roi >= 0 ? "badge-lead-converted" : "badge-lead-lost"}`}>
-                            {m.roi}%
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Source-wise Conversion Breakdown */}
-          <div className="analytics-charts-grid" style={{ marginBottom: "18px" }}>
-            <div className="table-card">
-              <div className="analytics-card-header" style={{ padding: "16px 20px 8px" }}>
-                <h3>Source Category Breakdown ({focus?.label})</h3>
-              </div>
-              <div className="table-wrapper">
-                <table className="table-leads">
-                  <thead>
-                    <tr>
-                      <th>Source Category</th>
-                      <th>Total</th>
-                      <th>Converted</th>
-                      <th>Pending</th>
-                      <th>Lost</th>
-                      <th>Conv. Rate</th>
-                      <th>Share</th>
-                      <th>Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {categoryBreakdown.map((cat) => (
-                      <tr key={cat.category}>
-                        <td><strong>{cat.label}</strong></td>
-                        <td>{cat.total}</td>
-                        <td style={{ color: "#15803d", fontWeight: 600 }}>{cat.converted}</td>
-                        <td>{cat.pending}</td>
-                        <td>{cat.lost}</td>
-                        <td><strong>{cat.conversionRate}%</strong></td>
-                        <td>{cat.sharePercent}%</td>
-                        <td>{formatCurrencyINR(cat.revenue)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div className="table-card">
-              <div className="analytics-card-header" style={{ padding: "16px 20px 8px" }}>
-                <h3>Channel / Source Breakdown ({focus?.label})</h3>
+                <div>
+                  <h3>Where Leads Came From ({focus?.label})</h3>
+                  <span>Click a group to see individual channels</span>
+                </div>
               </div>
               <div className="table-wrapper">
                 <table className="table-leads">
                   <thead>
                     <tr>
                       <th>Source</th>
-                      <th>Category</th>
-                      <th>Total</th>
-                      <th>Converted</th>
+                      <th>Leads</th>
+                      <th>Joined</th>
                       <th>Pending</th>
                       <th>Lost</th>
-                      <th>Conv. Rate</th>
+                      <th>Join %</th>
+                      <th>Revenue</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {sourceBreakdown.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
-                          No leads recorded for {focus?.label}.
-                        </td>
-                      </tr>
-                    ) : (
-                      sourceBreakdown.map((src) => (
-                        <tr key={`${src.category}-${src.source}`}>
-                          <td><strong>{src.source}</strong></td>
-                          <td>{src.categoryLabel}</td>
-                          <td>{src.total}</td>
-                          <td style={{ color: "#15803d", fontWeight: 600 }}>{src.converted}</td>
-                          <td>{src.pending}</td>
-                          <td>{src.lost}</td>
-                          <td><strong>{src.conversionRate}%</strong></td>
-                        </tr>
-                      ))
-                    )}
+                    {categoryBreakdown.map((cat) => {
+                      const channels = sourceBreakdown.filter((s) => s.category === cat.category);
+                      const isExpanded = expandedCat === cat.category;
+                      return (
+                        <Fragment key={cat.category}>
+                          <tr
+                            onClick={() => channels.length > 0 && setExpandedCat(isExpanded ? null : cat.category)}
+                            style={{ cursor: channels.length > 0 ? "pointer" : "default" }}
+                          >
+                            <td>
+                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                {channels.length > 0 ? (
+                                  isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />
+                                ) : (
+                                  <span style={{ width: 14, display: "inline-block" }} />
+                                )}
+                                <div>
+                                  <strong>{cat.shortLabel}</strong>
+                                  <div style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+                                    {cat.sharePercent}% of leads
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td><strong>{cat.total}</strong></td>
+                            <td style={{ color: "#15803d", fontWeight: 600 }}>{cat.converted}</td>
+                            <td>{cat.pending}</td>
+                            <td>{cat.lost}</td>
+                            <td><strong>{cat.conversionRate}%</strong></td>
+                            <td>{formatCurrencyINR(cat.revenue)}</td>
+                          </tr>
+                          {isExpanded &&
+                            channels.map((ch) => (
+                              <tr key={`${cat.category}-${ch.source}`} className="source-sub-row">
+                                <td style={{ paddingLeft: "30px", color: "var(--text-secondary)" }}>
+                                  ↳ {ch.source}
+                                </td>
+                                <td>{ch.total}</td>
+                                <td style={{ color: "#15803d" }}>{ch.converted}</td>
+                                <td>{ch.pending}</td>
+                                <td>{ch.lost}</td>
+                                <td>{ch.conversionRate}%</td>
+                                <td>{formatCurrencyINR(ch.revenue)}</td>
+                              </tr>
+                            ))}
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
           </div>
 
-          {/* Paid Marketing Campaigns & ROI */}
+          {/* Bottom Unified Detail Card: Switch between Monthly History & Paid Campaigns */}
           <div className="table-card">
-            <div className="analytics-card-header" style={{ padding: "16px 20px 8px" }}>
-              <div>
-                <h3>Paid Marketing Campaigns & ROI</h3>
-                <span>Track expenditure, leads, conversions, CPL, and return on ad spend</span>
+            <div className="analytics-card-header" style={{ padding: "16px 20px 10px", flexWrap: "wrap" }}>
+              <div className="lead-tabs-bar" style={{ marginBottom: 0 }}>
+                <button
+                  type="button"
+                  className={`lead-tab-btn ${detailTab === "monthly" ? "active" : ""}`}
+                  onClick={() => setDetailTab("monthly")}
+                >
+                  Month-by-Month Records
+                </button>
+                <button
+                  type="button"
+                  className={`lead-tab-btn ${detailTab === "campaigns" ? "active" : ""}`}
+                  onClick={() => setDetailTab("campaigns")}
+                >
+                  Paid Campaigns &amp; ROI ({campaigns.length})
+                </button>
               </div>
-              {canCreate && (
+              {detailTab === "campaigns" && canCreate && (
                 <button type="button" className="tool-btn" onClick={openCreateCampaign}>
-                  <Plus size={14} /> New Campaign
+                  <Plus size={14} /> Add Campaign
                 </button>
               )}
+              {detailTab === "monthly" && (
+                <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                  Click any row to inspect that month above
+                </span>
+              )}
             </div>
-            <div className="table-wrapper">
-              <table className="table-leads">
-                <thead>
-                  <tr>
-                    <th>Campaign</th>
-                    <th>Channel</th>
-                    <th>Month</th>
-                    <th>Expenditure</th>
-                    <th>Leads</th>
-                    <th>Converted</th>
-                    <th>Conv. Rate</th>
-                    <th>Cost / Lead</th>
-                    <th>Revenue</th>
-                    <th>ROI</th>
-                    {(canEdit || canDelete) && <th style={{ width: 90 }}>Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {campaigns.length === 0 ? (
+
+            {detailTab === "monthly" ? (
+              <div className="table-wrapper">
+                <table className="table-leads">
+                  <thead>
                     <tr>
-                      <td colSpan={11} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
-                        No paid marketing campaigns added yet. Click "Add Paid Campaign" to track ad spend and ROI.
-                      </td>
+                      <th>Month</th>
+                      <th>Total Leads</th>
+                      <th>Joined</th>
+                      <th>Pending</th>
+                      <th>Lost</th>
+                      <th>Join Rate</th>
+                      <th>Direct / Paid / Organic</th>
+                      <th>Ad Spend</th>
+                      <th>Revenue</th>
+                      <th>ROI</th>
                     </tr>
-                  ) : (
-                    campaigns.map((c) => (
-                      <tr key={c.id}>
-                        <td><strong>{c.name}</strong></td>
-                        <td>{c.channel}</td>
-                        <td>{c.month_label || c.campaign_month}</td>
-                        <td>{formatCurrencyINR(c.expenditure)}</td>
-                        <td>{c.total}</td>
-                        <td style={{ color: "#15803d", fontWeight: 600 }}>{c.converted}</td>
-                        <td>{c.conversionRate}%</td>
-                        <td>{c.costPerLead !== null ? formatCurrencyINR(c.costPerLead) : "—"}</td>
-                        <td>{formatCurrencyINR(c.revenue)}</td>
+                  </thead>
+                  <tbody>
+                    {[...monthWise].reverse().map((m) => (
+                      <tr
+                        key={m.month}
+                        onClick={() => setSelectedMonth(m.month)}
+                        style={{
+                          cursor: "pointer",
+                          background: m.month === selectedMonth ? "rgba(154, 111, 10, 0.07)" : undefined,
+                        }}
+                      >
+                        <td><strong>{m.label}</strong></td>
+                        <td>{m.total}</td>
+                        <td style={{ color: "#15803d", fontWeight: 600 }}>{m.converted}</td>
+                        <td style={{ color: "#b45309" }}>{m.pending}</td>
+                        <td style={{ color: "#b91c1c" }}>{m.lost}</td>
+                        <td><strong>{m.conversionRate}%</strong></td>
+                        <td style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                          {m.internalLeads} / {m.paidLeads} / {m.organicLeads}
+                        </td>
+                        <td>{formatCurrencyINR(m.expenditure)}</td>
+                        <td>{formatCurrencyINR(m.revenue)}</td>
                         <td>
-                          {c.roi !== null ? (
-                            <span className={`badge ${c.roi >= 0 ? "badge-lead-converted" : "badge-lead-lost"}`}>
-                              {c.roi}%
+                          {m.roi !== null ? (
+                            <span className={`badge ${m.roi >= 0 ? "badge-lead-converted" : "badge-lead-lost"}`}>
+                              {m.roi}%
                             </span>
                           ) : (
                             "—"
                           )}
                         </td>
-                        {(canEdit || canDelete) && (
-                          <td>
-                            <div style={{ display: "flex", gap: "6px" }}>
-                              {canEdit && (
-                                <button
-                                  type="button"
-                                  className="tool-btn"
-                                  style={{ padding: "4px 8px" }}
-                                  onClick={() => openEditCampaign(c)}
-                                  title="Edit campaign"
-                                >
-                                  <Pencil size={13} />
-                                </button>
-                              )}
-                              {canDelete && (
-                                <button
-                                  type="button"
-                                  className="tool-btn"
-                                  style={{ padding: "4px 8px", color: "#dc2626" }}
-                                  onClick={() => setDeleteModal({ isOpen: true, campaignId: c.id })}
-                                  title="Delete campaign"
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        )}
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="table-wrapper">
+                <table className="table-leads">
+                  <thead>
+                    <tr>
+                      <th>Campaign</th>
+                      <th>Month</th>
+                      <th>Ad Spend</th>
+                      <th>Leads</th>
+                      <th>Joined</th>
+                      <th>Join Rate</th>
+                      <th>Cost / Lead</th>
+                      <th>Revenue</th>
+                      <th>ROI</th>
+                      {(canEdit || canDelete) && <th style={{ width: 90 }}>Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {campaigns.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} style={{ textAlign: "center", padding: "28px", color: "var(--text-secondary)" }}>
+                          No paid campaigns recorded yet. Click &quot;Add Ad Spend&quot; to track your marketing ROI.
+                        </td>
+                      </tr>
+                    ) : (
+                      campaigns.map((c) => (
+                        <tr key={c.id}>
+                          <td>
+                            <strong>{c.name}</strong>
+                            <div style={{ fontSize: "11.5px", color: "var(--text-secondary)" }}>{c.channel}</div>
+                          </td>
+                          <td>{c.month_label || c.campaign_month}</td>
+                          <td>{formatCurrencyINR(c.expenditure)}</td>
+                          <td>{c.total}</td>
+                          <td style={{ color: "#15803d", fontWeight: 600 }}>{c.converted}</td>
+                          <td>{c.conversionRate}%</td>
+                          <td>{c.costPerLead !== null ? formatCurrencyINR(c.costPerLead) : "—"}</td>
+                          <td>{formatCurrencyINR(c.revenue)}</td>
+                          <td>
+                            {c.roi !== null ? (
+                              <span className={`badge ${c.roi >= 0 ? "badge-lead-converted" : "badge-lead-lost"}`}>
+                                {c.roi}%
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          {(canEdit || canDelete) && (
+                            <td>
+                              <div style={{ display: "flex", gap: "6px" }}>
+                                {canEdit && (
+                                  <button
+                                    type="button"
+                                    className="tool-btn"
+                                    style={{ padding: "4px 8px" }}
+                                    onClick={() => openEditCampaign(c)}
+                                    title="Edit campaign"
+                                  >
+                                    <Pencil size={13} />
+                                  </button>
+                                )}
+                                {canDelete && (
+                                  <button
+                                    type="button"
+                                    className="tool-btn"
+                                    style={{ padding: "4px 8px", color: "#dc2626" }}
+                                    onClick={() => setDeleteModal({ isOpen: true, campaignId: c.id })}
+                                    title="Delete campaign"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </>
       )}
@@ -657,7 +657,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
             <div className="side-panel-header">
               <div>
                 <h2>{editingCampaign ? "Edit Paid Campaign" : "Add Paid Campaign"}</h2>
-                <p>Track marketing expenditure and attribute paid leads</p>
+                <p>Record ad spend to calculate cost per lead &amp; ROI</p>
               </div>
               <button type="button" className="close-panel-btn" onClick={() => setCampaignModalOpen(false)}>✕</button>
             </div>
@@ -670,12 +670,12 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
                       type="text"
                       value={campaignForm.name}
                       onChange={(e) => setCampaignForm((p) => ({ ...p, name: e.target.value }))}
-                      placeholder="e.g. Nov Instagram Reels Promo"
+                      placeholder="e.g. Dec Instagram Reels Promo"
                       required
                     />
                   </div>
                   <div className="form-group full-width">
-                    <label>Channel</label>
+                    <label>Ad Channel</label>
                     <select
                       className="form-select"
                       value={campaignForm.channel}
@@ -687,7 +687,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
                     </select>
                   </div>
                   <div className="form-group full-width">
-                    <label>Campaign Month <span>*</span></label>
+                    <label>Month <span>*</span></label>
                     <input
                       type="month"
                       value={campaignForm.campaign_month}
@@ -696,7 +696,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
                     />
                   </div>
                   <div className="form-group full-width">
-                    <label>Marketing Expenditure (INR) <span>*</span></label>
+                    <label>Ad Spend (INR) <span>*</span></label>
                     <input
                       type="number"
                       min="0"
@@ -728,7 +728,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
                       rows="3"
                       value={campaignForm.notes}
                       onChange={(e) => setCampaignForm((p) => ({ ...p, notes: e.target.value }))}
-                      placeholder="Target audience, ad creative notes..."
+                      placeholder="Target audience, offer details..."
                     />
                   </div>
                 </div>
@@ -739,7 +739,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
                 Cancel
               </button>
               <button type="submit" form="campaign-form" className="submit-button" disabled={savingCampaign}>
-                {savingCampaign ? "Saving..." : editingCampaign ? "Save Changes" : "Create Campaign"}
+                {savingCampaign ? "Saving..." : editingCampaign ? "Save Changes" : "Save Campaign"}
               </button>
             </div>
           </div>
@@ -749,7 +749,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
       <ConfirmationPopup
         isOpen={deleteModal.isOpen}
         title="Delete Paid Campaign"
-        message="Are you sure you want to delete this campaign? Linked leads will remain in your CRM as Paid Marketing leads."
+        message="Are you sure you want to delete this campaign? Linked leads will remain in your CRM."
         confirmText="Delete"
         variant="danger"
         isLoading={isDeleting}
