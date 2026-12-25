@@ -27,7 +27,7 @@
 .renewal-alert-banner.info {
   background: #faf4e3;
   border: 1px solid #e8d595;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
 }
 
 [data-theme="dark"] .renewal-alert-banner.info {
@@ -93,14 +93,14 @@
 }
 
 .preset-btn:hover {
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
   background: var(--bg-main, #f8fafc);
 }
 
 .preset-btn.active {
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
   background: var(--accent-blue-light, #faf4e3);
-  box-shadow: 0 0 0 1px var(--accent-blue, #9a6f0a);
+  box-shadow: 0 0 0 1px var(--accent-blue, #2563eb);
 }
 
 .preset-btn-title {
@@ -113,7 +113,7 @@
 }
 
 .preset-btn.active .preset-btn-title {
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
 }
 
 .preset-btn-subtitle {
@@ -140,6 +140,6 @@
 }
 
 .new-expiry-preview .preview-val {
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   font-weight: 600;
 }

@@ -185,8 +185,8 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: rgba(184, 134, 11, 0.1);
-  color: var(--primary, #9a6f0a);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.1));
+  color: var(--primary, var(--accent-blue, #2563eb));
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;

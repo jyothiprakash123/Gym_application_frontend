@@ -516,7 +516,7 @@ const Leads = () => {
                                 border: "none",
                                 padding: 0,
                                 fontSize: "11px",
-                                color: "var(--accent-primary, #9a6f0a)",
+                                color: "var(--accent-blue, #2563eb)",
                                 cursor: "pointer",
                                 textDecoration: "underline",
                               }}

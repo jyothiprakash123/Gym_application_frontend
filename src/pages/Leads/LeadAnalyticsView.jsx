@@ -399,7 +399,7 @@ const LeadAnalyticsView = ({ canCreate, canEdit, canDelete }) => {
                     <Bar yAxisId="left" dataKey="converted" name="Joined" stackId="a" fill="#16a34a" />
                     <Bar yAxisId="left" dataKey="pending" name="Pending" stackId="a" fill="#f59e0b" />
                     <Bar yAxisId="left" dataKey="lost" name="Lost" stackId="a" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                    <Line yAxisId="right" type="monotone" dataKey="conversionRate" name="Join Rate (%)" stroke="#9a6f0a" strokeWidth={2.5} dot={{ r: 3 }} />
+                    <Line yAxisId="right" type="monotone" dataKey="conversionRate" name="Join Rate (%)" stroke="var(--accent-blue, #2563eb)" strokeWidth={2.5} dot={{ r: 3 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>

@@ -59,7 +59,7 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #b8860b, #d4af37);
+  background: linear-gradient(135deg, var(--border-focus, #2563eb), var(--brand-gold-bright, #3b82f6));
   color: #12110e;
   display: flex;
   align-items: center;
@@ -67,7 +67,7 @@
   font-size: 28px;
   font-weight: 600;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
+  box-shadow: 0 4px 12px var(--accent-ring, rgba(37, 99, 235, 0.3));
 }
 
 .md-avatar img {
@@ -138,7 +138,7 @@
 }
 
 .md-icon {
-  color: var(--brand-gold, #9a6f0a);
+  color: var(--brand-gold, #2563eb);
   margin-top: 2px;
   width: 16px;
   height: 16px;
@@ -342,7 +342,7 @@
 }
 
 .md-payments-table-wrap::-webkit-scrollbar-thumb:hover {
-  background: #9a6f0a;
+  background: var(--accent-blue, #2563eb);
 }
 
 [data-theme="dark"] .md-payments-table-wrap {
@@ -466,10 +466,10 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: rgba(184, 134, 11, 0.08);
-  border: 1px solid rgba(184, 134, 11, 0.2);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.08));
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.2));
   border-radius: 6px;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -477,9 +477,9 @@
 }
 
 .md-receipt-btn:hover {
-  background: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
   color: #ffffff;
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
 }
 
 [data-theme="dark"] .md-receipt-btn {

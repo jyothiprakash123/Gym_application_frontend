@@ -35,7 +35,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
+  background: linear-gradient(90deg, var(--accent-blue) 0%, var(--brand-gold-bright) 50%, var(--accent-blue) 100%);
   pointer-events: none;
   z-index: 20;
 }
@@ -112,7 +112,7 @@
 
 .confirm-icon-badge.info {
   background: #faf4e3;
-  color: #b8860b;
+  color: var(--border-focus, #2563eb);
   border: 1px solid #f3e7c2;
 }
 
@@ -228,14 +228,14 @@
 }
 
 .confirm-btn.primary {
-  background: linear-gradient(180deg, #b58513 0%, #9a6f0a 100%);
-  border: 1px solid #9a6f0a;
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--btn-primary-border);
   color: #ffffff;
   font-weight: 600;
 }
 
 .confirm-btn.primary:hover:not(:disabled) {
-  background: #7d5907;
+  background: var(--btn-primary-bg-hover);
 }
 
 [data-theme="dark"] .confirm-btn.primary {

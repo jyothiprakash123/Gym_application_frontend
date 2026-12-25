@@ -33,8 +33,8 @@
 }
 
 .attendance-branch-filter:focus {
-  border-color: #9a6f0a;
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.12));
 }
 
 .clear-filter-btn {
@@ -84,7 +84,7 @@
 
 .attendance-date-filter:hover,
 .attendance-date-filter:focus-within {
-  border-color: #9a6f0a;
+  border-color: var(--accent-blue, #2563eb);
   background: var(--card-bg, #ffffff);
 }
 

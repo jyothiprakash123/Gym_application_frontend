@@ -41,7 +41,7 @@
   border-radius: 6px;
   background-color: #faf4e3;
   border: 1px solid #e8d595;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,8 +105,8 @@
 
 .zoho-search-box:focus-within {
   background-color: #ffffff;
-  border-color: #9a6f0a;
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.12));
 }
 
 .zoho-search-box .search-icon {
@@ -286,7 +286,7 @@
 }
 
 .zoho-sidebar-category.active-category {
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   font-weight: 600;
 }
 
@@ -328,17 +328,17 @@
 
 /* Active sub-item: Signature Zoho blue pill */
 .zoho-sidebar-subitem.active-pill {
-  background-color: #9a6f0a;
+  background-color: var(--accent-blue, #2563eb);
   color: #ffffff;
   border-radius: 20px;
   margin: 2px 14px;
   padding: 7px 18px 7px 22px;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(184, 134, 11, 0.25);
+  box-shadow: 0 2px 4px var(--accent-ring, rgba(37, 99, 235, 0.25));
 }
 
 .zoho-sidebar-subitem.active-pill:hover {
-  background-color: #7d5907;
+  background-color: var(--accent-blue-hover, #1d4ed8);
   color: #ffffff;
 }
 
@@ -378,7 +378,7 @@
 }
 
 .btn-new-role {
-  background-color: #9a6f0a;
+  background-color: var(--accent-blue, #2563eb);
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -390,12 +390,12 @@
   align-items: center;
   gap: 6px;
   transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(184, 134, 11, 0.2);
+  box-shadow: 0 1px 2px var(--accent-ring, rgba(37, 99, 235, 0.2));
 }
 
 .btn-new-role:hover {
-  background-color: #7d5907;
-  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.3);
+  background-color: var(--accent-blue-hover, #1d4ed8);
+  box-shadow: 0 2px 6px var(--accent-ring, rgba(37, 99, 235, 0.3));
 }
 
 .btn-new-role:active {
@@ -429,7 +429,7 @@
 }
 
 .zoho-table-wrapper::-webkit-scrollbar-thumb:hover {
-  background: #9a6f0a;
+  background: var(--accent-blue, #2563eb);
 }
 
 .zoho-roles-table {
@@ -477,7 +477,7 @@
 }
 
 .role-name-link {
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -487,7 +487,7 @@
 }
 
 .role-name-link:hover {
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
   text-decoration: underline;
 }
 
@@ -598,7 +598,7 @@
 .zoho-info-alert {
   background-color: #f0f7ff;
   border: 1px solid #e8d595;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
   border-radius: 4px;
   padding: 10px 14px;
   font-size: 13px;
@@ -610,7 +610,7 @@
 }
 
 .zoho-info-alert .info-icon {
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   flex-shrink: 0;
 }
 
@@ -653,8 +653,8 @@
 }
 
 .form-text-input:focus {
-  border-color: #9a6f0a;
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.12));
 }
 
 .form-textarea {
@@ -672,8 +672,8 @@
 }
 
 .form-textarea:focus {
-  border-color: #9a6f0a;
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.12));
 }
 
 /* Accountant checkbox container (Screenshot 2) */
@@ -753,7 +753,7 @@
 }
 
 .matrix-table-container::-webkit-scrollbar-thumb:hover {
-  background: #9a6f0a !important;
+  background: var(--accent-blue, #2563eb) !important;
 }
 
 .permissions-matrix-table {
@@ -812,7 +812,7 @@
 }
 
 .link-more-permissions {
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   font-size: 12px;
   font-weight: 500;
   background: none;
@@ -824,7 +824,7 @@
 
 .link-more-permissions:hover {
   text-decoration: underline;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
 }
 
 /* Custom Checkbox */
@@ -833,7 +833,7 @@
   height: 16px;
   border-radius: 3px;
   border: 1px solid #94a3b8;
-  accent-color: #9a6f0a;
+  accent-color: var(--accent-blue, #2563eb);
   cursor: pointer;
   vertical-align: middle;
 }
@@ -869,7 +869,7 @@
 }
 
 .btn-proceed {
-  background-color: #9a6f0a;
+  background-color: var(--accent-blue, #2563eb);
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -878,11 +878,11 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(184, 134, 11, 0.2);
+  box-shadow: 0 1px 2px var(--accent-ring, rgba(37, 99, 235, 0.2));
 }
 
 .btn-proceed:hover {
-  background-color: #7d5907;
+  background-color: var(--accent-blue-hover, #1d4ed8);
 }
 
 .btn-cancel {
@@ -924,7 +924,7 @@
 }
 
 .btn-invite-user {
-  background-color: #9a6f0a;
+  background-color: var(--accent-blue, #2563eb);
   color: #ffffff;
   border: none;
   border-radius: 4px;
@@ -939,7 +939,7 @@
 }
 
 .btn-invite-user:hover {
-  background-color: #7d5907;
+  background-color: var(--accent-blue-hover, #1d4ed8);
 }
 
 .user-status-pill {
@@ -992,7 +992,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
+  background: linear-gradient(90deg, var(--accent-blue, #2563eb) 0%, var(--brand-gold-bright, #3b82f6) 32%, var(--brand-gold-bright, #93c5fd) 50%, var(--brand-gold-bright, #3b82f6) 68%, var(--accent-blue, #2563eb) 100%);
   pointer-events: none;
   z-index: 20;
 }
@@ -1095,7 +1095,7 @@
 }
 
 .form-select-input:focus {
-  border-color: #9a6f0a;
+  border-color: var(--accent-blue, #2563eb);
 }
 
 /* ======================================================
@@ -1140,7 +1140,7 @@
   gap: 6px;
   background-color: #faf4e3;
   border: 1px solid #e8d595;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
   font-size: 12px;
   font-weight: 600;
   padding: 6px 12px;
@@ -1183,7 +1183,7 @@
   height: 40px;
   border-radius: 8px;
   background-color: #f1f5f9;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1279,7 +1279,7 @@
 }
 
 .masters-toggle-switch input:checked+.masters-slider {
-  background-color: #9a6f0a;
+  background-color: var(--accent-blue, #2563eb);
 }
 
 .masters-toggle-switch input:checked+.masters-slider:before {
@@ -1512,11 +1512,11 @@
 }
 
 .flexaura-plan-tier-dot.tier-growth {
-  background: #9a6f0a;
+  background: var(--accent-blue, #2563eb);
 }
 
 .flexaura-plan-tier-dot.tier-pro {
-  background: #d4af37;
+  background: var(--brand-gold-bright, #3b82f6);
 }
 
 .flexaura-plan-tier-dot.tier-enterprise {
@@ -1565,10 +1565,10 @@
 }
 
 .flexaura-eye-btn:hover {
-  border-color: #9a6f0a;
-  color: #9a6f0a;
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
   background: #faf4e3;
-  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.14);
+  box-shadow: 0 2px 6px var(--accent-ring, rgba(37, 99, 235, 0.14));
 }
 
 .flexaura-plan-detail-card {
@@ -1702,17 +1702,17 @@
   padding: 0 16px;
   border-radius: 8px;
   border: none;
-  background: #9a6f0a;
+  background: var(--accent-blue, #2563eb);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
-  box-shadow: 0 2px 6px rgba(184, 134, 11, 0.22);
+  box-shadow: 0 2px 6px var(--accent-ring, rgba(37, 99, 235, 0.22));
 }
 
 .flexaura-save-perms-btn:hover:not(:disabled) {
-  background: #7d5907;
+  background: var(--accent-blue-hover, #1d4ed8);
 }
 
 .flexaura-save-perms-btn:disabled {
@@ -1908,12 +1908,12 @@
 
 .flexaura-type-pill.tone-module {
   background: #faf4e3;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
 }
 
 .flexaura-type-pill.tone-operational {
   background: var(--brand-gold-light, #faf4e3);
-  color: var(--brand-gold, #9a6f0a);
+  color: var(--brand-gold, #2563eb);
 }
 
 .flexaura-type-pill.tone-ui {
@@ -1981,8 +1981,8 @@
 }
 
 .flexaura-page-btn.active {
-  background: #9a6f0a;
-  border-color: #9a6f0a;
+  background: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #2563eb);
   color: #ffffff;
   font-weight: 600;
 }

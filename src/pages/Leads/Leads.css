@@ -20,12 +20,12 @@
 }
 
 .lead-status-select:hover {
-  border-color: var(--border-focus, #9a6f0a);
+  border-color: var(--border-focus, var(--accent-blue, #2563eb));
 }
 
 .lead-status-select:focus {
-  border-color: var(--border-focus, #9a6f0a);
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.15);
+  border-color: var(--border-focus, var(--accent-blue, #2563eb));
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.15));
 }
 
 [data-theme="dark"] .lead-status-select {
@@ -43,8 +43,8 @@
 /* Status Badges */
 .badge-lead-new {
   background: #E9F2FF !important;
-  color: #9a6f0a !important;
-  border: 1px solid rgba(184, 134, 11, 0.2) !important;
+  color: var(--accent-blue, #2563eb) !important;
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.2)) !important;
 }
 
 .badge-lead-contacted {
@@ -159,8 +159,8 @@
 
 .followup-tag.today {
   background: #E9F2FF;
-  color: #9a6f0a;
-  border: 1px solid rgba(184, 134, 11, 0.3);
+  color: var(--accent-blue, #2563eb);
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.3));
 }
 
 [data-theme="dark"] .followup-tag.overdue {
@@ -297,7 +297,7 @@
 
 .lead-note-textarea:focus {
   border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.15);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.15));
 }
 
 [data-theme="dark"] .lead-note-textarea {
@@ -412,8 +412,8 @@
 
 .lead-timeline-badge.type-call {
   background: #E9F2FF;
-  border-color: #d4af37;
-  color: #9a6f0a;
+  border-color: var(--brand-gold-bright, #3b82f6);
+  color: var(--accent-blue, #2563eb);
 }
 
 .lead-timeline-badge.type-whatsapp {
@@ -604,7 +604,7 @@
 
 .lead-tab-btn.active {
   background: var(--bg-surface, #ffffff);
-  color: var(--accent-primary, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
@@ -713,9 +713,9 @@
 }
 
 .active-month-btn {
-  border-color: var(--accent-primary, #9a6f0a) !important;
-  color: var(--accent-primary, #9a6f0a) !important;
-  background: rgba(154, 111, 10, 0.08) !important;
+  border-color: var(--accent-blue, #2563eb) !important;
+  color: var(--accent-blue, #2563eb) !important;
+  background: var(--accent-blue-light, rgba(37, 99, 235, 0.08)) !important;
 }
 
 .analytics-charts-grid {

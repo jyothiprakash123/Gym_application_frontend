@@ -62,8 +62,8 @@
 
 .p-datepicker-trigger.active,
 .p-datepicker-trigger:focus-visible {
-  border-color: var(--accent-blue, #9a6f0a);
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.12);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.12));
   color: var(--text-primary, #1c1c1a);
 }
 
@@ -179,7 +179,7 @@
 .p-datepicker-header-select:focus {
   outline: none;
   background-color: #ffffff;
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
 }
 
 .p-datepicker-nav-btn {
@@ -267,19 +267,19 @@
 }
 
 .p-datepicker-preset-btn:hover {
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   background: #f8fafc;
 }
 
 .p-datepicker-mode-btn {
   margin-left: auto;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   background: #faf4e3;
   padding: 2px 7px;
 }
 
 .p-datepicker-mode-btn.active {
-  background: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
   color: #ffffff;
 }
 
@@ -304,19 +304,19 @@
 }
 
 .p-datepicker-month-cell:hover:not(:disabled) {
-  border-color: var(--accent-blue, #9a6f0a);
-  color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
   background: #faf4e3;
 }
 
 .p-datepicker-month-cell.current:not(.selected) {
   border-color: #e2c46d;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
 }
 
 .p-datepicker-month-cell.selected {
-  background: var(--accent-blue, #9a6f0a);
-  border-color: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #2563eb);
   color: #ffffff;
 }
 
@@ -358,7 +358,7 @@
 .p-quick-hub-badge {
   font-size: 10.5px;
   font-weight: 600;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   background: #faf4e3;
   padding: 2px 7px;
   border-radius: 999px;
@@ -406,13 +406,13 @@
 .p-quick-chip:hover {
   border-color: #e2c46d;
   background: #f8fafc;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
 }
 
 .p-quick-chip.active {
   background: #faf4e3;
-  border-color: var(--accent-blue, #9a6f0a);
-  color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
   font-weight: 600;
 }
 
@@ -450,14 +450,14 @@
 }
 
 .p-quick-action-btn.primary {
-  background: var(--accent-blue, #9a6f0a);
-  border: 1px solid var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
+  border: 1px solid var(--accent-blue, #2563eb);
   color: #ffffff;
 }
 
 .p-quick-action-btn.primary:hover {
-  background: #7d5907;
-  border-color: #7d5907;
+  background: var(--accent-blue-hover, #1d4ed8);
+  border-color: var(--accent-blue-hover, #1d4ed8);
 }
 
 .p-datepicker-back-bar {
@@ -479,7 +479,7 @@
   border-radius: 5px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
   cursor: pointer;
   font-family: inherit;
 }
@@ -636,7 +636,7 @@
 /* Today indicator */
 .p-datepicker-day.today:not(.selected) {
   font-weight: 700;
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
 }
 
 .p-datepicker-day.today:not(.selected)::after {
@@ -646,7 +646,7 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
 }
 
 /* --- Full Width Variant (for forms / modals) --- */
@@ -675,8 +675,8 @@
 
 .p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger.active,
 .p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger:focus-visible {
-  border-color: var(--accent-blue, #9a6f0a);
-  box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.12);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 3px var(--accent-ring, rgba(37, 99, 235, 0.12));
 }
 
 .p-datepicker-wrapper.p-datepicker-full-width .p-datepicker-trigger .compact-icon {

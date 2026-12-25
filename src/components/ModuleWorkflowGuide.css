@@ -92,13 +92,13 @@
 }
 
 .workflow-node-icon.tone-purple {
-  background: var(--brand-gold-light, rgba(184, 134, 11, 0.12));
-  color: var(--brand-gold, #9a6f0a);
+  background: var(--brand-gold-light, rgba(37, 99, 235, 0.12));
+  color: var(--brand-gold, #2563eb);
 }
 
 .workflow-node-icon.tone-blue {
-  background: rgba(184, 134, 11, 0.12);
-  color: #9a6f0a;
+  background: var(--accent-blue-light, #eff6ff);
+  color: var(--accent-blue, #2563eb);
 }
 
 .workflow-node-icon.tone-green {
@@ -186,7 +186,7 @@
 }
 
 .workflow-cap-check {
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -210,9 +210,9 @@
 }
 
 .workflow-help-btn:hover {
-  border-color: #9a6f0a;
-  color: #9a6f0a;
-  background: rgba(184, 134, 11, 0.06);
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+  background: var(--accent-blue-light, rgba(37, 99, 235, 0.06));
 }
 
 /* Right-Side Workflow Drawer */
@@ -256,7 +256,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   margin-bottom: 4px;
 }
 

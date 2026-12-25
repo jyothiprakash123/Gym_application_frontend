@@ -302,7 +302,7 @@ const Expenses = () => {
   const getCategoryColor = (category) => {
     switch (category?.toLowerCase()) {
       case "rent":
-        return "#9a6f0a";
+        return "var(--accent-blue, #2563eb)";
       case "electricity":
       case "utilities":
         return "#f59e0b";
@@ -483,9 +483,9 @@ const Expenses = () => {
               <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)" }}>
                 Monthly Revenue
               </span>
-              <TrendingUp size={16} color="#9a6f0a" />
+              <TrendingUp size={16} color="var(--accent-blue, #2563eb)" />
             </div>
-            <div style={{ fontSize: 22, fontWeight: 700, color: "#9a6f0a" }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: "var(--accent-blue, #2563eb)" }}>
               {formatCurrency(netSummary?.revenue || 0)}
             </div>
             <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4 }}>
@@ -592,7 +592,7 @@ const Expenses = () => {
               <div
                 style={{
                   width: `${Math.min(100, (netSummary.revenue / Math.max(netSummary.revenue + netSummary.expenses, 1)) * 100)}%`,
-                  background: "#9a6f0a",
+                  background: "var(--accent-blue, #2563eb)",
                   transition: "width 0.3s ease",
                 }}
                 title={`Revenue: ${formatCurrency(netSummary.revenue)}`}
@@ -628,7 +628,7 @@ const Expenses = () => {
                 height: 32,
                 borderRadius: 8,
                 background: "rgba(184, 134, 11, 0.1)",
-                color: "#9a6f0a",
+                color: "var(--accent-blue, #2563eb)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",

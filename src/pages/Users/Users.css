@@ -12,17 +12,17 @@
 
 .members-page .role-badge.role-system-admin {
   background: var(--brand-gold-light, #faf4e3);
-  color: var(--brand-gold, #9a6f0a);
+  color: var(--brand-gold, #2563eb);
 }
 
 .members-page .role-badge.role-super-admin {
   background: #f6eed5;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
 }
 
 .members-page .role-badge.role-admin {
   background: #f3e7c2;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
 }
 
 .members-page .role-badge.role-trainer {

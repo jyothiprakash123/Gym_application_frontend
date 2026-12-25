@@ -283,23 +283,27 @@ export const AppProvider = ({ children }) => {
 
     localStorage.setItem("fitzone_theme", effectiveTheme);
 
-    const applyTheme = (isDark) => {
-      if (isDark && isDarkAllowed) {
+    const applyTheme = (mode) => {
+      if (mode === "dark" && isDarkAllowed) {
         document.documentElement.setAttribute("data-theme", "dark");
+      } else if (mode === "brown") {
+        document.documentElement.setAttribute("data-theme", "brown");
       } else {
         document.documentElement.removeAttribute("data-theme");
       }
     };
 
     if (effectiveTheme === "dark") {
-      applyTheme(true);
+      applyTheme("dark");
+    } else if (effectiveTheme === "brown") {
+      applyTheme("brown");
     } else if (effectiveTheme === "light") {
-      applyTheme(false);
+      applyTheme("light");
     } else if (effectiveTheme === "system") {
       const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      applyTheme(mediaQuery.matches);
+      applyTheme(mediaQuery.matches ? "dark" : "light");
 
-      const handleChange = (e) => applyTheme(e.matches);
+      const handleChange = (e) => applyTheme(e.matches ? "dark" : "light");
       mediaQuery.addEventListener("change", handleChange);
       return () => mediaQuery.removeEventListener("change", handleChange);
     }

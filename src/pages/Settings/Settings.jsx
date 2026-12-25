@@ -1104,7 +1104,7 @@ const Settings = () => {
               <h4
                 className="zoho-sidebar-header"
                 style={{
-                  color: '#9a6f0a',
+                  color: 'var(--accent-blue, #2563eb)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
@@ -1124,7 +1124,7 @@ const Settings = () => {
                   <span className="zoho-category-caret">
                     {expandedGroups.masters ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   </span>
-                  <span style={{ fontWeight: 600, color: '#7d5907' }}>System Governance</span>
+                  <span style={{ fontWeight: 600, color: 'var(--accent-blue-hover, #1d4ed8)' }}>System Governance</span>
                 </div>
               </div>
 
@@ -1813,7 +1813,7 @@ const Settings = () => {
                 </div>
               ) : (
                 <div className="zoho-info-alert" style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0', color: '#334155' }}>
-                  <HelpCircle size={16} style={{ color: '#9a6f0a' }} />
+                  <HelpCircle size={16} style={{ color: 'var(--accent-blue, #2563eb)' }} />
                   <span>Configure permissions and access control for this custom role.</span>
                 </div>
               )}

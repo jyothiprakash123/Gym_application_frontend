@@ -97,7 +97,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 4px rgba(184, 134, 11, 0.05);
+  box-shadow: 0 2px 4px var(--accent-ring, rgba(37, 99, 235, 0.05));
 }
 
 .staff-actions-area {
@@ -126,7 +126,7 @@
 .search-bar:focus-within {
   width: 300px;
   border-color: var(--border-focus);
-  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+  box-shadow: 0 4px 12px var(--accent-ring, rgba(37, 99, 235, 0.15));
   cursor: text;
   padding-right: 16px;
 }

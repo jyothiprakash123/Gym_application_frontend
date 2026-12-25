@@ -464,7 +464,7 @@ const Layout = () => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = "/flexaura-mark.svg?v=3";
                   }}
-                  style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'contain', boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }}
+                  style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }}
                 />
               </div>
               <div className="logo-info">
@@ -1024,6 +1024,29 @@ const Layout = () => {
                             </div>
                           </div>
                           <span className="theme-label">Light</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className={`theme-option ${theme === 'brown' ? 'selected' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTheme('brown');
+                            setIsThemeFlyoutOpen(false);
+                            setProfileMenuOpen(false);
+                          }}
+                        >
+                          <div className="theme-radio">
+                            <span className={`radio-dot ${theme === 'brown' ? 'checked' : ''}`}></span>
+                          </div>
+                          <div className="theme-preview brown-preview">
+                            <div className="preview-header"></div>
+                            <div className="preview-lines">
+                              <span></span>
+                              <span></span>
+                            </div>
+                          </div>
+                          <span className="theme-label">Brown</span>
                         </button>
 
                         {masterConfigs?.dark_theme !== false ? (

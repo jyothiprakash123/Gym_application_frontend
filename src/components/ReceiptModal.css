@@ -49,7 +49,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
+  background: linear-gradient(90deg, var(--accent-blue, #2563eb) 0%, var(--brand-gold-bright, #3b82f6) 32%, var(--brand-gold-bright, #93c5fd) 50%, var(--brand-gold-bright, #3b82f6) 68%, var(--accent-blue, #2563eb) 100%);
   pointer-events: none;
   z-index: 20;
 }
@@ -83,7 +83,7 @@
 }
 
 .receipt-title-icon {
-  color: var(--accent-blue, #9a6f0a);
+  color: var(--accent-blue, #2563eb);
 }
 
 .receipt-modal-title {
@@ -93,14 +93,14 @@
 }
 
 .receipt-modal-num-badge {
-  background: rgba(184, 134, 11, 0.1);
-  color: var(--accent-blue, #9a6f0a);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.1));
+  color: var(--accent-blue, #2563eb);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 12px;
   font-family: monospace;
   font-weight: 600;
-  border: 1px solid rgba(184, 134, 11, 0.2);
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.2));
 }
 
 .receipt-modal-actions {
@@ -150,12 +150,12 @@
 }
 
 .receipt-btn-primary {
-  background: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
   color: #ffffff;
 }
 
 .receipt-btn-primary:hover:not(:disabled) {
-  background: var(--accent-blue-hover, #7d5907);
+  background: var(--accent-blue-hover, #1d4ed8);
 }
 
 .receipt-btn-primary:disabled {
@@ -200,8 +200,8 @@
 .receipt-spinner {
   width: 36px;
   height: 36px;
-  border: 3px solid rgba(184, 134, 11, 0.2);
-  border-top-color: var(--accent-blue, #9a6f0a);
+  border: 3px solid var(--accent-ring, rgba(37, 99, 235, 0.2));
+  border-top-color: var(--accent-blue, #2563eb);
   border-radius: 50%;
   animation: receiptSpin 0.8s linear infinite;
 }
@@ -272,7 +272,7 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   margin-bottom: 6px;
 }
 
@@ -429,7 +429,7 @@
   align-items: center;
   gap: 5px;
   background: #faf4e3;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
   padding: 3px 8px;
   border-radius: 4px;
   font-size: 11px;
@@ -520,7 +520,7 @@
 .thank-you-line {
   font-weight: 700;
   font-size: 14px;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
   margin-bottom: 6px;
 }
 

@@ -53,17 +53,17 @@
 }
 
 .ui-button.variant-primary {
-  background: linear-gradient(180deg, #b58513 0%, #9a6f0a 100%);
-  border-color: #9a6f0a;
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-border);
   color: var(--brand-on-primary, #ffffff);
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(154, 111, 10, 0.22);
+  box-shadow: var(--btn-primary-shadow);
 }
 
 .ui-button.variant-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #9a6f0a 0%, #7d5907 100%);
-  border-color: #7d5907;
-  box-shadow: 0 4px 12px rgba(154, 111, 10, 0.3);
+  background: var(--btn-primary-bg-hover);
+  border-color: var(--btn-primary-border-hover);
+  box-shadow: var(--btn-primary-shadow-hover);
 }
 
 [data-theme="dark"] .ui-button.variant-primary {
@@ -310,7 +310,7 @@
 .ui-select:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.18);
+  box-shadow: 0 0 0 3px var(--accent-ring, rgba(37, 99, 235, 0.18));
 }
 
 [data-theme="dark"] .ui-input:focus,
@@ -603,7 +603,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
+  background: linear-gradient(90deg, var(--accent-blue) 0%, var(--brand-gold-bright) 50%, var(--accent-blue) 100%);
   pointer-events: none;
   z-index: 20;
 }
@@ -930,13 +930,13 @@
   padding: 12px 14px;
   border-radius: var(--radius-lg, 12px);
   background: var(--bg-subtle);
-  border: 1px dashed var(--brand-gold-border, rgba(184, 134, 11, 0.35));
+  border: 1px dashed var(--brand-gold-border, var(--accent-ring, rgba(37, 99, 235, 0.35)));
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gym-logo-field:hover {
-  border-color: var(--brand-gold, #b8860b);
-  box-shadow: 0 0 0 3px var(--brand-gold-light, rgba(184, 134, 11, 0.1));
+  border-color: var(--brand-gold, var(--border-focus, #2563eb));
+  box-shadow: 0 0 0 3px var(--brand-gold-light, rgba(37, 99, 235, 0.12));
 }
 
 .gym-logo-preview {
@@ -950,10 +950,10 @@
   justify-content: center;
   overflow: hidden;
   background: var(--bg-surface);
-  border: 1.5px solid var(--brand-gold-border, rgba(184, 134, 11, 0.4));
-  color: var(--brand-gold, #9a6f0a);
+  border: 1.5px solid var(--brand-gold-border, var(--accent-ring, rgba(37, 99, 235, 0.4)));
+  color: var(--brand-gold, #2563eb);
   font-size: 24px;
-  box-shadow: 0 4px 12px rgba(154, 111, 10, 0.12);
+  box-shadow: 0 4px 12px var(--accent-ring, rgba(37, 99, 235, 0.12));
 }
 
 [data-theme="dark"] .gym-logo-preview {
@@ -981,7 +981,7 @@
   align-items: center;
   justify-content: center;
   background: rgba(12, 12, 11, 0.56);
-  color: #f3da7b;
+  color: var(--brand-gold-bright, #93c5fd);
   font-size: 16px;
   opacity: 0;
   transition: opacity 0.18s ease;
@@ -1039,7 +1039,7 @@
   padding: 12px;
   border-radius: 14px;
   background: var(--bg-surface);
-  border: 1px solid var(--brand-gold-border, rgba(212, 175, 55, 0.35));
+  border: 1px solid var(--brand-gold-border, rgba(37, 99, 235, 0.34));
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
@@ -1051,7 +1051,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
+  background: linear-gradient(90deg, var(--accent-blue, #2563eb) 0%, var(--brand-gold-bright, #3b82f6) 32%, var(--brand-gold-bright, #93c5fd) 50%, var(--brand-gold-bright, #3b82f6) 68%, var(--accent-blue, #2563eb) 100%);
 }
 
 .gym-logo-lightbox-card img {
@@ -1069,9 +1069,9 @@
   width: 32px;
   height: 32px;
   border-radius: 999px;
-  border: 1px solid var(--brand-gold-border, rgba(212, 175, 55, 0.4));
+  border: 1px solid var(--brand-gold-border, rgba(37, 99, 235, 0.34));
   background: rgba(18, 17, 14, 0.85);
-  color: #ebd06b;
+  color: var(--brand-gold-bright, #60a5fa);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1081,7 +1081,7 @@
 }
 
 .gym-logo-lightbox-close:hover {
-  background: #d4af37;
+  background: var(--brand-gold-bright, #3b82f6);
   color: #12110e;
   transform: scale(1.06);
 }

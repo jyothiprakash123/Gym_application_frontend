@@ -34,7 +34,7 @@
 .dummy-badge {
   padding: 0.5rem 1rem;
   background-color: #faf4e3;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
   border-radius: 9999px;
   font-size: 0.875rem;
   font-weight: 500;

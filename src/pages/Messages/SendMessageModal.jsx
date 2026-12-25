@@ -137,9 +137,9 @@ const SendMessageModal = ({ isOpen, message, onClose, onSuccess }) => {
           <div className="send-audience-banner">
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {isCommon ? (
-                <Globe size={18} color="#9a6f0a" />
+                <Globe size={18} color="var(--accent-blue, #2563eb)" />
               ) : (
-                <Building2 size={18} color="#d4af37" />
+                <Building2 size={18} color="var(--brand-gold-bright, #3b82f6)" />
               )}
               <div>
                 <span className="audience-target-label">Target Audience:</span>

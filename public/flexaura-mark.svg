@@ -1,53 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <!-- Deep Obsidian Radial Base -->
+    <!-- Deep Black Radial Base -->
     <radialGradient id="flexaura-dark-bg" cx="50%" cy="35%" r="85%">
-      <stop offset="0%" stop-color="#191712" />
-      <stop offset="60%" stop-color="#0b0a08" />
-      <stop offset="100%" stop-color="#050504" />
+      <stop offset="0%" stop-color="#0b0d14" />
+      <stop offset="60%" stop-color="#030407" />
+      <stop offset="100%" stop-color="#000000" />
     </radialGradient>
 
-    <!-- Ambient Royal Gold Glows -->
+    <!-- Ambient Electric Neon Blue & Neon Rose Glows -->
     <radialGradient id="flexaura-glow-bg" cx="24%" cy="18%" r="62%">
-      <stop offset="0%" stop-color="#F1D06E" stop-opacity="0.30" />
-      <stop offset="55%" stop-color="#D4AF37" stop-opacity="0.08" />
+      <stop offset="0%" stop-color="#00A3FE" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#00A3FE" stop-opacity="0.08" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
-    <radialGradient id="flexaura-gold-deep-glow" cx="82%" cy="86%" r="62%">
-      <stop offset="0%" stop-color="#B8860B" stop-opacity="0.34" />
-      <stop offset="55%" stop-color="#9A6F0A" stop-opacity="0.09" />
+    <radialGradient id="flexaura-rose-glow" cx="82%" cy="86%" r="62%">
+      <stop offset="0%" stop-color="#FC1D95" stop-opacity="0.38" />
+      <stop offset="55%" stop-color="#FC1D95" stop-opacity="0.09" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
 
-    <!-- Brushed Royal Gold Gradient -->
-    <linearGradient id="flexaura-royal-gold-grad" x1="8%" y1="8%" x2="92%" y2="92%">
-      <stop offset="0%" stop-color="#FBF0B8" />
-      <stop offset="30%" stop-color="#E5C453" />
-      <stop offset="65%" stop-color="#D4AF37" />
-      <stop offset="100%" stop-color="#9A6F0A" />
+    <!-- Electric Neon Blue (#00A3FE) to Neon Rose (#FC1D95) Gradient -->
+    <linearGradient id="flexaura-neon-grad" x1="8%" y1="8%" x2="92%" y2="92%">
+      <stop offset="0%" stop-color="#00E1FF" />
+      <stop offset="28%" stop-color="#00A3FE" />
+      <stop offset="68%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#FC1D95" />
     </linearGradient>
 
-    <!-- Deep Obsidian Silhouette Color Gradient -->
+    <!-- Deep Black Silhouette Color Gradient -->
     <linearGradient id="flexaura-sil-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#12110d" />
-      <stop offset="100%" stop-color="#050504" />
+      <stop offset="0%" stop-color="#050508" />
+      <stop offset="100%" stop-color="#000000" />
     </linearGradient>
 
-    <!-- Royal Gold Drop Shadow / Glow -->
+    <!-- Neon Dual-Tone Drop Shadow / Glow -->
     <filter id="flexaura-emblem-glow" x="-22%" y="-22%" width="144%" height="144%">
-      <feDropShadow dx="-2" dy="-2" stdDeviation="10" flood-color="#F1D06E" flood-opacity="0.34" />
-      <feDropShadow dx="3" dy="6" stdDeviation="14" flood-color="#B8860B" flood-opacity="0.42" />
+      <feDropShadow dx="-2" dy="-2" stdDeviation="12" flood-color="#00A3FE" flood-opacity="0.45" />
+      <feDropShadow dx="3" dy="6" stdDeviation="14" flood-color="#FC1D95" flood-opacity="0.42" />
     </filter>
   </defs>
 
-  <!-- 1. Deep Obsidian Squircle Base -->
+  <!-- 1. Deep Black Squircle Base -->
   <rect width="512" height="512" rx="114" fill="url(#flexaura-dark-bg)" />
   <rect width="512" height="512" rx="114" fill="url(#flexaura-glow-bg)" />
-  <rect width="512" height="512" rx="114" fill="url(#flexaura-gold-deep-glow)" />
+  <rect width="512" height="512" rx="114" fill="url(#flexaura-rose-glow)" />
 
-  <!-- Premium Royal Gold Rim -->
-  <rect x="2" y="2" width="508" height="508" rx="112" fill="none" stroke="url(#flexaura-royal-gold-grad)" stroke-opacity="0.52" stroke-width="2.5" />
-  <rect x="5" y="5" width="502" height="502" rx="109" fill="none" stroke="rgba(241, 208, 110, 0.14)" stroke-width="1" />
+  <!-- Premium Neon Rim -->
+  <rect x="2" y="2" width="508" height="508" rx="112" fill="none" stroke="url(#flexaura-neon-grad)" stroke-opacity="0.42" stroke-width="2" />
+  <rect x="5" y="5" width="502" height="502" rx="109" fill="none" stroke="rgba(255, 255, 255, 0.06)" stroke-width="1" />
 
   <!-- 2. The FlexAura Flexing-F Emblem -->
   <g filter="url(#flexaura-emblem-glow)">
@@ -62,7 +62,7 @@
       L 272 174
       C 256 174, 244 166, 236 154
       C 224 140, 210 128, 190 120 Z
-    " fill="url(#flexaura-royal-gold-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
     <!-- Middle Dynamic Wing of the F -->
     <path d="
@@ -73,7 +73,7 @@
       C 344 280, 336 284, 326 284
       L 230 284
       C 238 266, 243 244, 246 222 Z
-    " fill="url(#flexaura-royal-gold-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
     <!-- Left Aerodynamic Sweeping Blade & Lower Stem of the F -->
     <path d="
@@ -92,7 +92,7 @@
       C 190 300, 184 280, 182 256
       C 180 216, 196 172, 216 146
       C 208 136, 198 126, 190 120 Z
-    " fill="url(#flexaura-royal-gold-grad)" />
+    " fill="url(#flexaura-neon-grad)" />
 
     <!-- Muscular Athlete in Bicep Flex Pose (Silhouette) -->
     <g fill="url(#flexaura-sil-grad)">

@@ -184,14 +184,14 @@
 
 .notifications-refresh-btn svg {
   flex-shrink: 0;
-  color: #9a6f0a;
+  color: var(--accent-blue, #2563eb);
 }
 
 .notifications-refresh-btn:hover:not(:disabled) {
-  border-color: #9a6f0a;
-  color: #9a6f0a;
-  background: rgba(184, 134, 11, 0.06);
-  box-shadow: 0 2px 8px rgba(184, 134, 11, 0.16);
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.06));
+  box-shadow: 0 2px 8px var(--accent-ring, rgba(37, 99, 235, 0.16));
 }
 
 .notifications-refresh-btn:disabled {
@@ -210,9 +210,9 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(184, 134, 11, 0.25);
-  background: rgba(184, 134, 11, 0.08);
-  color: #9a6f0a;
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.25));
+  background: var(--accent-ring, rgba(37, 99, 235, 0.08));
+  color: var(--accent-blue, #2563eb);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -221,10 +221,10 @@
 }
 
 .notif-mark-read-btn:hover {
-  background: #9a6f0a;
-  border-color: #9a6f0a;
+  background: var(--accent-blue, #2563eb);
+  border-color: var(--accent-blue, #2563eb);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(184, 134, 11, 0.25);
+  box-shadow: 0 2px 8px var(--accent-ring, rgba(37, 99, 235, 0.25));
   transform: translateY(-1px);
 }
 

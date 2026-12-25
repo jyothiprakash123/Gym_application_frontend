@@ -544,14 +544,14 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6b4c06 0%, #b8860b 100%);
+  background: linear-gradient(135deg, #6b4c06 0%, var(--border-focus, #2563eb) 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 600;
   font-size: 12px;
-  box-shadow: 0 4px 10px rgba(212, 175, 55, 0.2);
+  box-shadow: 0 4px 10px var(--accent-ring, rgba(37, 99, 235, 0.2));
   text-shadow: 0 1px 2px rgba(0,0,0,0.2);
 }
 

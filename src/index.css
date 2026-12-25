@@ -2,39 +2,48 @@
 
 :root {
   color-scheme: light;
-  /* Royal Gold Luxury Design Tokens (Light Mode: Ivory, Obsidian & Royal Gold) */
+  /* Crisp Slate & Blue Design Tokens (Default Light Mode) */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   
   /* Backgrounds */
-  --bg-main: #f8f7f3;
+  --bg-main: #f5f5f4;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3efe6;
-  --bg-neutral: #e6dfd0;
+  --bg-subtle: #fafaf9;
+  --bg-neutral: #e5e5e4;
   
   --bg-sidebar: #ffffff;
-  --bg-sidebar-hover: #f3efe6;
-  --bg-sidebar-active: rgba(184, 134, 11, 0.12);
+  --bg-sidebar-hover: #f5f5f4;
+  --bg-sidebar-active: #eff6ff;
   
   /* Text */
-  --text-primary: #141412;
-  --text-heading: #0e0e0c;
-  --text-secondary: #5c574b;
-  --text-dark: #141412;
-  --text-muted: #8a8373;
+  --text-primary: #1c1c1a;
+  --text-heading: #0f172a;
+  --text-secondary: #6b6b68;
+  --text-dark: #1c1c1a;
+  --text-muted: #a0a09d;
   --text-inverse: #ffffff;
   
-  /* Royal Gold Brand Primary */
-  --brand-gold: #9a6f0a;
-  --brand-gold-bright: #d4af37;
-  --brand-gold-hover: #7d5907;
-  --brand-gold-light: rgba(184, 134, 11, 0.11);
-  --brand-gold-border: rgba(184, 134, 11, 0.34);
+  /* Blue Brand Primary (aliases --brand-gold tokens for backward compatibility) */
+  --brand-gold: #2563eb;
+  --brand-gold-bright: #3b82f6;
+  --brand-gold-hover: #1d4ed8;
+  --brand-gold-light: #eff6ff;
+  --brand-gold-border: rgba(37, 99, 235, 0.3);
   --brand-on-primary: #ffffff;
 
-  /* Core Accents & Status (legacy --accent-blue mapped to Royal Gold brand) */
-  --accent-blue: var(--brand-gold);
-  --accent-blue-light: var(--brand-gold-light);
-  --accent-blue-hover: var(--brand-gold-hover);
+  /* Global Primary Button & Focus Ring Tokens */
+  --btn-primary-bg: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+  --btn-primary-bg-hover: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  --btn-primary-border: #2563eb;
+  --btn-primary-border-hover: #1d4ed8;
+  --btn-primary-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+  --btn-primary-shadow-hover: 0 4px 12px rgba(37, 99, 235, 0.3);
+  --accent-ring: rgba(37, 99, 235, 0.18);
+
+  /* Core Accents & Status */
+  --accent-blue: #2563eb;
+  --accent-blue-light: #eff6ff;
+  --accent-blue-hover: #1d4ed8;
   
   --accent-green: #22a06b;
   --accent-green-light: #e3fcef;
@@ -43,13 +52,13 @@
   --accent-red: #de350b;
   --accent-red-light: #ffebe6;
   
-  --accent-yellow: #d4af37;
-  --accent-orange: #d97706;
-  --accent-purple: #6e5dc6;
+  --accent-yellow: #ffc400;
+  --accent-orange: #ff991f;
+  --accent-purple: #6554c0;
   
   /* Borders */
-  --border-subtle: #e5dfd1;
-  --border-focus: #b8860b;
+  --border-subtle: #e5e5e4;
+  --border-focus: #2563eb;
 
   /* Standardized Z-Index Layer Scale */
   --z-dropdown: 600;
@@ -84,6 +93,51 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Secondary Warm Brown / Royal Gold Theme */
+[data-theme="brown"] {
+  color-scheme: light;
+  --bg-main: #f8f7f3;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3efe6;
+  --bg-neutral: #e6dfd0;
+
+  --bg-sidebar: #ffffff;
+  --bg-sidebar-hover: #f3efe6;
+  --bg-sidebar-active: rgba(184, 134, 11, 0.12);
+
+  --text-primary: #141412;
+  --text-heading: #0e0e0c;
+  --text-secondary: #5c574b;
+  --text-dark: #141412;
+  --text-muted: #8a8373;
+  --text-inverse: #ffffff;
+
+  --brand-gold: #9a6f0a;
+  --brand-gold-bright: #d4af37;
+  --brand-gold-hover: #7d5907;
+  --brand-gold-light: rgba(184, 134, 11, 0.11);
+  --brand-gold-border: rgba(184, 134, 11, 0.34);
+  --brand-on-primary: #ffffff;
+
+  --btn-primary-bg: linear-gradient(180deg, #b58513 0%, #9a6f0a 100%);
+  --btn-primary-bg-hover: linear-gradient(180deg, #9a6f0a 0%, #7d5907 100%);
+  --btn-primary-border: #9a6f0a;
+  --btn-primary-border-hover: #7d5907;
+  --btn-primary-shadow: 0 2px 8px rgba(154, 111, 10, 0.22);
+  --btn-primary-shadow-hover: 0 4px 12px rgba(154, 111, 10, 0.3);
+  --accent-ring: rgba(184, 134, 11, 0.18);
+
+  --accent-blue: var(--brand-gold);
+  --accent-blue-light: var(--brand-gold-light);
+  --accent-blue-hover: var(--brand-gold-hover);
+  --accent-yellow: #d4af37;
+  --accent-orange: #d97706;
+  --accent-purple: #6e5dc6;
+
+  --border-subtle: #e5dfd1;
+  --border-focus: #b8860b;
 }
 
 * {
@@ -190,6 +244,14 @@ p {
   --brand-gold-light: rgba(212, 175, 55, 0.14);
   --brand-gold-border: rgba(212, 175, 55, 0.34);
   --brand-on-primary: #111110;
+
+  --btn-primary-bg: linear-gradient(180deg, #ebd06b 0%, #d4af37 58%, #be941e 100%);
+  --btn-primary-bg-hover: linear-gradient(180deg, #f3da7b 0%, #e5c453 58%, #cfa32b 100%);
+  --btn-primary-border: #d4af37;
+  --btn-primary-border-hover: #ebd06b;
+  --btn-primary-shadow: 0 2px 10px rgba(212, 175, 55, 0.22);
+  --btn-primary-shadow-hover: 0 4px 16px rgba(212, 175, 55, 0.34);
+  --accent-ring: rgba(212, 175, 55, 0.24);
 
   /* Core Accents & Status */
   --accent-blue: var(--brand-gold);
@@ -763,9 +825,13 @@ p {
   }
 }
 
-/* Global Royal Gold Scrollbars (Light + Dark Theme) */
+/* Global Scrollbars (Light: Slate/Blue, Brown/Dark: Royal Gold) */
 * {
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+}
+
+[data-theme="brown"] * {
   scrollbar-color: rgba(184, 134, 11, 0.65) transparent;
 }
 
@@ -779,30 +845,56 @@ p {
 }
 
 *::-webkit-scrollbar-track {
-  background: rgba(184, 134, 11, 0.06);
+  background: rgba(148, 163, 184, 0.1);
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #c9a024 0%, #9a6f0a 100%);
+  background: #cbd5e1;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:horizontal {
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 50%, #9a6f0a 100%);
+  background: #cbd5e1;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #d4af37 0%, #7d5907 100%);
+  background: #94a3b8;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:horizontal:hover {
+  background: #94a3b8;
+  background-clip: content-box;
+}
+
+[data-theme="brown"] *::-webkit-scrollbar-track {
+  background: rgba(184, 134, 11, 0.06);
+}
+
+[data-theme="brown"] *::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c9a024 0%, #9a6f0a 100%);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+[data-theme="brown"] *::-webkit-scrollbar-thumb:horizontal {
+  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 50%, #9a6f0a 100%);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+[data-theme="brown"] *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #d4af37 0%, #7d5907 100%);
+  background-clip: content-box;
+}
+
+[data-theme="brown"] *::-webkit-scrollbar-thumb:horizontal:hover {
   background: linear-gradient(90deg, #7d5907 0%, #ebd06b 50%, #7d5907 100%);
   background-clip: content-box;
 }
@@ -862,6 +954,10 @@ p {
   -webkit-overflow-scrolling: touch !important;
   touch-action: pan-x pan-y;
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+}
+
+[data-theme="brown"] .table-wrapper {
   scrollbar-color: rgba(184, 134, 11, 0.65) transparent;
 }
 
@@ -874,11 +970,22 @@ p {
 }
 
 .table-wrapper::-webkit-scrollbar-track {
-  background: rgba(184, 134, 11, 0.06);
+  background: rgba(148, 163, 184, 0.1);
   border-radius: 999px;
 }
 
 .table-wrapper::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+[data-theme="brown"] .table-wrapper::-webkit-scrollbar-track {
+  background: rgba(184, 134, 11, 0.06);
+}
+
+[data-theme="brown"] .table-wrapper::-webkit-scrollbar-thumb {
   background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 50%, #9a6f0a 100%);
   border-radius: 999px;
   border: 2px solid transparent;

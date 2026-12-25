@@ -343,8 +343,8 @@ const Dashboard = () => {
       minHeight: '34px',
       height: '34px',
       borderRadius: '6px',
-      borderColor: state.isFocused ? 'var(--accent-blue, #9a6f0a)' : 'var(--border-subtle, #e2e8f0)',
-      boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue, #9a6f0a)' : 'none',
+      borderColor: state.isFocused ? 'var(--accent-blue, #2563eb)' : 'var(--border-subtle, #e2e8f0)',
+      boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue, #2563eb)' : 'none',
       backgroundColor: 'var(--bg-surface, #ffffff)',
       fontSize: '13px',
       fontWeight: 500,
@@ -356,7 +356,7 @@ const Dashboard = () => {
         borderColor: state.isDisabled
           ? 'var(--border-subtle, #e2e8f0)'
           : state.isFocused
-            ? 'var(--accent-blue, #9a6f0a)'
+            ? 'var(--accent-blue, #2563eb)'
             : 'var(--border-subtle, #e2e8f0)',
       },
     }),
@@ -407,7 +407,7 @@ const Dashboard = () => {
       cursor: 'pointer',
       padding: '6px 12px',
       '&:active': {
-        backgroundColor: 'var(--accent-blue, #9a6f0a)',
+        backgroundColor: 'var(--accent-blue, #2563eb)',
         color: '#ffffff',
       },
     }),
@@ -580,9 +580,9 @@ const Dashboard = () => {
                       <span style={{ fontSize: "12.5px", fontWeight: "500", color: "var(--text-secondary)" }}>
                         {dateFilter ? "Period Revenue" : "Monthly Revenue"}
                       </span>
-                      <TrendingUp size={16} color="var(--accent-blue, #9a6f0a)" />
+                      <TrendingUp size={16} color="var(--accent-blue, #2563eb)" />
                     </div>
-                    <div style={{ fontSize: "20px", fontWeight: "700", color: "var(--accent-blue, #9a6f0a)" }}>
+                    <div style={{ fontSize: "20px", fontWeight: "700", color: "var(--accent-blue, #2563eb)" }}>
                       {financeLoading ? <Skeleton style={{ height: "24px", width: "120px" }} /> : formatFullRs(financeSummary?.revenue || 0)}
                     </div>
                     <div style={{ fontSize: "11.5px", color: "var(--text-secondary)", marginTop: "4px" }}>
@@ -710,7 +710,7 @@ const Dashboard = () => {
                     }}>
                       <div style={{
                         width: `${Math.min(100, (financeSummary.revenue / Math.max(financeSummary.revenue + financeSummary.expenses, 1)) * 100)}%`,
-                        background: "var(--accent-blue, #9a6f0a)",
+                        background: "var(--accent-blue, #2563eb)",
                         transition: "width 0.3s ease",
                       }} />
                       <div style={{
@@ -760,9 +760,9 @@ const Dashboard = () => {
                       >
                         <defs>
                           <linearGradient id="royalGoldBarFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#f3da7b" stopOpacity={1} />
-                            <stop offset="52%" stopColor="#d4af37" stopOpacity={0.98} />
-                            <stop offset="100%" stopColor="#9a6f0a" stopOpacity={0.88} />
+                            <stop offset="0%" stopColor="var(--brand-gold-bright, #60a5fa)" stopOpacity={1} />
+                            <stop offset="52%" stopColor="var(--accent-blue, #2563eb)" stopOpacity={0.98} />
+                            <stop offset="100%" stopColor="var(--accent-blue-hover, #1d4ed8)" stopOpacity={0.88} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--border-subtle)" strokeOpacity={0.75} />
@@ -790,7 +790,7 @@ const Dashboard = () => {
                           fill="url(#royalGoldBarFill)"
                           radius={[8, 8, 2, 2]}
                           activeBar={{
-                            fill: '#ebd06b',
+                            fill: 'var(--brand-gold-bright, #3b82f6)',
                             stroke: '#f5e6a3',
                             strokeWidth: 1,
                           }}
@@ -832,12 +832,12 @@ const Dashboard = () => {
                           <linearGradient id="memberGrowthFill" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="#4bce97" stopOpacity={0.38} />
                             <stop offset="55%" stopColor="#22a06b" stopOpacity={0.14} />
-                            <stop offset="100%" stopColor="#d4af37" stopOpacity={0.01} />
+                            <stop offset="100%" stopColor="var(--accent-blue, #2563eb)" stopOpacity={0.01} />
                           </linearGradient>
                           <linearGradient id="memberGrowthStroke" x1="0" y1="0" x2="1" y2="0">
                             <stop offset="0%" stopColor="#22a06b" />
                             <stop offset="60%" stopColor="#4bce97" />
-                            <stop offset="100%" stopColor="#d4af37" />
+                            <stop offset="100%" stopColor="var(--accent-blue, #2563eb)" />
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--border-subtle)" strokeOpacity={0.75} />
@@ -858,7 +858,7 @@ const Dashboard = () => {
                         />
                         <RechartsTooltip
                           content={<ChartTooltip type="members" />}
-                          cursor={{ stroke: 'rgba(212, 175, 55, 0.4)', strokeWidth: 1, strokeDasharray: '4 4' }}
+                          cursor={{ stroke: 'var(--accent-ring, rgba(37, 99, 235, 0.35))', strokeWidth: 1, strokeDasharray: '4 4' }}
                         />
                         <Area
                           type="monotone"
@@ -867,7 +867,7 @@ const Dashboard = () => {
                           strokeWidth={2.75}
                           fill="url(#memberGrowthFill)"
                           dot={{ r: 3.5, fill: '#4bce97', stroke: 'var(--bg-surface)', strokeWidth: 1.5 }}
-                          activeDot={{ r: 6.5, fill: '#ebd06b', stroke: '#12110e', strokeWidth: 2 }}
+                          activeDot={{ r: 6.5, fill: 'var(--brand-gold-bright, #3b82f6)', stroke: 'var(--bg-surface, #ffffff)', strokeWidth: 2 }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>

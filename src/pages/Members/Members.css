@@ -8,9 +8,9 @@
   --text-primary: var(--text-primary, #1c1c1a);
   --text-secondary: var(--text-secondary, #6b6b68);
   --text-muted: var(--text-muted, #a0a09d);
-  --accent: var(--accent-blue, #9a6f0a);
-  --accent-bg: var(--accent-blue-light, #faf4e3);
-  --accent-text: var(--accent-blue, #7d5907);
+  --accent: var(--accent-blue, #2563eb);
+  --accent-bg: var(--accent-blue-light, #eff6ff);
+  --accent-text: var(--accent-blue, #1d4ed8);
   --success-bg: var(--accent-green-light, #f0fdf4);
   --success-text: var(--accent-green, #166534);
   --warning-text: var(--accent-orange, #92400e);
@@ -53,9 +53,9 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #9a6f0a;
-  color: #fff;
-  border: 1px solid #9a6f0a;
+  background: var(--btn-primary-bg, #2563eb);
+  color: var(--brand-on-primary, #fff);
+  border: 1px solid var(--btn-primary-border, #2563eb);
   border-radius: 4px;
   height: 32px;
   padding: 0 16px;
@@ -218,7 +218,7 @@
 }
 .members-page .table-wrapper::-webkit-scrollbar-thumb:hover,
 .members-page .table-wrapper::-webkit-scrollbar-thumb:active {
-  background: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
 }
 .members-page table {
   width: 100%;
@@ -423,7 +423,7 @@
   font-weight: 600;
   flex-shrink: 0;
 }
-.members-page .av-blue { background: #f3e7c2; color: #7d5907; }
+.members-page .av-blue { background: var(--accent-blue-light, #eff6ff); color: var(--accent-blue, #1d4ed8); }
 .members-page .av-amber { background: #fef3c7; color: #92400e; }
 .members-page .av-green { background: #dcfce7; color: #166534; }
 .members-page .m-name {
@@ -469,7 +469,7 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.members-page .b-plan { background: #f3e7c2; color: #7d5907; }
+.members-page .b-plan { background: var(--accent-blue-light, #eff6ff); color: var(--accent-blue, #1d4ed8); }
 .members-page .b-noplan { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
 .members-page .b-active { background: #dcfce7; color: #166534; }
 .members-page .b-expired { background: #fef2f2; color: #991b1b; }
@@ -813,7 +813,7 @@
 
   .members-page .table-wrapper::-webkit-scrollbar-thumb:hover,
   .members-page .table-wrapper::-webkit-scrollbar-thumb:active {
-    background: #9a6f0a !important;
+    background: var(--accent-blue, #2563eb) !important;
   }
 }
 

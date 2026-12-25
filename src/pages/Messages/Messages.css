@@ -44,8 +44,8 @@
 }
 
 .stat-icon-blue {
-  background: rgba(184, 134, 11, 0.1);
-  color: #9a6f0a;
+  background: var(--accent-ring, rgba(37, 99, 235, 0.1));
+  color: var(--accent-blue, #2563eb);
 }
 
 .stat-icon-green {
@@ -59,8 +59,8 @@
 }
 
 .stat-icon-purple {
-  background: var(--brand-gold-light, rgba(184, 134, 11, 0.12));
-  color: var(--brand-gold, #9a6f0a);
+  background: var(--brand-gold-light, rgba(37, 99, 235, 0.12));
+  color: var(--brand-gold, #2563eb);
 }
 
 .stat-card-info {
@@ -97,15 +97,15 @@
 }
 
 .branch-badge-common {
-  background: rgba(212, 175, 55, 0.08);
-  color: #9a6f0a;
-  border: 1px solid rgba(212, 175, 55, 0.2);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.08));
+  color: var(--accent-blue, #2563eb);
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.2));
 }
 
 .branch-badge-specific {
-  background: var(--brand-gold-light, rgba(184, 134, 11, 0.10));
-  color: var(--brand-gold, #9a6f0a);
-  border: 1px solid var(--brand-gold-border, rgba(184, 134, 11, 0.25));
+  background: var(--brand-gold-light, rgba(37, 99, 235, 0.12));
+  color: var(--brand-gold, #2563eb);
+  border: 1px solid var(--brand-gold-border, var(--accent-ring, rgba(37, 99, 235, 0.25)));
 }
 
 /* Category Badges */
@@ -145,7 +145,7 @@
 
 .cat-badge-general {
   background: #faf4e3;
-  color: #7d5907;
+  color: var(--accent-blue-hover, #1d4ed8);
   border: 1px solid #e8d595;
 }
 
@@ -314,7 +314,7 @@
 
 .branch-scope-option.selected {
   border-color: var(--accent-blue);
-  background: rgba(184, 134, 11, 0.05);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.05));
   font-weight: 600;
   color: var(--accent-blue);
 }
@@ -340,12 +340,12 @@
 }
 
 .messages-page .filter-select:hover {
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
 }
 
 .messages-page .filter-select:focus {
-  border-color: var(--accent-blue, #9a6f0a);
-  box-shadow: 0 0 0 2px rgba(184, 134, 11, 0.1);
+  border-color: var(--accent-blue, #2563eb);
+  box-shadow: 0 0 0 2px var(--accent-ring, rgba(37, 99, 235, 0.1));
 }
 
 /* Footer & Pagination */
@@ -409,9 +409,9 @@
 }
 
 .messages-page .pg-btn.active {
-  background: var(--accent-blue, #9a6f0a);
+  background: var(--accent-blue, #2563eb);
   color: #ffffff;
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
   font-weight: 600;
 }
 
@@ -461,8 +461,8 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: rgba(184, 134, 11, 0.1);
-  color: #9a6f0a;
+  background: var(--accent-ring, rgba(37, 99, 235, 0.1));
+  color: var(--accent-blue, #2563eb);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -535,8 +535,8 @@
 }
 
 .send-stat-box.primary {
-  background: rgba(184, 134, 11, 0.04);
-  border-color: rgba(184, 134, 11, 0.2);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.04));
+  border-color: var(--accent-ring, rgba(37, 99, 235, 0.2));
 }
 
 .send-stat-box.neutral {
@@ -602,7 +602,7 @@
   background: #f8fafc;
   padding: 10px 12px;
   border-radius: 6px;
-  border-left: 3px solid #9a6f0a;
+  border-left: 3px solid var(--accent-blue, #2563eb);
   white-space: pre-line;
 }
 
@@ -628,9 +628,9 @@
 }
 
 .recipient-pill.more {
-  background: rgba(184, 134, 11, 0.08);
-  border-color: rgba(184, 134, 11, 0.2);
-  color: #9a6f0a;
+  background: var(--accent-ring, rgba(37, 99, 235, 0.08));
+  border-color: var(--accent-ring, rgba(37, 99, 235, 0.2));
+  color: var(--accent-blue, #2563eb);
   font-weight: 600;
 }
 
@@ -661,7 +661,7 @@
 }
 
 .test-email-input:focus {
-  border-color: var(--accent-blue, #9a6f0a);
+  border-color: var(--accent-blue, #2563eb);
 }
 
 .send-modal-footer {
