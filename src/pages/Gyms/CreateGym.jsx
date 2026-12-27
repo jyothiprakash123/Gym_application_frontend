@@ -26,6 +26,7 @@ const EMPTY_FORM = {
   country: "India",
   pincode: "",
   billingPlanId: "",
+  billingCycle: "monthly",
   createUser: false,
   useGymContactForUser: true,
 };
@@ -60,6 +61,7 @@ const CreateGym = ({
         country: initialData.country || "India",
         pincode: initialData.pincode || "",
         billingPlanId: initialData.billing_plan_id || "",
+        billingCycle: initialData.billing_cycle || "monthly",
       });
     } else {
       setFormData(EMPTY_FORM);
@@ -180,6 +182,7 @@ const CreateGym = ({
         country: formData.country.trim() || null,
         pincode: formData.pincode.trim() || null,
         billingPlanId: formData.billingPlanId,
+        billingCycle: formData.billingCycle,
       });
 
       const createdGym = response.data?.data?.gym;
@@ -344,16 +347,39 @@ const CreateGym = ({
         />
 
         <Select
+          label="Billing Cycle"
+          name="billingCycle"
+          required
+          value={formData.billingCycle}
+          onChange={handleChange}
+          options={[
+            { value: "monthly", label: "Monthly" },
+            { value: "yearly", label: "Yearly (Annual Billing)" },
+          ]}
+        />
+
+        <Select
           label="Billing Plan"
           name="billingPlanId"
           required
           value={formData.billingPlanId}
           onChange={handleChange}
           placeholder="Select Plan"
-          options={billingPlans.map((plan) => ({
-            value: plan.id,
-            label: `${plan.name} (₹${plan.price_monthly}/mo)`,
-          }))}
+          options={billingPlans.map((plan) => {
+            const monthly = Number(plan.price_monthly || 0);
+            const yearly = Number(plan.price_yearly || 0);
+            if (formData.billingCycle === "yearly" && yearly > 0) {
+              const effectiveMonthly = Math.round(yearly / 12);
+              return {
+                value: plan.id,
+                label: `${plan.name} (₹${effectiveMonthly.toLocaleString("en-IN")}/mo · ₹${yearly.toLocaleString("en-IN")}/yr)`,
+              };
+            }
+            return {
+              value: plan.id,
+              label: `${plan.name} (₹${monthly.toLocaleString("en-IN")}/mo)`,
+            };
+          })}
           error={errors.billingPlanId}
         />
 

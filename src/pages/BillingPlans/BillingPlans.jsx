@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "../../api/axios";
-import { Trash2, Ban, Plus, Search } from "lucide-react";
+import { Trash2, Ban, Plus, Search, GripVertical } from "lucide-react";
 import "../Members/Members.css";
 import EmptyState from "../../components/EmptyState";
 import CreateBillingPlan from "./CreateBillingPlan";
@@ -40,6 +40,9 @@ const BillingPlans = () => {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editPlanId, setEditPlanId] = useState(null);
+  const [draggedIndex, setDraggedIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
+  const [isReordering, setIsReordering] = useState(false);
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
     title: "",
@@ -138,6 +141,43 @@ const BillingPlans = () => {
     });
   };
 
+  const canReorder =
+    plans.length > 1 && !debouncedSearch && !createdDateFilter && !isReordering;
+
+  const handleDropRow = async (targetIndex) => {
+    if (
+      !canReorder ||
+      draggedIndex === null ||
+      draggedIndex === targetIndex
+    ) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const previousPlans = plans;
+    const reordered = [...plans];
+    const [moved] = reordered.splice(draggedIndex, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    setPlans(reordered);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+
+    try {
+      setIsReordering(true);
+      await api.put("/billing-plans/reorder", {
+        orderedIds: reordered.map((p) => p.id),
+      });
+      toast.success("Billing plan order updated");
+    } catch (err) {
+      setPlans(previousPlans);
+      toast.error(err.response?.data?.message || "Failed to update plan order");
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
   return (
     <div className="members-page">
       <div className="page-header">
@@ -215,8 +255,50 @@ const BillingPlans = () => {
               </TableHead>
               <TableBody>
                 {plans.map((plan, index) => (
-                  <TableRow key={plan.id}>
-                    <TableCell>{(currentPage - 1) * limit + index + 1}</TableCell>
+                  <TableRow
+                    key={plan.id}
+                    draggable={canReorder}
+                    onDragStart={() => setDraggedIndex(index)}
+                    onDragOver={(e) => {
+                      if (!canReorder) return;
+                      e.preventDefault();
+                      if (dragOverIndex !== index) setDragOverIndex(index);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleDropRow(index);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    style={{
+                      opacity: draggedIndex === index ? 0.5 : 1,
+                      backgroundColor:
+                        dragOverIndex === index && draggedIndex !== index
+                          ? "rgba(37, 99, 235, 0.06)"
+                          : undefined,
+                      cursor: canReorder ? "grab" : undefined,
+                    }}
+                  >
+                    <TableCell>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        {canReorder && (
+                          <GripVertical
+                            size={14}
+                            style={{ color: "var(--text-muted, #94a3b8)" }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {(currentPage - 1) * limit + index + 1}
+                      </span>
+                    </TableCell>
                     <TableCell>
                       <div className="m-name">{plan.name}</div>
                     </TableCell>
