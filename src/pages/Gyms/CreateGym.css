@@ -564,3 +564,50 @@
 .gym-logo-lightbox-close:hover {
   background: var(--bg-subtle, #f3f4f6);
 }
+
+/* Create Gym compact drawer overrides */
+.ui-form-drawer-overlay:has(.create-gym-drawer) {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+}
+
+.ui-form-page.is-drawer.create-gym-drawer {
+  width: min(475px, 100vw);
+  background: var(--bg-surface, #ffffff);
+}
+
+.ui-form-page.is-drawer.create-gym-drawer::before {
+  display: none;
+}
+
+.create-gym-drawer input::placeholder,
+.create-gym-drawer textarea::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+.ui-form-page.is-drawer.create-gym-drawer .ui-form-header,
+.ui-form-page.is-drawer.create-gym-drawer .ui-form-body,
+.ui-form-page.is-drawer.create-gym-drawer .ui-form-footer {
+  background: var(--bg-surface, #ffffff);
+}
+
+.create-gym-drawer .create-gym-form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.create-gym-drawer .gym-logo-field {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  gap: 12px;
+}
+
+.create-gym-drawer .gym-logo-preview {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  font-size: 18px;
+}

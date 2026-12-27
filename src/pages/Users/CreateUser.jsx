@@ -11,7 +11,7 @@ import {
   Checkbox,
 } from "../../components/ui";
 
-const CreateUser = ({ isOpen, onClose, onSuccess }) => {
+const CreateUser = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   const { user } = useContext(AuthContext);
   const userRole = user?.role?.name || user?.role_name || "";
 
@@ -38,18 +38,48 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
     const fetchData = async () => {
       try {
         const rolesRes = await api.get("/users/roles");
-        setRoles(rolesRes.data.data.roles || []);
+        const fetchedRoles = rolesRes.data.data.roles || [];
+        setRoles(fetchedRoles);
+
+        if (initialData) {
+          const superAdminRole = fetchedRoles.find(
+            (r) => r.name?.toLowerCase() === "super-admin"
+          );
+          if (superAdminRole) {
+            setFormData((prev) =>
+              prev.role_id ? prev : { ...prev, role_id: superAdminRole.id }
+            );
+          }
+        }
 
         if (userRole === "system-admin" || userRole === "super-admin") {
           const branchesRes = await api.get("/branches").catch(() => null);
           if (branchesRes?.data?.data) {
-            setBranches(branchesRes.data.data.branches || branchesRes.data.data);
+            const list = branchesRes.data.data.branches || branchesRes.data.data;
+            const merged =
+              initialData?.defaultBranch &&
+              Array.isArray(list) &&
+              !list.some((b) => b.id === initialData.defaultBranch.id)
+                ? [initialData.defaultBranch, ...list]
+                : list;
+            setBranches(merged);
+          } else if (initialData?.defaultBranch) {
+            setBranches([initialData.defaultBranch]);
           }
         }
         if (userRole === "system-admin") {
           const gymsRes = await api.get("/gyms").catch(() => null);
           if (gymsRes?.data?.data) {
-            setGyms(gymsRes.data.data.gyms || gymsRes.data.data);
+            const list = gymsRes.data.data.gyms || gymsRes.data.data;
+            const merged =
+              initialData?.gym &&
+              Array.isArray(list) &&
+              !list.some((g) => g.id === initialData.gym.id)
+                ? [initialData.gym, ...list]
+                : list;
+            setGyms(merged);
+          } else if (initialData?.gym) {
+            setGyms([initialData.gym]);
           }
         }
       } catch (err) {
@@ -57,7 +87,7 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
       }
     };
     fetchData();
-  }, [isOpen, userRole]);
+  }, [isOpen, userRole, initialData]);
 
   useEffect(() => {
     if (formData.gym_id && branches.length > 0) {
@@ -78,16 +108,16 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
     if (!isOpen) return;
     setFormData({
       fullName: "",
-      email: "",
-      phone: "",
+      email: initialData?.email || "",
+      phone: initialData?.phone || "",
       password: "",
       role_id: "",
-      gym_id: "",
-      branch_id: "",
+      gym_id: initialData?.gym_id || "",
+      branch_id: initialData?.branch_id || "",
       can_create_gym: false,
     });
     setError("");
-  }, [isOpen]);
+  }, [isOpen, initialData]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -98,8 +128,10 @@ const CreateUser = ({ isOpen, onClose, onSuccess }) => {
     setFormData((prev) => {
       const next = { ...prev, [name]: finalValue };
       if (name === "role_id") {
-        next.gym_id = "";
-        next.branch_id = "";
+        if (!initialData?.gym_id) {
+          next.gym_id = "";
+          next.branch_id = "";
+        }
         const selectedRole = roles.find((r) => r.id === value);
         if (selectedRole?.name?.toLowerCase() !== "super-admin") {
           next.can_create_gym = false;

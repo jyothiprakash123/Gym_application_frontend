@@ -3,6 +3,7 @@ import { ChevronDown, Search, Check } from "lucide-react";
 import "./SearchableSelect.css";
 
 export default function SearchableSelect({
+  id,
   value = "",
   onChange,
   options = [],
@@ -10,6 +11,7 @@ export default function SearchableSelect({
   searchPlaceholder = "Search...",
   hasError = false,
   disabled = false,
+  className = "",
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -61,25 +63,27 @@ export default function SearchableSelect({
   // Include current value if it's not yet in options (e.g. legacy free-text value)
   const hasCurrentInOptions = normalizedOptions.some((o) => o.value === value);
   const allOptions =
-    value && !hasCurrentInOptions
-      ? [{ value, label: value }, ...normalizedOptions]
+    value !== "" && value !== null && value !== undefined && !hasCurrentInOptions
+      ? [{ value, label: String(value) }, ...normalizedOptions]
       : normalizedOptions;
 
   const filteredOptions = allOptions.filter((opt) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
-      opt.label.toLowerCase().includes(q) ||
-      (opt.group && opt.group.toLowerCase().includes(q))
+      String(opt.label ?? "").toLowerCase().includes(q) ||
+      (opt.group && String(opt.group).toLowerCase().includes(q))
     );
   });
 
   const selectedOption = allOptions.find((o) => o.value === value);
 
   return (
-    <div className="ss-container" ref={containerRef}>
+    <div className={`ss-container ${className}`.trim()} ref={containerRef}>
       <button
+        id={id}
         type="button"
+        aria-invalid={hasError}
         className={`ss-trigger ${isOpen ? "open" : ""} ${hasError ? "error" : ""}`}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         disabled={disabled}
@@ -113,15 +117,17 @@ export default function SearchableSelect({
                 const prevGroup = idx > 0 ? filteredOptions[idx - 1].group : null;
                 const showGroupHeader = opt.group && opt.group !== prevGroup;
                 return (
-                  <React.Fragment key={opt.value}>
+                  <React.Fragment key={String(opt.value)}>
                     {showGroupHeader && (
                       <div className="ss-group-label">{opt.group}</div>
                     )}
                     <button
                       type="button"
+                      disabled={Boolean(opt.disabled)}
                       className={`ss-option ${isSelected ? "selected" : ""}`}
                       onClick={() => {
-                        onChange(opt.value);
+                        if (opt.disabled) return;
+                        onChange?.(opt.value);
                         setIsOpen(false);
                       }}
                     >

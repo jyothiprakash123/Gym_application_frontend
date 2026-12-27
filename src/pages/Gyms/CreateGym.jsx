@@ -1,18 +1,19 @@
 import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
 import api from "../../api/axios";
 import { validateEmail, validatePhone } from "../../utils/validation";
 import {
   FormPage,
-  FormSection,
   Field,
-  FieldRow,
   Input,
   TextArea,
   Select,
   SearchableSelect,
+  Checkbox,
   Button,
 } from "../../components/ui";
 import GymLogoField from "./GymLogoField";
+import "./CreateGym.css";
 
 const EMPTY_FORM = {
   name: "",
@@ -25,9 +26,17 @@ const EMPTY_FORM = {
   country: "India",
   pincode: "",
   billingPlanId: "",
+  createUser: false,
+  useGymContactForUser: true,
 };
 
-const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
+const CreateGym = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  onNextCreateUser = null,
+  initialData = null,
+}) => {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [billingPlans, setBillingPlans] = useState([]);
   const [countries, setCountries] = useState([]);
@@ -40,6 +49,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     if (!isOpen) return;
     if (initialData) {
       setFormData({
+        ...EMPTY_FORM,
         name: initialData.name ? `${initialData.name} (Copy)` : "",
         logoUrl: initialData.logo_url || "",
         email: initialData.email || "",
@@ -92,7 +102,12 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
   }, [isOpen, formData.country]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
+
+    if (type === "checkbox") {
+      setFormData((prev) => ({ ...prev, [name]: checked }));
+      return;
+    }
 
     if (name === "phone") {
       const onlyNumbers = value.replace(/\D/g, "").slice(0, 15);
@@ -154,7 +169,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     try {
       setLoading(true);
 
-      await api.post("/gyms", {
+      const response = await api.post("/gyms", {
         name: formData.name.trim(),
         logoUrl: formData.logoUrl || null,
         email: formData.email.trim() || null,
@@ -167,8 +182,23 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         billingPlanId: formData.billingPlanId,
       });
 
+      const createdGym = response.data?.data?.gym;
+      const defaultBranch = response.data?.data?.defaultBranch;
+
+      toast.success("Gym created successfully!");
       onSuccess();
       onClose();
+
+      if (formData.createUser && typeof onNextCreateUser === "function") {
+        onNextCreateUser({
+          gym: createdGym,
+          defaultBranch,
+          gym_id: createdGym?.id || "",
+          branch_id: defaultBranch?.id || "",
+          email: formData.useGymContactForUser ? formData.email.trim() : "",
+          phone: formData.useGymContactForUser ? formData.phone.trim() : "",
+        });
+      }
     } catch (error) {
       console.error("Failed to create gym:", error);
       setServerError(error.response?.data?.message || "Failed to create gym");
@@ -181,11 +211,14 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
     <FormPage
       mode="drawer"
       isOpen={isOpen}
+      className="create-gym-drawer"
       title="Add Gym"
       subtitle="Create a new gym"
       onSubmit={handleSubmit}
       onCancel={onClose}
-      submitLabel={loading ? "Saving..." : "Save"}
+      submitLabel={
+        loading ? "Saving..." : formData.createUser ? "Next" : "Save"
+      }
       cancelLabel="Close"
       loading={loading}
       error={serverError}
@@ -204,7 +237,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
         </Button>
       }
     >
-      <FormSection title="Gym Identity">
+      <div className="create-gym-form-grid">
         <GymLogoField
           value={formData.logoUrl}
           onChange={(logoUrl) => setFormData((prev) => ({ ...prev, logoUrl }))}
@@ -221,91 +254,85 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           error={errors.name}
         />
 
-        <FieldRow cols={2}>
-          <Input
-            label="Phone"
-            type="tel"
-            name="phone"
-            required
-            value={formData.phone}
-            onChange={handleChange}
-            placeholder="9876543210 (10-15 digits)"
-            maxLength={15}
-            error={errors.phone}
-          />
-          <Input
-            label="Email"
-            type="email"
-            name="email"
-            required
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="gym@example.com"
-            error={errors.email}
-          />
-        </FieldRow>
-      </FormSection>
+        <Input
+          label="Phone"
+          type="tel"
+          name="phone"
+          required
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="9876543210 (10-15 digits)"
+          maxLength={15}
+          error={errors.phone}
+        />
 
-      <FormSection title="Location">
-        <FieldRow cols={2}>
-          <Field label="Country" required error={errors.country}>
+        <Input
+          label="Email"
+          type="email"
+          name="email"
+          required
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="gym@example.com"
+          error={errors.email}
+        />
+
+        <Field label="Country" required error={errors.country}>
+          <SearchableSelect
+            value={formData.country}
+            onChange={(val) =>
+              setFormData((prev) => ({ ...prev, country: val, state: "" }))
+            }
+            options={countries.map((c) => ({ value: c.name, label: c.name }))}
+            placeholder="Select a Country"
+            searchPlaceholder="Search country..."
+            hasError={Boolean(errors.country)}
+          />
+        </Field>
+
+        {states.length > 0 ? (
+          <Field label="State" required error={errors.state}>
             <SearchableSelect
-              value={formData.country}
+              value={formData.state}
               onChange={(val) =>
-                setFormData((prev) => ({ ...prev, country: val, state: "" }))
+                setFormData((prev) => ({ ...prev, state: val }))
               }
-              options={countries.map((c) => ({ value: c.name, label: c.name }))}
-              placeholder="Select a Country"
-              searchPlaceholder="Search country..."
-              hasError={Boolean(errors.country)}
+              options={states.map((s) => ({ value: s.name, label: s.name }))}
+              placeholder="Select a State"
+              searchPlaceholder="Search state..."
+              hasError={Boolean(errors.state)}
             />
           </Field>
-
-          {states.length > 0 ? (
-            <Field label="State" required error={errors.state}>
-              <SearchableSelect
-                value={formData.state}
-                onChange={(val) =>
-                  setFormData((prev) => ({ ...prev, state: val }))
-                }
-                options={states.map((s) => ({ value: s.name, label: s.name }))}
-                placeholder="Select a State"
-                searchPlaceholder="Search state..."
-                hasError={Boolean(errors.state)}
-              />
-            </Field>
-          ) : (
-            <Input
-              label="State"
-              name="state"
-              required
-              value={formData.state}
-              onChange={handleChange}
-              placeholder="Enter state / province"
-              error={errors.state}
-            />
-          )}
-        </FieldRow>
-
-        <FieldRow cols={2}>
+        ) : (
           <Input
-            label="City"
-            name="city"
+            label="State"
+            name="state"
             required
-            value={formData.city}
+            value={formData.state}
             onChange={handleChange}
-            placeholder="Madurai"
-            error={errors.city}
+            placeholder="Enter state / province"
+            error={errors.state}
           />
-          <Input
-            label="Pincode / Postal Code"
-            name="pincode"
-            value={formData.pincode}
-            onChange={handleChange}
-            placeholder="e.g. 636001"
-            maxLength={10}
-          />
-        </FieldRow>
+        )}
+
+        <Input
+          label="City"
+          name="city"
+          required
+          value={formData.city}
+          onChange={handleChange}
+          placeholder="Madurai"
+          error={errors.city}
+        />
+
+        <Input
+          label="Pincode / Postal Code"
+          name="pincode"
+          value={formData.pincode}
+          onChange={handleChange}
+          placeholder="e.g. 636001"
+          maxLength={10}
+        />
 
         <TextArea
           label="Address"
@@ -315,9 +342,7 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           onChange={handleChange}
           placeholder="Street, building, landmark..."
         />
-      </FormSection>
 
-      <FormSection title="Subscription">
         <Select
           label="Billing Plan"
           name="billingPlanId"
@@ -331,7 +356,27 @@ const CreateGym = ({ isOpen, onClose, onSuccess, initialData = null }) => {
           }))}
           error={errors.billingPlanId}
         />
-      </FormSection>
+
+        <Checkbox
+          name="createUser"
+          label="Create associated user account"
+          description="Save this gym and immediately open the user creation form"
+          checked={Boolean(formData.createUser)}
+          onChange={handleChange}
+          disabled={loading}
+        />
+
+        {formData.createUser && (
+          <Checkbox
+            name="useGymContactForUser"
+            label="Use gym owner's email address and mobile number"
+            description="Automatically fill the user form with the gym's email and mobile number"
+            checked={Boolean(formData.useGymContactForUser)}
+            onChange={handleChange}
+            disabled={loading}
+          />
+        )}
+      </div>
     </FormPage>
   );
 };

@@ -1,6 +1,6 @@
 import React, { forwardRef, useId } from "react";
-import { ChevronDown } from "lucide-react";
 import { Field } from "./Field";
+import SearchableSelect from "./SearchableSelect";
 
 export const Select = forwardRef(
   (
@@ -11,51 +11,63 @@ export const Select = forwardRef(
       required = false,
       options = [],
       placeholder,
+      searchPlaceholder = "Search...",
       size = "md",
       id,
+      name,
+      value = "",
+      onChange,
+      disabled = false,
       children,
       className = "",
       wrapperClassName = "",
-      ...props
     },
-    ref
+    _ref
   ) => {
     const autoId = useId();
-    const selectId = id || props.name || autoId;
+    const selectId = id || name || autoId;
+
+    const childOptions = React.Children.toArray(children)
+      .filter((child) => React.isValidElement(child) && child.type === "option")
+      .map((child) => ({
+        value: child.props.value ?? "",
+        label:
+          typeof child.props.children === "string" ||
+          typeof child.props.children === "number"
+            ? String(child.props.children)
+            : String(child.props.value ?? ""),
+        disabled: Boolean(child.props.disabled),
+      }));
+
+    const mergedOptions = [...options, ...childOptions];
+
+    const handleSelectChange = (newValue) => {
+      if (typeof onChange === "function") {
+        onChange({
+          target: {
+            name: name || "",
+            id: selectId,
+            value: newValue,
+            type: "select-one",
+          },
+        });
+      }
+    };
 
     const selectEl = (
-      <div className="ui-control-wrap">
-        <select
-          ref={ref}
-          id={selectId}
-          required={required}
-          aria-invalid={Boolean(error)}
-          className={[
-            "ui-select",
-            `size-${size}`,
-            error ? "is-error" : "",
-            className,
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          {...props}
-        >
-          {placeholder && <option value="">{placeholder}</option>}
-          {options.map((opt) => (
-            <option
-              key={String(opt.value)}
-              value={opt.value}
-              disabled={opt.disabled}
-            >
-              {opt.label}
-            </option>
-          ))}
-          {children}
-        </select>
-        <span className="ui-control-icon right" aria-hidden="true">
-          <ChevronDown size={15} />
-        </span>
-      </div>
+      <SearchableSelect
+        id={selectId}
+        value={value ?? ""}
+        onChange={handleSelectChange}
+        options={mergedOptions}
+        placeholder={placeholder || "Select an option"}
+        searchPlaceholder={searchPlaceholder}
+        hasError={Boolean(error)}
+        disabled={disabled}
+        className={[size ? `size-${size}` : "", className]
+          .filter(Boolean)
+          .join(" ")}
+      />
     );
 
     if (!label && !error && !hint) {

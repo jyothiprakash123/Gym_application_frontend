@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { ArrowLeft, X, AlertCircle } from "lucide-react";
 import { Button } from "./Button";
 import useEscapeKey from "../../hooks/useEscapeKey";
@@ -31,6 +31,13 @@ export const FormPage = ({
   children,
 }) => {
   const isDrawer = mode === "drawer";
+  const bodyRef = useRef(null);
+
+  useEffect(() => {
+    if (error && bodyRef.current) {
+      bodyRef.current.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [error]);
 
   const handleClose = () => {
     if (loading) return;
@@ -97,7 +104,7 @@ export const FormPage = ({
       </div>
 
       {/* Body */}
-      <div className="ui-form-body">
+      <div className="ui-form-body" ref={bodyRef}>
         {error && (
           <div className="ui-form-error-banner" role="alert">
             <AlertCircle size={16} />

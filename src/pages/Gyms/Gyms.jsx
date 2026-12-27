@@ -18,6 +18,7 @@ import EmptyState from "../../components/EmptyState";
 
 import CreateGym from "./CreateGym";
 import EditGym from "./EditGym";
+import CreateUser from "../Users/CreateUser";
 import ConfirmationPopup from "../../components/ConfirmationPopup";
 import ActionMenu, { ActionMenuItem, ActionMenuDivider } from "../../components/ActionMenu";
 import {
@@ -85,6 +86,7 @@ const Gyms = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [userPrefillData, setUserPrefillData] = useState(null);
   const [editGymId, setEditGymId] = useState(null);
 
   useEffect(() => {
@@ -816,9 +818,18 @@ const Gyms = () => {
           setIsCreateOpen(false);
           setDuplicateData(null);
         }}
+        onNextCreateUser={(data) => setUserPrefillData(data)}
         onSuccess={() =>
           fetchGyms(currentPage, limit, debouncedSearch, sortConfig, filters)
         }
+      />
+      <CreateUser
+        isOpen={Boolean(userPrefillData)}
+        initialData={userPrefillData}
+        onClose={() => setUserPrefillData(null)}
+        onSuccess={() => {
+          toast.success("Associated user created successfully!");
+        }}
       />
       <EditGym
         isOpen={Boolean(editGymId)}
