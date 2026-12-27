@@ -1,17 +1,23 @@
 import { useState, useEffect } from "react";
 import api from "../../api/axios";
-import DatePicker from "../../components/ui/DatePicker";
-import useEscapeKey from "../../hooks/useEscapeKey";
-import "../Gyms/CreateGym.css";
+import { getTodayDateStr } from "../../utils/dateUtils";
+import {
+  FormPage,
+  FormSection,
+  Field,
+  Input,
+  Select,
+  TextArea,
+  Calendar,
+} from "../../components/ui";
 
 const CreateAchievement = ({ onClose, onSuccess }) => {
-  useEscapeKey(onClose, true);
   const [formData, setFormData] = useState({
     member_id: "",
     title: "",
     description: "",
-    date_earned: new Date().toISOString().split('T')[0],
-    badge_icon: "trophy"
+    date_earned: getTodayDateStr(),
+    badge_icon: "trophy",
   });
 
   const [members, setMembers] = useState([]);
@@ -19,17 +25,20 @@ const CreateAchievement = ({ onClose, onSuccess }) => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Fetch members for dropdown
-    api.get("/members?limit=100")
-      .then(res => setMembers(res.data.data.members || []))
-      .catch(err => console.error("Failed to load members", err));
+    api
+      .get("/members?limit=100")
+      .then((res) => setMembers(res.data.data.members || []))
+      .catch((err) => console.error("Failed to load members", err));
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+  const handleSubmit = async () => {
     setError("");
+    if (!formData.member_id || !formData.title.trim() || !formData.date_earned) {
+      setError("Member, title, and date earned are required.");
+      return;
+    }
 
+    setLoading(true);
     try {
       await api.post("/achievements", formData);
       onSuccess();
@@ -40,83 +49,57 @@ const CreateAchievement = ({ onClose, onSuccess }) => {
   };
 
   return (
-    <div className="side-panel-overlay" onClick={onClose}>
-      <div 
-        className="side-panel-container open"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="side-panel-header">
-          <div>
-            <h2>New Achievement</h2>
-            <p>Assign a new milestone</p>
-          </div>
-          <button className="close-panel-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="side-panel-content">
-          <form id="create-achievement-form" onSubmit={handleSubmit}>
-            {error && <div className="form-error">{error}</div>}
-            
-            <div className="form-grid">
-              <div className="form-group full-width">
-                <label>Member <span>*</span></label>
-                <select
-                  required
-                  value={formData.member_id}
-                  onChange={(e) => setFormData({ ...formData, member_id: e.target.value })}
-                >
-                  <option value="">Select Member</option>
-                  {members.map(m => (
-                    <option key={m.id} value={m.id}>{m.full_name}</option>
-                  ))}
-                </select>
-              </div>
+    <FormPage
+      mode="drawer"
+      isOpen={true}
+      title="New Achievement"
+      subtitle="Assign a new milestone"
+      onSubmit={handleSubmit}
+      onCancel={onClose}
+      submitLabel="Save Achievement"
+      loading={loading}
+      error={error}
+    >
+      <FormSection title="Milestone Details">
+        <Select
+          label="Member"
+          required
+          placeholder="Select Member"
+          value={formData.member_id}
+          options={members.map((m) => ({ value: m.id, label: m.full_name }))}
+          onChange={(e) => setFormData({ ...formData, member_id: e.target.value })}
+        />
 
-              <div className="form-group full-width">
-                <label>Title <span>*</span></label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g., Lost 5kg"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                />
-              </div>
+        <Input
+          label="Title"
+          required
+          placeholder="e.g., Lost 5kg"
+          value={formData.title}
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+        />
 
-              <div className="form-group full-width">
-                <label>Description</label>
-                <textarea
-                  rows="3"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                ></textarea>
-              </div>
+        <TextArea
+          label="Description"
+          rows={3}
+          placeholder="Milestone notes..."
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+        />
 
-              <div className="form-group full-width">
-                <label>Date Earned <span>*</span></label>
-                <DatePicker
-                  value={formData.date_earned}
-                  onChange={(val) => setFormData((prev) => ({ ...prev, date_earned: val }))}
-                  allowRange={false}
-                  allowClear={false}
-                  asString={true}
-                  fullWidth={true}
-                  displayFormat="DD-MM-YYYY"
-                  placeholder="dd-mm-yyyy"
-                />
-              </div>
-            </div>
-          </form>
-        </div>
-        <div className="side-panel-footer">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={loading}>
-            Cancel
-          </button>
-          <button type="submit" form="create-achievement-form" className="btn-primary" disabled={loading}>
-            {loading ? "Saving..." : "Save Achievement"}
-          </button>
-        </div>
-      </div>
-    </div>
+        <Field label="Date Earned" required>
+          <Calendar
+            value={formData.date_earned}
+            onChange={(val) => setFormData((prev) => ({ ...prev, date_earned: val }))}
+            allowRange={false}
+            allowClear={false}
+            asString={true}
+            fullWidth={true}
+            displayFormat="DD-MM-YYYY"
+            placeholder="dd-mm-yyyy"
+          />
+        </Field>
+      </FormSection>
+    </FormPage>
   );
 };
 

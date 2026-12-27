@@ -4,7 +4,7 @@ import { ShieldAlert, ArrowLeft, Home, Lock } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import "./NoPermission.css";
 
-const NoPermission = ({ requiredRoles = [], requiredPermission = null }) => {
+const NoPermission = ({ requiredRoles = [], requiredPermission: _requiredPermission = null }) => {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 

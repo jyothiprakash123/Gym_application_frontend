@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContext";

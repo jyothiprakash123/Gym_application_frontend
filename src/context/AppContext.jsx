@@ -1,3 +1,4 @@
+/* oxlint-disable react/only-export-components */
 import React, { createContext, useState, useEffect, useCallback, useContext, useRef } from "react";
 import api from "../api/axios";
 import { AuthContext } from "./AuthContext";
@@ -63,7 +64,7 @@ export const AppProvider = ({ children }) => {
         setMasterConfigs(res.data.data.configs);
         localStorage.setItem("fitzone_master_configs", JSON.stringify(res.data.data.configs));
       }
-    } catch (err) {
+    } catch {
       // If offline or unauthenticated yet, fallback to cached
     }
   }, []);
@@ -161,9 +162,14 @@ export const AppProvider = ({ children }) => {
         const activeGyms = (res.data?.data?.gyms || []).filter((g) => g.is_active);
         setGyms(activeGyms);
 
-        if (isSystemAdmin && selectedGymState && !activeGyms.some((g) => g.id === selectedGymState)) {
-          setSelectedGymState("");
-          setSelectedBranchState("");
+        if (isSystemAdmin) {
+          setSelectedGymState((prev) => {
+            if (prev && !activeGyms.some((g) => g.id === prev)) {
+              setSelectedBranchState("");
+              return "";
+            }
+            return prev;
+          });
         }
       } catch (err) {
         if (!cancelled) {
@@ -223,12 +229,9 @@ export const AppProvider = ({ children }) => {
           setSelectedBranchState(user.branch_id);
         } else {
           setBranches(activeBranches);
-          if (
-            selectedBranchState &&
-            !activeBranches.some((b) => b.id === selectedBranchState)
-          ) {
-            setSelectedBranchState("");
-          }
+          setSelectedBranchState((prev) =>
+            prev && !activeBranches.some((b) => b.id === prev) ? "" : prev
+          );
         }
       } catch (err) {
         if (!cancelled) {
@@ -280,23 +283,27 @@ export const AppProvider = ({ children }) => {
 
     localStorage.setItem("fitzone_theme", effectiveTheme);
 
-    const applyTheme = (isDark) => {
-      if (isDark && isDarkAllowed) {
+    const applyTheme = (mode) => {
+      if (mode === "dark" && isDarkAllowed) {
         document.documentElement.setAttribute("data-theme", "dark");
+      } else if (mode === "brown") {
+        document.documentElement.setAttribute("data-theme", "brown");
       } else {
         document.documentElement.removeAttribute("data-theme");
       }
     };
 
     if (effectiveTheme === "dark") {
-      applyTheme(true);
+      applyTheme("dark");
+    } else if (effectiveTheme === "brown") {
+      applyTheme("brown");
     } else if (effectiveTheme === "light") {
-      applyTheme(false);
+      applyTheme("light");
     } else if (effectiveTheme === "system") {
       const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      applyTheme(mediaQuery.matches);
+      applyTheme(mediaQuery.matches ? "dark" : "light");
 
-      const handleChange = (e) => applyTheme(e.matches);
+      const handleChange = (e) => applyTheme(e.matches ? "dark" : "light");
       mediaQuery.addEventListener("change", handleChange);
       return () => mediaQuery.removeEventListener("change", handleChange);
     }

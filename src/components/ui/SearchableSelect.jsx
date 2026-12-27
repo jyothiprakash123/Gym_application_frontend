@@ -3,6 +3,7 @@ import { ChevronDown, Search, Check } from "lucide-react";
 import "./SearchableSelect.css";
 
 export default function SearchableSelect({
+  id,
   value = "",
   onChange,
   options = [],
@@ -10,6 +11,7 @@ export default function SearchableSelect({
   searchPlaceholder = "Search...",
   hasError = false,
   disabled = false,
+  className = "",
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -61,20 +63,27 @@ export default function SearchableSelect({
   // Include current value if it's not yet in options (e.g. legacy free-text value)
   const hasCurrentInOptions = normalizedOptions.some((o) => o.value === value);
   const allOptions =
-    value && !hasCurrentInOptions
-      ? [{ value, label: value }, ...normalizedOptions]
+    value !== "" && value !== null && value !== undefined && !hasCurrentInOptions
+      ? [{ value, label: String(value) }, ...normalizedOptions]
       : normalizedOptions;
 
-  const filteredOptions = allOptions.filter((opt) =>
-    opt.label.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const filteredOptions = allOptions.filter((opt) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(opt.label ?? "").toLowerCase().includes(q) ||
+      (opt.group && String(opt.group).toLowerCase().includes(q))
+    );
+  });
 
   const selectedOption = allOptions.find((o) => o.value === value);
 
   return (
-    <div className="ss-container" ref={containerRef}>
+    <div className={`ss-container ${className}`.trim()} ref={containerRef}>
       <button
+        id={id}
         type="button"
+        aria-invalid={hasError}
         className={`ss-trigger ${isOpen ? "open" : ""} ${hasError ? "error" : ""}`}
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         disabled={disabled}
@@ -103,21 +112,29 @@ export default function SearchableSelect({
             {filteredOptions.length === 0 ? (
               <div className="ss-empty">No matches found</div>
             ) : (
-              filteredOptions.map((opt) => {
+              filteredOptions.map((opt, idx) => {
                 const isSelected = opt.value === value;
+                const prevGroup = idx > 0 ? filteredOptions[idx - 1].group : null;
+                const showGroupHeader = opt.group && opt.group !== prevGroup;
                 return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`ss-option ${isSelected ? "selected" : ""}`}
-                    onClick={() => {
-                      onChange(opt.value);
-                      setIsOpen(false);
-                    }}
-                  >
-                    <span>{opt.label}</span>
-                    {isSelected && <Check size={14} />}
-                  </button>
+                  <React.Fragment key={String(opt.value)}>
+                    {showGroupHeader && (
+                      <div className="ss-group-label">{opt.group}</div>
+                    )}
+                    <button
+                      type="button"
+                      disabled={Boolean(opt.disabled)}
+                      className={`ss-option ${isSelected ? "selected" : ""}`}
+                      onClick={() => {
+                        if (opt.disabled) return;
+                        onChange?.(opt.value);
+                        setIsOpen(false);
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      {isSelected && <Check size={14} />}
+                    </button>
+                  </React.Fragment>
                 );
               })
             )}

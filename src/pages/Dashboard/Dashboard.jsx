@@ -1,6 +1,5 @@
 import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import Select from "react-select";
 import api from "../../api/axios";
 import { AuthContext } from "../../context/AuthContext";
 import { AppContext } from "../../context/AppContext";
@@ -10,7 +9,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import { buildDateFilterParams } from "../../utils/dateUtils";
 import { 
   Users, Calendar, CreditCard, TrendingUp, Activity,
-  UserPlus, Clock, AlertCircle, TrendingDown, Building2, MapPin, Lock, RefreshCw
+  UserPlus, Clock, AlertCircle, TrendingDown, RefreshCw
 } from "lucide-react";
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
@@ -74,13 +73,9 @@ const Dashboard = () => {
   const { user, isLoading: authLoading } = useContext(AuthContext);
   const {
     selectedGym,
-    setSelectedGym,
     selectedBranch,
-    setSelectedBranch,
-    gyms,
     branches,
     loadingFilters,
-    isGymFixed,
     isBranchFixed,
   } = useContext(AppContext);
 
@@ -210,17 +205,6 @@ const Dashboard = () => {
     </div>
   );
 
-  const handleGymFilterChange = (selectedOption) => {
-    if (!isSystemAdmin) return;
-    setSelectedGym(selectedOption?.value || "");
-    setSelectedBranch("");
-  };
-
-  const handleBranchFilterChange = (selectedOption) => {
-    if (isBranchFixed) return;
-    setSelectedBranch(selectedOption?.value || "");
-  };
-
   const renderKPI = (title, value, icon, color, supportText, trendType) => (
     <div className="stat-card">
       <div className="stat-card-header">
@@ -300,124 +284,6 @@ const Dashboard = () => {
     }
   };
 
-  const gymOptions = isSystemAdmin
-    ? [{ value: "", label: "All Gyms" }, ...gyms.map((g) => ({ value: g.id, label: g.name }))]
-    : [{ value: effectiveGymId, label: gyms.find((g) => g.id === effectiveGymId)?.name || user?.gym_name || "Assigned Gym" }];
-
-  const selectedGymOption =
-    gymOptions.find((opt) => opt.value === effectiveGymId) || {
-      value: effectiveGymId,
-      label:
-        gyms.find((g) => g.id === effectiveGymId)?.name ||
-        user?.gym_name ||
-        (isSystemAdmin ? "All Gyms" : "Select Gym"),
-    };
-
-  const branchOptions = isBranchFixed
-    ? [{ value: effectiveBranchId, label: branches.find((b) => b.id === effectiveBranchId)?.name || user?.branch_name || "Assigned Branch" }]
-    : canPickAllBranches
-      ? [
-          { value: "", label: "All Branches" },
-          ...branches.map((b) => ({
-            value: b.id,
-            label: isSystemAdmin && !effectiveGymId && b.gym_name ? `${b.name} (${b.gym_name})` : b.name,
-          })),
-        ]
-      : branches.length > 0
-        ? branches.map((b) => ({ value: b.id, label: b.name }))
-        : [{ value: effectiveBranchId, label: user?.branch_name || "No Active Branches" }];
-
-  const currentBranchVal = isBranchFixed ? effectiveBranchId : canPickAllBranches ? selectedBranch : effectiveBranchId;
-  const selectedBranchOption =
-    branchOptions.find((opt) => opt.value === currentBranchVal) || {
-      value: currentBranchVal,
-      label:
-        branches.find((b) => b.id === currentBranchVal)?.name ||
-        user?.branch_name ||
-        (canPickAllBranches ? "All Branches" : "Select Branch"),
-    };
-
-  const dashboardSelectStyles = {
-    control: (base, state) => ({
-      ...base,
-      minHeight: '34px',
-      height: '34px',
-      borderRadius: '6px',
-      borderColor: state.isFocused ? 'var(--accent-blue, #2563eb)' : 'var(--border-subtle, #e2e8f0)',
-      boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue, #2563eb)' : 'none',
-      backgroundColor: 'var(--bg-surface, #ffffff)',
-      fontSize: '13px',
-      fontWeight: 500,
-      width: '100%',
-      cursor: state.isDisabled ? 'not-allowed' : 'pointer',
-      opacity: state.isDisabled ? 0.75 : 1,
-      transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-      '&:hover': {
-        borderColor: state.isDisabled
-          ? 'var(--border-subtle, #e2e8f0)'
-          : state.isFocused
-            ? 'var(--accent-blue, #2563eb)'
-            : 'var(--border-subtle, #e2e8f0)',
-      },
-    }),
-    valueContainer: (base) => ({
-      ...base,
-      padding: '0 8px',
-      height: '32px',
-    }),
-    input: (base) => ({
-      ...base,
-      margin: '0px',
-      padding: '0px',
-      color: 'var(--text-primary)',
-    }),
-    indicatorSeparator: () => ({
-      display: 'none',
-    }),
-    indicatorsContainer: (base) => ({
-      ...base,
-      height: '32px',
-    }),
-    dropdownIndicator: (base) => ({
-      ...base,
-      padding: '2px 6px',
-      color: 'var(--text-muted, #94a3b8)',
-      '&:hover': {
-        color: 'var(--text-primary)',
-      },
-    }),
-    menu: (base) => ({
-      ...base,
-      fontSize: '12.5px',
-      borderRadius: '6px',
-      boxShadow: 'var(--shadow-lg, 0 10px 15px -3px rgba(0, 0, 0, 0.1))',
-      zIndex: 100,
-      marginTop: '4px',
-      border: '1px solid var(--border-subtle, #e2e8f0)',
-      backgroundColor: 'var(--bg-surface, #ffffff)',
-    }),
-    option: (base, state) => ({
-      ...base,
-      backgroundColor: state.isSelected
-        ? 'var(--accent-blue, #2563eb)'
-        : state.isFocused
-          ? 'var(--bg-subtle, #f1f5f9)'
-          : 'transparent',
-      color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
-      cursor: 'pointer',
-      padding: '6px 12px',
-      '&:active': {
-        backgroundColor: 'var(--accent-blue, #2563eb)',
-        color: '#ffffff',
-      },
-    }),
-    singleValue: (base) => ({
-      ...base,
-      color: 'var(--text-primary)',
-      fontWeight: 500,
-    }),
-  };
-
   return (
     <div className="page-container">
       <div className="page-header-container dashboard-header-row">
@@ -425,53 +291,13 @@ const Dashboard = () => {
           <h1>Dashboard Overview</h1>
           <div className="subtitle-wrapper">
             <p>
-              Welcome back, <strong>{user?.fullName || user?.full_name || "User"}</strong>. Here is what is happening at your gym today.
+              Welcome back guys, <strong>{user?.fullName || user?.full_name || "User"}</strong>. Here is what is happening at your gym today.
             </p>
           </div>
         </div>
 
-        {/* Role-based Gym & Branch Filters */}
-        <div className="dashboard-filter-bar" aria-label="Dashboard scope filters">
-          <div className="dashboard-filter-group">
-            <label htmlFor="dashboard-gym-filter" className="dashboard-filter-label">
-              <Building2 size={14} />
-              <span>Gym</span>
-              {isGymFixed && <Lock size={11} className="filter-lock-icon" title="Fixed to your gym" />}
-            </label>
-            <Select
-              id="dashboard-gym-filter"
-              className="dashboard-select-item"
-              classNamePrefix="react-select"
-              options={gymOptions}
-              value={selectedGymOption}
-              onChange={handleGymFilterChange}
-              isDisabled={!isSystemAdmin || loadingFilters}
-              styles={dashboardSelectStyles}
-              isSearchable={true}
-              placeholder="All Gyms"
-            />
-          </div>
-
-          <div className="dashboard-filter-group">
-            <label htmlFor="dashboard-branch-filter" className="dashboard-filter-label">
-              <MapPin size={14} />
-              <span>Branch</span>
-              {isBranchFixed && <Lock size={11} className="filter-lock-icon" title="Fixed to your branch" />}
-            </label>
-            <Select
-              id="dashboard-branch-filter"
-              className="dashboard-select-item"
-              classNamePrefix="react-select"
-              options={branchOptions}
-              value={selectedBranchOption}
-              onChange={handleBranchFilterChange}
-              isDisabled={isBranchFixed || loadingFilters || (!isSystemAdmin && branches.length <= 1)}
-              styles={dashboardSelectStyles}
-              isSearchable={true}
-              placeholder="All Branches"
-            />
-          </div>
-
+        {/* Date Filter (Gym & Branch are centralized in the topbar) */}
+        <div className="dashboard-filter-bar" aria-label="Dashboard date filter">
           <div className="dashboard-filter-group">
             <label className="dashboard-filter-label">
               <Calendar size={14} />
@@ -758,13 +584,20 @@ const Dashboard = () => {
                         }
                         margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                        <defs>
+                          <linearGradient id="royalGoldBarFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--brand-gold-bright, #60a5fa)" stopOpacity={1} />
+                            <stop offset="52%" stopColor="var(--accent-blue, #2563eb)" stopOpacity={0.98} />
+                            <stop offset="100%" stopColor="var(--accent-blue-hover, #1d4ed8)" stopOpacity={0.88} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--border-subtle)" strokeOpacity={0.75} />
                         <XAxis
                           dataKey={dateFilter || chartMonths === 12 ? "axisLabel" : "name"}
                           axisLine={false}
                           tickLine={false}
                           minTickGap={8}
-                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12 }}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12, fontWeight: 500 }}
                           dy={8}
                         />
                         <YAxis
@@ -776,9 +609,18 @@ const Dashboard = () => {
                         />
                         <RechartsTooltip
                           content={<ChartTooltip type="revenue" />}
-                          cursor={{ fill: 'var(--bg-subtle)', fillOpacity: 0.7 }}
+                          cursor={{ fill: 'rgba(212, 175, 55, 0.08)', radius: 6 }}
                         />
-                        <Bar dataKey="revenue" fill="var(--accent-blue)" radius={[6, 6, 0, 0]} />
+                        <Bar
+                          dataKey="revenue"
+                          fill="url(#royalGoldBarFill)"
+                          radius={[8, 8, 2, 2]}
+                          activeBar={{
+                            fill: 'var(--brand-gold-bright, #3b82f6)',
+                            stroke: '#f5e6a3',
+                            strokeWidth: 1,
+                          }}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   )}
@@ -814,17 +656,23 @@ const Dashboard = () => {
                       >
                         <defs>
                           <linearGradient id="memberGrowthFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="var(--accent-green)" stopOpacity={0.32} />
-                            <stop offset="95%" stopColor="var(--accent-green)" stopOpacity={0.02} />
+                            <stop offset="0%" stopColor="#4bce97" stopOpacity={0.38} />
+                            <stop offset="55%" stopColor="#22a06b" stopOpacity={0.14} />
+                            <stop offset="100%" stopColor="var(--accent-blue, #2563eb)" stopOpacity={0.01} />
+                          </linearGradient>
+                          <linearGradient id="memberGrowthStroke" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stopColor="#22a06b" />
+                            <stop offset="60%" stopColor="#4bce97" />
+                            <stop offset="100%" stopColor="var(--accent-blue, #2563eb)" />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
+                        <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--border-subtle)" strokeOpacity={0.75} />
                         <XAxis
                           dataKey={dateFilter || chartMonths === 12 ? "axisLabel" : "name"}
                           axisLine={false}
                           tickLine={false}
                           minTickGap={8}
-                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12 }}
+                          tick={{ fill: 'var(--text-secondary)', fontSize: dateFilter || chartMonths === 12 ? 11 : 12, fontWeight: 500 }}
                           dy={8}
                         />
                         <YAxis
@@ -836,16 +684,16 @@ const Dashboard = () => {
                         />
                         <RechartsTooltip
                           content={<ChartTooltip type="members" />}
-                          cursor={{ stroke: 'var(--border-subtle)', strokeWidth: 1 }}
+                          cursor={{ stroke: 'var(--accent-ring, rgba(37, 99, 235, 0.35))', strokeWidth: 1, strokeDasharray: '4 4' }}
                         />
                         <Area
                           type="monotone"
                           dataKey="members"
-                          stroke="var(--accent-green)"
-                          strokeWidth={2.5}
+                          stroke="url(#memberGrowthStroke)"
+                          strokeWidth={2.75}
                           fill="url(#memberGrowthFill)"
-                          dot={{ r: 3.5, fill: 'var(--accent-green)', strokeWidth: 0 }}
-                          activeDot={{ r: 5.5, fill: 'var(--accent-green)', stroke: 'var(--bg-surface)', strokeWidth: 2 }}
+                          dot={{ r: 3.5, fill: '#4bce97', stroke: 'var(--bg-surface)', strokeWidth: 1.5 }}
+                          activeDot={{ r: 6.5, fill: 'var(--brand-gold-bright, #3b82f6)', stroke: 'var(--bg-surface, #ffffff)', strokeWidth: 2 }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>

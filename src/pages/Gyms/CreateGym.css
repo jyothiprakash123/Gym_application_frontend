@@ -140,7 +140,7 @@
 .form-group select:focus,
 .form-group textarea:focus {
   border-color: #1b96ff;
-  box-shadow: 0 0 3px #0176d3;
+  box-shadow: 0 0 3px var(--accent-blue, #2563eb);
 }
 
 .checkbox-group label {
@@ -217,8 +217,8 @@
 }
 
 .submit-button {
-  background: #0176d3; /* Salesforce blue */
-  border: 1px solid #0176d3;
+  background: var(--accent-blue, #2563eb); /* Salesforce blue */
+  border: 1px solid var(--accent-blue, #2563eb);
   color: white;
 }
 
@@ -293,8 +293,8 @@
 [data-theme="dark"] .form-group textarea:focus {
   background-color: #22272b !important;
   color: #ffffff !important;
-  border-color: var(--accent-blue, #579dff) !important;
-  box-shadow: 0 0 0 2px rgba(87, 157, 255, 0.25) !important;
+  border-color: var(--accent-blue, #d4af37) !important;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25) !important;
 }
 
 [data-theme="dark"] .form-group input:disabled,
@@ -407,4 +407,207 @@
     flex: 1 1 100% !important;
     min-width: 0 !important;
   }
+}
+
+
+/* Gym Logo Upload Field */
+.gym-logo-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-subtle, #d1d5db);
+  border-radius: 6px;
+  background: var(--bg-subtle, #f9fafb);
+}
+
+.gym-logo-preview {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e5e7eb);
+  background: var(--bg-surface, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: var(--text-muted, #9ca3af);
+  font-size: 20px;
+}
+
+.gym-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.gym-logo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gym-logo-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gym-logo-upload-btn,
+.gym-logo-remove-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid var(--border-subtle, #d1d5db);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #1f2937);
+}
+
+.gym-logo-upload-btn:hover:not(:disabled) {
+  border-color: var(--accent-blue, #2563eb);
+  color: var(--accent-blue, #2563eb);
+}
+
+.gym-logo-remove-btn {
+  color: var(--accent-red, #dc2626);
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.gym-logo-remove-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.06);
+}
+
+.gym-logo-hint {
+  font-size: 11px;
+  color: var(--text-muted, #6b7280);
+}
+
+.gym-logo-preview-clickable {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gym-logo-eye-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.5);
+  color: #ffffff;
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.gym-logo-preview-clickable:hover .gym-logo-eye-badge,
+.gym-logo-preview-clickable:focus-visible .gym-logo-eye-badge {
+  opacity: 1;
+}
+
+.gym-logo-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.gym-logo-lightbox-card {
+  position: relative;
+  max-width: 90vw;
+  max-height: 85vh;
+  background: var(--bg-surface, #ffffff);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gym-logo-lightbox-card img {
+  max-width: 360px;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.gym-logo-lightbox-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle, #e5e7eb);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-secondary, #4b5563);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.gym-logo-lightbox-close:hover {
+  background: var(--bg-subtle, #f3f4f6);
+}
+
+/* Create Gym compact drawer overrides */
+.ui-form-drawer-overlay:has(.create-gym-drawer) {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+}
+
+.ui-form-page.is-drawer.create-gym-drawer {
+  width: min(475px, 100vw);
+  background: var(--bg-surface, #ffffff);
+}
+
+.ui-form-page.is-drawer.create-gym-drawer::before {
+  display: none;
+}
+
+.create-gym-drawer input::placeholder,
+.create-gym-drawer textarea::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+.ui-form-page.is-drawer.create-gym-drawer .ui-form-header,
+.ui-form-page.is-drawer.create-gym-drawer .ui-form-body,
+.ui-form-page.is-drawer.create-gym-drawer .ui-form-footer {
+  background: var(--bg-surface, #ffffff);
+}
+
+.create-gym-drawer .create-gym-form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.create-gym-drawer .gym-logo-field {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  gap: 12px;
+}
+
+.create-gym-drawer .gym-logo-preview {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  font-size: 18px;
 }

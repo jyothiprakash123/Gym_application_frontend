@@ -59,15 +59,15 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-  color: white;
+  background: linear-gradient(135deg, var(--border-focus, #2563eb), var(--brand-gold-bright, #3b82f6));
+  color: #12110e;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28px;
   font-weight: 600;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px var(--accent-ring, rgba(37, 99, 235, 0.3));
 }
 
 .md-avatar img {
@@ -138,7 +138,7 @@
 }
 
 .md-icon {
-  color: #6366f1;
+  color: var(--brand-gold, #2563eb);
   margin-top: 2px;
   width: 16px;
   height: 16px;
@@ -342,7 +342,7 @@
 }
 
 .md-payments-table-wrap::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
+  background: var(--accent-blue, #2563eb);
 }
 
 [data-theme="dark"] .md-payments-table-wrap {
@@ -466,8 +466,8 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: rgba(37, 99, 235, 0.08);
-  border: 1px solid rgba(37, 99, 235, 0.2);
+  background: var(--accent-ring, rgba(37, 99, 235, 0.08));
+  border: 1px solid var(--accent-ring, rgba(37, 99, 235, 0.2));
   border-radius: 6px;
   color: var(--accent-blue, #2563eb);
   font-size: 12px;
@@ -485,11 +485,11 @@
 [data-theme="dark"] .md-receipt-btn {
   background: rgba(96, 165, 250, 0.15);
   border-color: rgba(96, 165, 250, 0.3);
-  color: #93c5fd;
+  color: #e2c46d;
 }
 
 [data-theme="dark"] .md-receipt-btn:hover {
-  background: #2563eb;
+  background: #9a6f0a;
   color: #ffffff;
 }
 
@@ -502,8 +502,8 @@
 
 [data-theme="dark"] .md-back-btn:hover {
   background: var(--bg-subtle, #22272b);
-  color: var(--accent-blue, #579dff);
-  border-color: var(--accent-blue, #579dff);
+  color: var(--accent-blue, #d4af37);
+  border-color: var(--accent-blue, #d4af37);
 }
 
 [data-theme="dark"] .md-profile-card {
@@ -539,7 +539,7 @@
 }
 
 [data-theme="dark"] .md-icon {
-  color: #818cf8;
+  color: var(--brand-gold, #d4af37);
 }
 
 [data-theme="dark"] .md-label {
@@ -559,3 +559,132 @@
   color: var(--text-primary, #dee4ea);
 }
 
+
+.md-avatar-clickable {
+  position: relative;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.md-avatar-eye-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.5);
+  color: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.md-avatar-clickable:hover .md-avatar-eye-badge,
+.md-avatar-clickable:focus-visible .md-avatar-eye-badge {
+  opacity: 1;
+}
+
+.md-photo-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.md-photo-lightbox-card {
+  position: relative;
+  max-width: 90vw;
+  max-height: 85vh;
+  background: var(--bg-surface, #ffffff);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.md-photo-lightbox-card img {
+  max-width: 360px;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.md-photo-lightbox-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle, #e5e7eb);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-secondary, #4b5563);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.md-photo-lightbox-close:hover {
+  background: var(--bg-subtle, #f3f4f6);
+}
+
+/* Royal Gold Dark Mode Support for Member Details */
+[data-theme="dark"] .md-back-btn {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .md-back-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-heading, #e4dfd4);
+  border-color: var(--brand-gold-border);
+}
+
+[data-theme="dark"] .md-profile-card,
+[data-theme="dark"] .md-card,
+[data-theme="dark"] .md-section-card,
+[data-theme="dark"] .md-stat-card,
+[data-theme="dark"] .md-table-card {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+[data-theme="dark"] .md-profile-header {
+  background: linear-gradient(to right, var(--bg-subtle), var(--bg-surface));
+  border-bottom-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .md-profile-title h1,
+[data-theme="dark"] .md-card h2,
+[data-theme="dark"] .md-card h3 {
+  color: var(--text-heading, #e4dfd4);
+}
+
+[data-theme="dark"] .md-sub-text {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .md-table th {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .md-table td {
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}

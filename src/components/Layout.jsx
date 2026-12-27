@@ -1,9 +1,9 @@
 import { useState, useEffect, useContext, useRef } from "react";
 import toast from "react-hot-toast";
 import api from "../api/axios";
-import { Outlet, Link, useNavigate, useLocation } from "react-router-dom";
+import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, Bell, Search, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, Monitor, Check, RotateCw, Lock, Sliders, Building, Building2, CreditCard, UserCog } from "lucide-react";
+import { User, LogOut, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, RotateCw, Lock } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
@@ -215,6 +215,7 @@ const Layout = () => {
 
     // Fetch notifications (initial 25)
     fetchNotifications(1);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleMarkAsRead = async (id) => {
@@ -232,7 +233,7 @@ const Layout = () => {
         .then(res => setRoles(res.data.data.roles))
         .catch(err => console.error("Failed to fetch roles", err));
     }
-  }, [isProfileModalOpen]);
+  }, [isProfileModalOpen, roles.length]);
 
   const [billingPlans, setBillingPlans] = useState([]);
 
@@ -463,7 +464,7 @@ const Layout = () => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = "/flexaura-mark.svg?v=3";
                   }}
-                  style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'contain', boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }}
+                  style={{ width: '36px', height: '36px', borderRadius: '9px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 3px 12px rgba(0, 114, 255, 0.22)' }}
                 />
               </div>
               <div className="logo-info">
@@ -585,229 +586,228 @@ const Layout = () => {
             </div>
           </div>
 
-          <div className="topbar-filters">
-            {(() => {
-              const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
-              const isSysAdmin = userRoleName === "system-admin";
-              const gymOptions = isSysAdmin
-                ? [{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]
-                : gyms.map(gym => ({ value: gym.id, label: gym.name }));
-              const selectedGymObj = {
-                value: selectedGym,
-                label:
-                  gyms.find(g => g.id === selectedGym)?.name ||
-                  user?.gym_name ||
-                  (isSysAdmin ? "All Gyms" : gyms[0]?.name || "Select Gym")
-              };
+          {(() => {
+            const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
+            const isSysAdmin = userRoleName === "system-admin";
+            const showGymSelect = !isGymFixed && gyms.length > 1;
+            const showBranchSelect = !isBranchFixed && branches.length > 1;
 
-              return (
-                <Select
-                  className="topbar-select-item gym-select"
-                  classNamePrefix="react-select"
-                  options={gymOptions}
-                  value={selectedGymObj}
-                  onChange={(selectedOption) => {
-                    setSelectedGym(selectedOption?.value || "");
-                    setSelectedBranch(""); // Reset branch when gym changes
-                  }}
-                  isDisabled={isGymFixed || (!isSysAdmin && gyms.length <= 1)}
-              styles={{
-                control: (base, state) => ({
-                  ...base,
-                  minHeight: '30px',
-                  height: '30px',
-                  borderRadius: '4px',
-                  borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
-                  boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
-                  backgroundColor: 'var(--bg-surface)',
-                  fontSize: '12px',
-                  width: '100%',
-                  cursor: state.isDisabled ? 'not-allowed' : 'pointer',
-                  '&:hover': {
-                    borderColor: state.isDisabled ? 'var(--border-subtle)' : (state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)')
-                  }
-                }),
-                valueContainer: (base) => ({
-                  ...base,
-                  padding: '0 6px',
-                  height: '28px',
-                }),
-                input: (base) => ({
-                  ...base,
-                  margin: '0px',
-                  padding: '0px',
-                  color: 'var(--text-primary)',
-                }),
-                indicatorSeparator: () => ({
-                  display: 'none',
-                }),
-                indicatorsContainer: (base) => ({
-                  ...base,
-                  height: '28px',
-                }),
-                dropdownIndicator: (base) => ({
-                  ...base,
-                  padding: '2px 4px',
-                  color: 'var(--text-muted)',
-                  '&:hover': {
-                    color: 'var(--text-primary)'
-                  }
-                }),
-                menu: (base) => ({
-                  ...base,
-                  fontSize: '12.5px',
-                  borderRadius: '4px',
-                  boxShadow: 'var(--shadow-lg)',
-                  zIndex: 100,
-                  marginTop: '4px',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                }),
-                option: (base, state) => ({
-                  ...base,
-                  backgroundColor: state.isSelected
-                    ? 'var(--accent-blue)'
-                    : state.isFocused
-                      ? 'var(--bg-subtle)'
-                      : 'transparent',
-                  color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
-                  cursor: 'pointer',
-                  padding: '6px 12px',
-                  '&:active': {
-                    backgroundColor: 'var(--accent-blue)',
-                    color: '#ffffff',
-                  },
-                }),
-                singleValue: (base) => ({
-                  ...base,
-                  color: 'var(--text-primary)',
-                }),
-              }}
-              isSearchable={true}
-              placeholder="Select Gym"
-            />
-              );
-            })()}
+            if (!showGymSelect && !showBranchSelect) {
+              return null;
+            }
 
-            {(() => {
-              const userRoleName = user?.role?.name || user?.role_name || user?.role || "";
-              const isSysAdmin = userRoleName === "system-admin";
-              const isSupAdmin = userRoleName === "super-admin";
-              const isBranchLocked = isBranchFixed;
-              const allowAllBranches =
-                isSysAdmin || (!isBranchLocked && branches.length > 1);
+            const gymOptions = isSysAdmin
+              ? [{ value: "", label: "All Gyms" }, ...gyms.map(gym => ({ value: gym.id, label: gym.name }))]
+              : gyms.map(gym => ({ value: gym.id, label: gym.name }));
+            const selectedGymObj = {
+              value: selectedGym,
+              label:
+                gyms.find(g => g.id === selectedGym)?.name ||
+                user?.gym_name ||
+                (isSysAdmin ? "All Gyms" : gyms[0]?.name || "Select Gym")
+            };
 
-              const branchOptions = allowAllBranches
-                ? [
-                    { value: "", label: "All Branches" },
-                    ...branches.map(branch => ({
-                      value: branch.id,
-                      label:
-                        isSysAdmin && !selectedGym && branch.gym_name
-                          ? `${branch.name} (${branch.gym_name})`
-                          : branch.name
-                    }))
-                  ]
-                : branches.map(branch => ({ value: branch.id, label: branch.name }));
+            const allowAllBranches = isSysAdmin || branches.length > 1;
+            const branchOptions = allowAllBranches
+              ? [
+                  { value: "", label: "All Branches" },
+                  ...branches.map(branch => ({
+                    value: branch.id,
+                    label:
+                      isSysAdmin && !selectedGym && branch.gym_name
+                        ? `${branch.name} (${branch.gym_name})`
+                        : branch.name
+                  }))
+                ]
+              : branches.map(branch => ({ value: branch.id, label: branch.name }));
 
-              const selectedBranchObj =
-                allowAllBranches && !selectedBranch
-                  ? { value: "", label: "All Branches" }
-                  : {
-                      value: selectedBranch,
-                      label:
-                        branches.find(b => b.id === selectedBranch)?.name ||
-                        user?.branch_name ||
-                        branches[0]?.name ||
-                        "Select Branch"
-                    };
+            const selectedBranchObj =
+              allowAllBranches && !selectedBranch
+                ? { value: "", label: "All Branches" }
+                : {
+                    value: selectedBranch,
+                    label:
+                      branches.find(b => b.id === selectedBranch)?.name ||
+                      user?.branch_name ||
+                      branches[0]?.name ||
+                      "Select Branch"
+                  };
 
-              return (
-                <Select
-                  className="topbar-select-item branch-select"
-                  classNamePrefix="react-select"
-                  options={branchOptions}
-                  value={selectedBranchObj}
-                  onChange={(selectedOption) => setSelectedBranch(selectedOption?.value || "")}
-                  isDisabled={isBranchLocked || (!isSysAdmin && branches.length <= 1)}
-                  styles={{
-                control: (base, state) => ({
-                  ...base,
-                  minHeight: '30px',
-                  height: '30px',
-                  borderRadius: '4px',
-                  borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
-                  boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
-                  backgroundColor: 'var(--bg-surface)',
-                  fontSize: '12px',
-                  width: '100%',
-                  cursor: state.isDisabled ? 'not-allowed' : 'pointer',
-                  '&:hover': {
-                    borderColor: state.isDisabled ? 'var(--border-subtle)' : (state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)')
-                  }
-                }),
-                valueContainer: (base) => ({
-                  ...base,
-                  padding: '0 6px',
-                  height: '28px',
-                }),
-                input: (base) => ({
-                  ...base,
-                  margin: '0px',
-                  padding: '0px',
-                  color: 'var(--text-primary)',
-                }),
-                indicatorSeparator: () => ({
-                  display: 'none',
-                }),
-                indicatorsContainer: (base) => ({
-                  ...base,
-                  height: '28px',
-                }),
-                dropdownIndicator: (base) => ({
-                  ...base,
-                  padding: '2px 4px',
-                  color: 'var(--text-muted)',
-                  '&:hover': {
-                    color: 'var(--text-primary)'
-                  }
-                }),
-                menu: (base) => ({
-                  ...base,
-                  fontSize: '12.5px',
-                  borderRadius: '4px',
-                  boxShadow: 'var(--shadow-lg)',
-                  zIndex: 100,
-                  marginTop: '4px',
-                  border: '1px solid var(--border-subtle)',
-                  backgroundColor: 'var(--bg-surface)',
-                }),
-                option: (base, state) => ({
-                  ...base,
-                  backgroundColor: state.isSelected
-                    ? 'var(--accent-blue)'
-                    : state.isFocused
-                      ? 'var(--bg-subtle)'
-                      : 'transparent',
-                  color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
-                  cursor: 'pointer',
-                  padding: '6px 12px',
-                  '&:active': {
-                    backgroundColor: 'var(--accent-blue)',
-                    color: '#ffffff',
-                  },
-                }),
-                singleValue: (base) => ({
-                  ...base,
-                  color: 'var(--text-primary)',
-                }),
-              }}
-              isSearchable={true}
-              placeholder="Select Branch"
-            />
-          );
-        })()}
-          </div>
+            return (
+              <div className="topbar-filters">
+                {showGymSelect && (
+                  <Select
+                    className="topbar-select-item gym-select"
+                    classNamePrefix="react-select"
+                    options={gymOptions}
+                    value={selectedGymObj}
+                    onChange={(selectedOption) => {
+                      setSelectedGym(selectedOption?.value || "");
+                      setSelectedBranch("");
+                    }}
+                    styles={{
+                      control: (base, state) => ({
+                        ...base,
+                        minHeight: '30px',
+                        height: '30px',
+                        borderRadius: '4px',
+                        borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
+                        boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
+                        backgroundColor: 'var(--bg-surface)',
+                        fontSize: '12px',
+                        width: '100%',
+                        cursor: 'pointer',
+                        '&:hover': {
+                          borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)'
+                        }
+                      }),
+                      valueContainer: (base) => ({
+                        ...base,
+                        padding: '0 6px',
+                        height: '28px',
+                      }),
+                      input: (base) => ({
+                        ...base,
+                        margin: '0px',
+                        padding: '0px',
+                        color: 'var(--text-primary)',
+                      }),
+                      indicatorSeparator: () => ({
+                        display: 'none',
+                      }),
+                      indicatorsContainer: (base) => ({
+                        ...base,
+                        height: '28px',
+                      }),
+                      dropdownIndicator: (base) => ({
+                        ...base,
+                        padding: '2px 4px',
+                        color: 'var(--text-muted)',
+                        '&:hover': {
+                          color: 'var(--text-primary)'
+                        }
+                      }),
+                      menu: (base) => ({
+                        ...base,
+                        fontSize: '12.5px',
+                        borderRadius: '4px',
+                        boxShadow: 'var(--shadow-lg)',
+                        zIndex: 100,
+                        marginTop: '4px',
+                        border: '1px solid var(--border-subtle)',
+                        backgroundColor: 'var(--bg-surface)',
+                      }),
+                      option: (base, state) => ({
+                        ...base,
+                        backgroundColor: state.isSelected
+                          ? 'var(--accent-blue)'
+                          : state.isFocused
+                            ? 'var(--bg-subtle)'
+                            : 'transparent',
+                        color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
+                        cursor: 'pointer',
+                        padding: '6px 12px',
+                        '&:active': {
+                          backgroundColor: 'var(--accent-blue)',
+                          color: '#ffffff',
+                        },
+                      }),
+                      singleValue: (base) => ({
+                        ...base,
+                        color: 'var(--text-primary)',
+                      }),
+                    }}
+                    isSearchable={true}
+                    placeholder="Select Gym"
+                  />
+                )}
+
+                {showBranchSelect && (
+                  <Select
+                    className="topbar-select-item branch-select"
+                    classNamePrefix="react-select"
+                    options={branchOptions}
+                    value={selectedBranchObj}
+                    onChange={(selectedOption) => setSelectedBranch(selectedOption?.value || "")}
+                    styles={{
+                      control: (base, state) => ({
+                        ...base,
+                        minHeight: '30px',
+                        height: '30px',
+                        borderRadius: '4px',
+                        borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)',
+                        boxShadow: state.isFocused ? '0 0 0 1px var(--accent-blue)' : 'none',
+                        backgroundColor: 'var(--bg-surface)',
+                        fontSize: '12px',
+                        width: '100%',
+                        cursor: 'pointer',
+                        '&:hover': {
+                          borderColor: state.isFocused ? 'var(--accent-blue)' : 'var(--border-subtle)'
+                        }
+                      }),
+                      valueContainer: (base) => ({
+                        ...base,
+                        padding: '0 6px',
+                        height: '28px',
+                      }),
+                      input: (base) => ({
+                        ...base,
+                        margin: '0px',
+                        padding: '0px',
+                        color: 'var(--text-primary)',
+                      }),
+                      indicatorSeparator: () => ({
+                        display: 'none',
+                      }),
+                      indicatorsContainer: (base) => ({
+                        ...base,
+                        height: '28px',
+                      }),
+                      dropdownIndicator: (base) => ({
+                        ...base,
+                        padding: '2px 4px',
+                        color: 'var(--text-muted)',
+                        '&:hover': {
+                          color: 'var(--text-primary)'
+                        }
+                      }),
+                      menu: (base) => ({
+                        ...base,
+                        fontSize: '12.5px',
+                        borderRadius: '4px',
+                        boxShadow: 'var(--shadow-lg)',
+                        zIndex: 100,
+                        marginTop: '4px',
+                        border: '1px solid var(--border-subtle)',
+                        backgroundColor: 'var(--bg-surface)',
+                      }),
+                      option: (base, state) => ({
+                        ...base,
+                        backgroundColor: state.isSelected
+                          ? 'var(--accent-blue)'
+                          : state.isFocused
+                            ? 'var(--bg-subtle)'
+                            : 'transparent',
+                        color: state.isSelected ? '#ffffff' : 'var(--text-primary)',
+                        cursor: 'pointer',
+                        padding: '6px 12px',
+                        '&:active': {
+                          backgroundColor: 'var(--accent-blue)',
+                          color: '#ffffff',
+                        },
+                      }),
+                      singleValue: (base) => ({
+                        ...base,
+                        color: 'var(--text-primary)',
+                      }),
+                    }}
+                    isSearchable={true}
+                    placeholder="Select Branch"
+                  />
+                )}
+              </div>
+            );
+          })()}
 
           <div className="topbar-right">
             {isQuickNavEnabled && (
@@ -1024,6 +1024,29 @@ const Layout = () => {
                             </div>
                           </div>
                           <span className="theme-label">Light</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className={`theme-option ${theme === 'brown' ? 'selected' : ''}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTheme('brown');
+                            setIsThemeFlyoutOpen(false);
+                            setProfileMenuOpen(false);
+                          }}
+                        >
+                          <div className="theme-radio">
+                            <span className={`radio-dot ${theme === 'brown' ? 'checked' : ''}`}></span>
+                          </div>
+                          <div className="theme-preview brown-preview">
+                            <div className="preview-header"></div>
+                            <div className="preview-lines">
+                              <span></span>
+                              <span></span>
+                            </div>
+                          </div>
+                          <span className="theme-label">Brown</span>
                         </button>
 
                         {masterConfigs?.dark_theme !== false ? (

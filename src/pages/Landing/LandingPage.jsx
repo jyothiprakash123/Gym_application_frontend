@@ -1,36 +1,26 @@
 import { useState, useEffect, useContext } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 import {
   Check,
   ChevronDown,
   ChevronUp,
-  Dumbbell,
   Users,
   CalendarCheck,
   CreditCard,
   Building2,
   TrendingUp,
-  ShieldCheck,
-  PhoneCall,
   Sparkles,
   ArrowRight,
   Globe,
   FileSpreadsheet,
-  Clock,
-  QrCode,
-  Layers,
-  Star,
-  Award,
-  Zap,
-  HelpCircle
+  Star
 } from "lucide-react";
 import RequestAccessModal from "./RequestAccessModal";
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "../../config/supportConfig";
 import "./LandingPage.css";
 
 const LandingPage = () => {
-  const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 
   // Billing interval toggle: 'yearly' (default) or 'monthly'
@@ -56,9 +46,6 @@ const LandingPage = () => {
 
   // FAQ Accordion State
   const [expandedFaq, setExpandedFaq] = useState(0);
-
-  // Comparison Table Toggle
-  const [showComparison, setShowComparison] = useState(false);
 
   // Top scroll progress indicator
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -855,7 +842,7 @@ const LandingPage = () => {
                 {SUPPORT_EMAIL && (
                   <span>
                     Support Email:{" "}
-                    <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#60a5fa", textDecoration: "none" }}>
+                    <a href={`mailto:${SUPPORT_EMAIL}`} style={{ color: "#d4af37", textDecoration: "none" }}>
                       {SUPPORT_EMAIL}
                     </a>
                   </span>
@@ -863,7 +850,7 @@ const LandingPage = () => {
                 {SUPPORT_PHONE && (
                   <span>
                     Support Mobile:{" "}
-                    <a href={SUPPORT_PHONE_HREF} style={{ color: "#60a5fa", textDecoration: "none" }}>
+                    <a href={SUPPORT_PHONE_HREF} style={{ color: "#d4af37", textDecoration: "none" }}>
                       {SUPPORT_PHONE}
                     </a>
                   </span>

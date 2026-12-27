@@ -1,4 +1,5 @@
 import AppRoutes from "./routes/AppRoutes";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { Toaster } from "react-hot-toast";
 
 function App() {
@@ -32,7 +33,9 @@ function App() {
           },
         }}
       />
-      <AppRoutes />
+      <ErrorBoundary>
+        <AppRoutes />
+      </ErrorBoundary>
     </>
   );
 }

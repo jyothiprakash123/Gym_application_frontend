@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowDown,
@@ -97,12 +97,15 @@ const Workflow = () => {
     return map;
   }, []);
 
-  const isPathIncluded = (path, fallbackPlan = "Starter") => {
-    const requiredPlan = pathPlanMap[path] || fallbackPlan;
-    const reqIndex = PLAN_ORDER.indexOf(requiredPlan);
-    if (reqIndex === -1) return true;
-    return reqIndex <= effectivePlanIndex;
-  };
+  const isPathIncluded = useCallback(
+    (path, fallbackPlan = "Starter") => {
+      const requiredPlan = pathPlanMap[path] || fallbackPlan;
+      const reqIndex = PLAN_ORDER.indexOf(requiredPlan);
+      if (reqIndex === -1) return true;
+      return reqIndex <= effectivePlanIndex;
+    },
+    [pathPlanMap, effectivePlanIndex]
+  );
 
   const sidebarModuleStats = useMemo(() => {
     const links = sidebarItems.filter(
@@ -112,7 +115,7 @@ const Workflow = () => {
     );
     const included = links.filter((i) => isPathIncluded(i.path, i.plan)).length;
     return { total: links.length, included, locked: links.length - included };
-  }, [effectivePlan]);
+  }, [isPathIncluded]);
 
   const visibleTracks = useMemo(() => {
     return FLOW_TRACKS.map((track) => ({
@@ -121,7 +124,7 @@ const Workflow = () => {
         ? track.nodes
         : track.nodes.filter((node) => isPathIncluded(node.path)),
     })).filter((track) => track.nodes.length > 0);
-  }, [isSystemAdmin, effectivePlan]);
+  }, [isSystemAdmin, isPathIncluded]);
 
   const visibleModuleCards = useMemo(() => {
     return isSystemAdmin
@@ -129,7 +132,7 @@ const Workflow = () => {
       : WORKFLOW_MODULE_CARDS.filter(({ path, requiredPlan }) =>
           isPathIncluded(path, pathPlanMap[path] || requiredPlan)
         );
-  }, [isSystemAdmin, effectivePlan, pathPlanMap]);
+  }, [isSystemAdmin, isPathIncluded, pathPlanMap]);
 
   return (
     <div className="members-page workflow-page">
