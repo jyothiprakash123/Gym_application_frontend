@@ -18,6 +18,7 @@ export const Select = forwardRef(
       value = "",
       onChange,
       disabled = false,
+      clearable = true,
       children,
       className = "",
       wrapperClassName = "",
@@ -64,6 +65,7 @@ export const Select = forwardRef(
         searchPlaceholder={searchPlaceholder}
         hasError={Boolean(error)}
         disabled={disabled}
+        clearable={clearable}
         className={[size ? `size-${size}` : "", className]
           .filter(Boolean)
           .join(" ")}

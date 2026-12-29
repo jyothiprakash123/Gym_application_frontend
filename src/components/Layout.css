@@ -894,18 +894,6 @@
   overflow: hidden;
 }
 
-.modal-content::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, #9a6f0a 0%, #d4af37 32%, #f3da7b 50%, #d4af37 68%, #9a6f0a 100%);
-  pointer-events: none;
-  z-index: 20;
-}
-
 .modal-header {
   padding: 20px 24px 16px;
   display: flex;

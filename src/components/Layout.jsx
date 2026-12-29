@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import api from "../api/axios";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import * as Icons from "lucide-react";
-import { User, LogOut, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, RotateCw, Lock } from "lucide-react";
+import { User, LogOut, ChevronRight, ChevronLeft, Menu, X, Moon, Sun, RotateCw, Lock, Eye, EyeOff } from "lucide-react";
 import Select from "react-select";
 import { AuthContext } from "../context/AuthContext";
 import { AppContext } from "../context/AppContext";
@@ -174,6 +174,7 @@ const Layout = () => {
     }
   };
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [showProfilePassword, setShowProfilePassword] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isQuickAddModalOpen, setIsQuickAddModalOpen] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -186,6 +187,7 @@ const Layout = () => {
 
   useEffect(() => {
     if (isProfileModalOpen && user) {
+      setShowProfilePassword(false);
       setProfileForm({
         fullName: user.fullName || user.full_name || "",
         email: user.email || "",
@@ -469,7 +471,9 @@ const Layout = () => {
               </div>
               <div className="logo-info">
                 <div className="logo-text" style={{ fontWeight: 700, fontSize: '15px', letterSpacing: '0.4px' }}>{brandName}</div>
-                <div className="logo-badge">{planNames[subscription_type]}</div>
+                {(user?.role?.name || user?.role_name || "").toLowerCase() !== "system-admin" && (
+                  <div className="logo-badge">{planNames[subscription_type]}</div>
+                )}
               </div>
             </div>
             <button
@@ -544,15 +548,6 @@ const Layout = () => {
           </nav>
 
           <div className="sidebar-footer">
-            {subscription_type < 4 && (
-              <div className="upgrade-box">
-                <div className="upgrade-icon">🚀</div>
-                <div className="upgrade-text">
-                  <strong>Upgrade Plan</strong>
-                  <span>Unlock more features</span>
-                </div>
-              </div>
-            )}
             <button
               className="nav-item"
               onClick={handleLogout}
@@ -1184,16 +1179,22 @@ const Layout = () => {
                 <label>Role</label>
                 <select
                   value={profileForm.role_id}
+                  disabled
                   onChange={(e) => setProfileForm({ ...profileForm, role_id: e.target.value })}
                 >
                   <option value="">Select Role</option>
-                  {user?.role && !roles.some(r => r.id === (user.role.id || user.role_id)) && (
-                    <option value={user.role.id || user.role_id}>
-                      {user.role.name || user.role_name || "Current Role"}
-                    </option>
-                  )}
+                  {(user?.role?.id || user?.role_id) &&
+                    !roles.some(r => r.id === (user.role?.id || user.role_id)) && (
+                      <option value={user.role?.id || user.role_id}>
+                        {user.role?.name || user.role_name || "Current Role"}
+                      </option>
+                    )}
                   {roles
-                    .filter((r) => r.name?.toLowerCase() !== "system-admin")
+                    .filter(
+                      (r) =>
+                        r.id === (user?.role?.id || user?.role_id) ||
+                        r.name?.toLowerCase() !== "system-admin"
+                    )
                     .map(r => (
                       <option key={r.id} value={r.id}>{r.name}</option>
                     ))}
@@ -1201,12 +1202,34 @@ const Layout = () => {
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label>New Password</label>
-                <input
-                  type="password"
-                  placeholder="Leave blank to keep current"
-                  value={profileForm.password}
-                  onChange={(e) => setProfileForm({ ...profileForm, password: e.target.value })}
-                />
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <input
+                    type={showProfilePassword ? "text" : "password"}
+                    placeholder="Leave blank to keep current"
+                    value={profileForm.password}
+                    onChange={(e) => setProfileForm({ ...profileForm, password: e.target.value })}
+                    style={{ paddingRight: "38px" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowProfilePassword((prev) => !prev)}
+                    aria-label={showProfilePassword ? "Hide password" : "Show password"}
+                    title={showProfilePassword ? "Hide password" : "Show password"}
+                    style={{
+                      position: "absolute",
+                      right: "10px",
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      color: "var(--text-muted, #64748b)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {showProfilePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
             </div>
 

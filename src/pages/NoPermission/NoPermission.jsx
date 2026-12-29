@@ -1,39 +1,25 @@
-import React, { useContext } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ShieldAlert, ArrowLeft, Home, Lock } from "lucide-react";
-import { AuthContext } from "../../context/AuthContext";
+import { ShieldAlert, ArrowLeft, Home } from "lucide-react";
 import "./NoPermission.css";
 
-const NoPermission = ({ requiredRoles = [], requiredPermission: _requiredPermission = null }) => {
+const NoPermission = ({ blockedByPlan = false }) => {
   const navigate = useNavigate();
-  const { user } = useContext(AuthContext);
-
-  const roleName = user?.role?.name || user?.role_name || user?.role || "your role";
 
   return (
     <div className="no-permission-container" id="no-permission-view">
       <div className="no-permission-card">
         <div className="no-permission-icon-wrapper">
-          <ShieldAlert className="no-permission-icon" size={48} />
-          <div className="no-permission-glow" />
+          <ShieldAlert className="no-permission-icon" size={28} />
         </div>
 
-        <span className="no-permission-badge">
-          <Lock size={12} className="inline-lock-icon" /> 403 Forbidden
-        </span>
-
-        <h1 className="no-permission-title">Access Restricted</h1>
+        <h1 className="no-permission-title">Access Denied</h1>
 
         <p className="no-permission-desc">
-          You do not have permission to access this page with your current role (
-          <strong className="no-permission-role">{roleName}</strong>).
+          {blockedByPlan
+            ? "This feature is not available on your current plan."
+            : "You do not have permission to access this page."}
         </p>
-
-        {requiredRoles.length > 0 && (
-          <p className="no-permission-hint">
-            Authorized roles: <span className="authorized-roles-list">{requiredRoles.join(", ")}</span>
-          </p>
-        )}
 
         <div className="no-permission-actions">
           <button

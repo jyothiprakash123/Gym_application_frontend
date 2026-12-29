@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Suspense, lazy, useContext } from "react";
 import { AuthProvider, AuthContext } from "../context/AuthContext";
-import { AppProvider } from "../context/AppContext";
+import { AppProvider, AppContext } from "../context/AppContext";
 import { PermissionProvider, usePermissions } from "../context/PermissionContext";
+import { PATH_TO_PLAN_MODULE, DEFAULT_PLAN_META } from "../config/modulesConfig";
 import Layout from "../components/Layout";
 
 const Login = lazy(() => import("../pages/Login/Login"));
@@ -72,8 +73,10 @@ const PublicRoute = ({ children }) => {
  * - If user's role is not authorized: displays styled <NoPermission /> page.
  */
 const RouteGuard = ({ children, requiredRoles = [], permissionKey = null, isPlaceholder = false }) => {
+  const location = useLocation();
   const { user, isLoading } = useContext(AuthContext);
-  const { hasPermission } = usePermissions();
+  const { masterConfigs } = useContext(AppContext) || {};
+  const { hasPermission, planPermissions, planSidebarVisibility } = usePermissions();
 
   if (isLoading) {
     return null;
@@ -100,7 +103,42 @@ const RouteGuard = ({ children, requiredRoles = [], permissionKey = null, isPlac
     return children;
   }
 
-  // 2. Role Check: verify if role is allowed
+  // 2. Plan-Based Module Guard: block direct URL access to modules restricted for the gym's plan
+  const isPlanFilterActive = masterConfigs?.plan_sidebar_visibility !== false;
+  const matchedPath = Object.keys(PATH_TO_PLAN_MODULE).find(
+    (p) => location.pathname === p || location.pathname.startsWith(`${p}/`)
+  );
+  const planModKey = matchedPath ? PATH_TO_PLAN_MODULE[matchedPath] : null;
+
+  if (isPlanFilterActive && planModKey) {
+    const hasExplicitPlanPerm =
+      planPermissions && planPermissions[planModKey] !== undefined;
+
+    let allowedByPlan = true;
+    if (hasExplicitPlanPerm) {
+      allowedByPlan = Boolean(planPermissions[planModKey]);
+    } else {
+      const planName = String(user?.billing_plan_name || "Starter").toLowerCase();
+      const matchedPlanKey = Object.keys(DEFAULT_PLAN_META).find(
+        (k) => k.toLowerCase() === planName
+      );
+      const defaults = DEFAULT_PLAN_META[matchedPlanKey || "Starter"]?.defaultModules;
+      if (Array.isArray(defaults)) {
+        allowedByPlan = defaults.includes(planModKey);
+      }
+    }
+
+    const visibleInSidebar =
+      !planSidebarVisibility || planSidebarVisibility[planModKey] === undefined
+        ? true
+        : Boolean(planSidebarVisibility[planModKey]);
+
+    if (!allowedByPlan || !visibleInSidebar) {
+      return <NoPermission blockedByPlan />;
+    }
+  }
+
+  // 3. Role Check: verify if role is allowed
   if (requiredRoles && Array.isArray(requiredRoles) && requiredRoles.length > 0) {
     const normalizedRequired = requiredRoles.map((r) =>
       String(r).toLowerCase().trim().replace(/[\s_]+/g, "-")
@@ -110,7 +148,7 @@ const RouteGuard = ({ children, requiredRoles = [], permissionKey = null, isPlac
     }
   }
 
-  // 3. Permission Matrix Check: verify granular permission key
+  // 4. Permission Matrix Check: verify granular permission key
   if (permissionKey && typeof hasPermission === "function" && !hasPermission(permissionKey)) {
     return <NoPermission requiredRoles={requiredRoles} requiredPermission={permissionKey} />;
   }

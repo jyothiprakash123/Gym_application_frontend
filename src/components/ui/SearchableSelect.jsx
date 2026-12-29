@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { ChevronDown, Search, Check } from "lucide-react";
+import { ChevronDown, Search, Check, X } from "lucide-react";
 import "./SearchableSelect.css";
 
 export default function SearchableSelect({
@@ -11,6 +11,7 @@ export default function SearchableSelect({
   searchPlaceholder = "Search...",
   hasError = false,
   disabled = false,
+  clearable = true,
   className = "",
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -77,6 +78,18 @@ export default function SearchableSelect({
   });
 
   const selectedOption = allOptions.find((o) => o.value === value);
+  const canClear =
+    clearable &&
+    !disabled &&
+    value !== "" &&
+    value !== null &&
+    value !== undefined;
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange?.("");
+    setIsOpen(false);
+  };
 
   return (
     <div className={`ss-container ${className}`.trim()} ref={containerRef}>
@@ -91,7 +104,27 @@ export default function SearchableSelect({
         <span className={`ss-value ${!selectedOption ? "placeholder" : ""}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown size={15} className={`ss-chevron ${isOpen ? "rotated" : ""}`} />
+        <span className="ss-actions">
+          {canClear && (
+            <span
+              role="button"
+              tabIndex={0}
+              className="ss-clear-btn"
+              aria-label="Clear selection"
+              title="Clear"
+              onClick={handleClear}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleClear(e);
+                }
+              }}
+            >
+              <X size={13} />
+            </span>
+          )}
+          <ChevronDown size={15} className={`ss-chevron ${isOpen ? "rotated" : ""}`} />
+        </span>
       </button>
 
       {isOpen && (
